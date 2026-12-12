@@ -360,7 +360,7 @@ export default function AddWorkDetailsForm({
   // Fetch financial years
   const { data: financialYears } = useQuery({
     queryKey: ["financialYears"],
-    queryFn: fetchFinancialYears,
+    queryFn: () => fetchFinancialYears(),
     staleTime: 10 * 60 * 1000,
   });
 
