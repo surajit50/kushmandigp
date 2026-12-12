@@ -16,19 +16,30 @@ import { currentUser } from "@/lib/auth"; // Assuming this is where your auth fu
 import { addMonths, isAfter, subDays } from "date-fns";
 import { sentWarishAssignNotification } from "@/lib/mail";
 import { generateMemoNumber } from "@/utils/utils";
+import {
+  getActiveGPProfile,
+  getActiveGpProfileId,
+  withGpScope,
+} from "@/lib/gp-context";
 
-async function generateAcknowledgmentNumber() {
+async function generateAcknowledgmentNumber(
+  gpProfileId?: string | null,
+  gpCode?: string
+) {
   const currentDate = new Date();
   const currentYear = currentDate.getFullYear();
 
-  // Get the latest application for the current year
+  // Get the latest application for the current year within the active GP
   const latestApplication = await db.warishApplication.findFirst({
-    where: {
-      createdAt: {
-        gte: new Date(currentYear, 0, 1), // Start of the current year
-        lt: new Date(currentYear + 1, 0, 1), // Start of the next year
+    where: withGpScope(
+      {
+        createdAt: {
+          gte: new Date(currentYear, 0, 1), // Start of the current year
+          lt: new Date(currentYear + 1, 0, 1), // Start of the next year
+        },
       },
-    },
+      gpProfileId
+    ),
     orderBy: {
       createdAt: "desc",
     },
@@ -45,9 +56,12 @@ async function generateAcknowledgmentNumber() {
     sequenceNumber = 1;
   }
 
-  const acknowledgmentNumber = `ACK/LH/${currentYear}/${sequenceNumber
-    .toString()
-    .padStart(4, "0")}`;
+  const sanitizedGpCode = gpCode?.trim().replace(/[^A-Za-z0-9_-]/g, "");
+  const acknowledgmentNumber = sanitizedGpCode
+    ? `ACK/${sanitizedGpCode}/LH/${currentYear}/${sequenceNumber
+        .toString()
+        .padStart(4, "0")}`
+    : `ACK/LH/${currentYear}/${sequenceNumber.toString().padStart(4, "0")}`;
 
   return acknowledgmentNumber;
 }
@@ -67,37 +81,45 @@ async function generateAcknowledgmentNumber() {
   if (!user?.id) throw new Error("User not authenticated");
 
   const userId = user.id; // 🔥 SAFE NARROWING
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+  const gpInfo = await getActiveGPProfile(gpProfileId);
   try {
     // Validate input
-    const acknowlegment = await generateAcknowledgmentNumber();
+    const acknowlegment = await generateAcknowledgmentNumber(
+      gpProfileId,
+      gpInfo.gpshortname || gpInfo.gpcode
+    );
     const validatedData = warishFormSchema.parse(data);
 // check duplicate entry except REJECTED status
 
 const existingApplication = await db.warishApplication.findFirst({
-  where: {
-    AND: [
-      {
-        nameOfDeceased: {
-          equals: validatedData.nameOfDeceased.trim(),
-          mode: "insensitive",
+  where: withGpScope(
+    {
+      AND: [
+        {
+          nameOfDeceased: {
+            equals: validatedData.nameOfDeceased.trim(),
+            mode: "insensitive",
+          },
         },
-      },
-      {
-        dateOfDeath: validatedData.dateOfDeath,
-      },
-      {
-        villageName: {
-          equals: validatedData.villageName.trim(),
-          mode: "insensitive",
+        {
+          dateOfDeath: validatedData.dateOfDeath,
         },
-      },
-      {
-        warishApplicationStatus: {
-          not: "rejected",   // ⭐ allow if rejected
+        {
+          villageName: {
+            equals: validatedData.villageName.trim(),
+            mode: "insensitive",
+          },
         },
-      },
-    ],
-  },
+        {
+          warishApplicationStatus: {
+            not: "rejected",   // ⭐ allow if rejected
+          },
+        },
+      ],
+    },
+    gpProfileId
+  ),
 });
 
 if (existingApplication) {
@@ -138,6 +160,13 @@ if (existingApplication) {
           User: {
             connect: { id: user.id }, // 🔥 Correct relation write
           },
+          ...(gpProfileId
+            ? {
+                gpProfile: {
+                  connect: { id: gpProfileId },
+                },
+              }
+            : {}),
         },
       });
 
@@ -160,6 +189,7 @@ if (existingApplication) {
             hasbandName: detail.husbandName,
             parentId: parentId ?? null,
             warishApplicationId: application.id,
+            ...(gpProfileId ? { gpProfileId } : {}),
           },
         });
 
@@ -378,7 +408,10 @@ async function createUserNotification(
   await createNotification(userId, notificationMessage);
 }
 
-export async function getLatestMemoNumber(year: number): Promise<number> {
+export async function getLatestMemoNumber(
+  year: number,
+  gpProfileId?: string | null
+): Promise<number> {
   try {
     if (year < 1900 || year > 9999 || !Number.isInteger(year)) {
       throw new Error(
@@ -386,12 +419,17 @@ export async function getLatestMemoNumber(year: number): Promise<number> {
       );
     }
 
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+
     const latestMemo = await db.warishApplication.findFirst({
-      where: {
-        warishRefNo: {
-          endsWith: `/${year}`,
+      where: withGpScope(
+        {
+          warishRefNo: {
+            endsWith: `/${year}`,
+          },
         },
-      },
+        activeGpId
+      ),
       orderBy: {
         warishRefNo: "desc",
       },
@@ -426,9 +464,16 @@ export async function searchWarishApplications(searchParams: {
   acknowledgementNo?: string;
   applicantName?: string;
   certificateNo?: string;
+  gpProfileId?: string;
 }) {
-  const { deceasedName, acknowledgementNo, applicantName, certificateNo } =
-    searchParams;
+  const {
+    deceasedName,
+    acknowledgementNo,
+    applicantName,
+    certificateNo,
+    gpProfileId: explicitGpId,
+  } = searchParams;
+  const gpProfileId = await getActiveGpProfileId(explicitGpId);
 
   // Create an array to hold conditions
   const conditions: Prisma.WarishApplicationWhereInput[] = [];
@@ -455,9 +500,12 @@ export async function searchWarishApplications(searchParams: {
   }
 
   const warish = await db.warishApplication.findMany({
-    where: {
-      OR: conditions.length > 0 ? conditions : undefined,
-    },
+    where: withGpScope(
+      {
+        OR: conditions.length > 0 ? conditions : undefined,
+      },
+      gpProfileId
+    ),
     include: {
       warishDetails: true,
       WarishDocument: true,
@@ -489,7 +537,7 @@ export async function assignStaff(formData: FormData) {
 
     const application = await db.warishApplication.findUnique({
       where: { id: applicationId },
-      select: { acknowlegment: true },
+      select: { acknowlegment: true, gpProfileId: true },
     });
 
     if (
@@ -514,11 +562,15 @@ export async function assignStaff(formData: FormData) {
     // Send email notification
     try {
       console.log("Attempting to send email to:", staff.email);
+      const gpInfo = await getActiveGPProfile(
+        application.gpProfileId || user.gpProfileId
+      );
       const emailResponse = await sentWarishAssignNotification(
         staff.email,
         staff.name,
         application.acknowlegment,
-        new Date()
+        new Date(),
+        gpInfo.gpnameinshort
       );
       console.log("Email sent successfully:", emailResponse);
     } catch (emailError) {
@@ -564,11 +616,15 @@ export async function bulkAssignStaff(formData: FormData) {
       throw new Error("Staff not found");
     }
 
-    // Get all applications
+    // Get all applications scoped to active GP
+    const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
     const applications = await db.warishApplication.findMany({
-      where: {
-        id: { in: applicationIdArray },
-      },
+      where: withGpScope(
+        {
+          id: { in: applicationIdArray },
+        },
+        gpProfileId
+      ),
       select: { id: true, acknowlegment: true },
     });
 
@@ -578,9 +634,12 @@ export async function bulkAssignStaff(formData: FormData) {
 
     // Update all applications
     await db.warishApplication.updateMany({
-      where: {
-        id: { in: applicationIdArray },
-      },
+      where: withGpScope(
+        {
+          id: { in: applicationIdArray },
+        },
+        gpProfileId
+      ),
       data: {
         assingstaffId: staffId,
         warishApplicationStatus: "process",
@@ -595,11 +654,13 @@ export async function bulkAssignStaff(formData: FormData) {
 
     try {
       console.log("Attempting to send bulk assignment email to:", staff.email);
+      const gpInfo = await getActiveGPProfile(gpProfileId);
       const emailResponse = await sentWarishAssignNotification(
         staff.email,
         staff.name,
         acknowledgmentNumbers,
-        new Date()
+        new Date(),
+        gpInfo.gpnameinshort
       );
       console.log("Email sent successfully:", emailResponse);
     } catch (emailError) {
@@ -640,8 +701,16 @@ export async function getWarishFullDetails(id: string) {
     }
 
     const currentYear = new Date().getFullYear();
-    const latestNumber = await getLatestMemoNumber(currentYear);
-    const initialMemoNumber = generateMemoNumber(latestNumber, currentYear);
+    const gpInfo = await getActiveGPProfile(application.gpProfileId);
+    const latestNumber = await getLatestMemoNumber(
+      currentYear,
+      application.gpProfileId
+    );
+    const initialMemoNumber = generateMemoNumber(
+      latestNumber,
+      currentYear,
+      gpInfo.gpcode
+    );
 
     return {
       application,

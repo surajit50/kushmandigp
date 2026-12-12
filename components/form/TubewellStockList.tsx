@@ -1,13 +1,20 @@
 
 import { db } from '@/lib/db'
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Edit, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { deleteTubewellStock } from '@/action/tubewell-stock'
 
-export default async function TubewellStockList() {
+export default async function TubewellStockList({
+  gpProfileId,
+}: {
+  gpProfileId?: string | null
+} = {}) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId)
   const tubewellStocks = await db.tubewellStock.findMany({
+    where: withGpScope({}, activeGpId),
     orderBy: { lastUpdated: 'desc' }
   })
 

@@ -8,10 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { RefreshCw, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, Lock, Mail } from "lucide-react"
+import { RefreshCw, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, Lock, Mail, ShieldCheck, Building2 } from "lucide-react"
 import { login, resendTwoFactorCode } from "@/action/login"
 import Link from "next/link"
 import { DEFAULT_LOGIN_REDIRECT } from "@/routes"
+import { useActiveGP } from "@/lib/hooks/use-active-gp"
+import type { GPInfo } from "@/constants/gpinfor"
+import { GPSelectorField } from "./GPSelectorField"
 import {
   Dialog,
   DialogContent,
@@ -26,10 +29,30 @@ const LoginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   code: z.string().optional(),
+  gpProfileId: z.string().optional().nullable(),
 })
 
-export default function LoginForm() {
+interface LoginFormProps {
+  initialGp?: Partial<GPInfo> | null
+  gpProfiles?: GPInfo[]
+  defaultMode?: "portal" | "superadmin"
+}
+
+export default function LoginForm({
+  initialGp,
+  gpProfiles: initialGpProfiles,
+  defaultMode = "portal",
+}: LoginFormProps = {}) {
   const searchParams = useSearchParams()
+  const { gpInfo, gpProfiles: fetchedGpProfiles, switchGp } = useActiveGP(initialGp)
+  const availableGps =
+    initialGpProfiles && initialGpProfiles.length > 0 ? initialGpProfiles : fetchedGpProfiles
+  const urlMode = searchParams.get("mode") === "superadmin" ? "superadmin" : defaultMode
+  const [loginMode, setLoginMode] = useState<"portal" | "superadmin">(urlMode)
+  const isSuperAdminMode = loginMode === "superadmin"
+  const activeSelectedGp = availableGps.find(
+    (g) => g.id === (initialGp?.id || gpInfo.id)
+  ) || (availableGps.length > 0 ? availableGps[0] : null)
   const [error, setError] = useState<string | undefined>("")
   const [success, setSuccess] = useState<string | undefined>("")
   const [isPending, startTransition] = useTransition()
@@ -53,8 +76,19 @@ export default function LoginForm() {
       email: "",
       password: "",
       code: "",
+      gpProfileId: initialGp?.id || gpInfo.id || availableGps[0]?.id || undefined,
     },
   })
+
+  useEffect(() => {
+    if (isSuperAdminMode) {
+      form.setValue("gpProfileId", null)
+      return
+    }
+    if (!form.getValues("gpProfileId") && activeSelectedGp?.id) {
+      form.setValue("gpProfileId", activeSelectedGp.id)
+    }
+  }, [isSuperAdminMode, activeSelectedGp?.id, form])
 
   const generateCaptcha = () => {
     setIsRefreshingCaptcha(true)
@@ -76,8 +110,10 @@ export default function LoginForm() {
     setSuccess("")
     setIsLoading(true)
 
+    const payload = isSuperAdminMode ? { ...values, gpProfileId: null } : values
+
     startTransition(() => {
-      login(values)
+      login(payload)
         .then((data) => {
           if (data && "error" in data) {
             if (showTwoFactor) {
@@ -142,24 +178,92 @@ export default function LoginForm() {
         <CardHeader className="space-y-4 px-8 pt-10 pb-4 text-center">
           <div className="flex justify-center">
             <Link href="/" className="flex-shrink-0 hover:opacity-90 transition-opacity">
-              <Image
-                src="/images/logo.png"
-                width={100}
-                height={35}
-                alt="Kushmandi Gram Panchayat Logo"
-                className="object-contain"
-                priority
-              />
+              {isSuperAdminMode ? (
+                <div className="h-12 w-12 rounded-2xl bg-orange-100 text-orange-700 flex items-center justify-center shadow-sm">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+              ) : (
+                <Image
+                  src={activeSelectedGp?.logoUrl || "/images/logo.png"}
+                  width={100}
+                  height={35}
+                  alt={activeSelectedGp?.gpname ? `${activeSelectedGp.gpname} Logo` : "Gram Panchayat Portal Logo"}
+                  className="object-contain"
+                  priority
+                />
+              )}
             </Link>
           </div>
+
+          <div className="inline-flex rounded-lg bg-orange-100/70 p-1 mx-auto">
+            <button
+              type="button"
+              onClick={() => setLoginMode("portal")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                !isSuperAdminMode
+                  ? "bg-white text-orange-800 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              GP Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => setLoginMode("superadmin")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                isSuperAdminMode
+                  ? "bg-white text-orange-800 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              SuperAdmin
+            </button>
+          </div>
+
           <div>
             <CardTitle className="text-2xl font-bold text-foreground">
-              {showTwoFactor ? "Verify Your Identity" : "Welcome Back"}
+              {showTwoFactor
+                ? "Verify Your Identity"
+                : isSuperAdminMode
+                  ? "SuperAdmin Sign In"
+                  : "Welcome Back"}
             </CardTitle>
-            <p className="text-sm text-muted-foreground mt-2">
-              {showTwoFactor ? "Enter the code from your authenticator app" : "Sign in to access your account"}
+            {!isSuperAdminMode && activeSelectedGp?.gpname ? (
+              <p className="text-sm font-medium text-orange-700 mt-1">
+                {activeSelectedGp.gpname}
+              </p>
+            ) : (
+              <p className="text-xs font-medium text-orange-700 mt-1">
+                {isSuperAdminMode
+                  ? "Manage & Create Gram Panchayats"
+                  : "Multi-Gram Panchayat Portal"}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground mt-1">
+              {showTwoFactor
+                ? "Enter the code from your authenticator app"
+                : isSuperAdminMode
+                  ? "Sign in to create and manage Gram Panchayats"
+                  : "Sign in to access your account"}
             </p>
           </div>
+          {!isSuperAdminMode && availableGps.length > 0 && (
+            <div className="pt-1">
+              <GPSelectorField
+                gpProfiles={availableGps}
+                value={form.watch("gpProfileId") || activeSelectedGp?.id || ""}
+                onChange={(val) => {
+                  form.setValue("gpProfileId", val)
+                  switchGp(val).catch(() => {})
+                }}
+                disabled={isPending}
+                label="Gram Panchayat Name"
+                placeholder="Select Gram Panchayat"
+              />
+            </div>
+          )}
         </CardHeader>
 
         <CardContent className="px-6 py-6">
@@ -306,6 +410,16 @@ export default function LoginForm() {
                   </div>
                 )}
               </Button>
+
+              <p className="text-center text-xs text-muted-foreground pt-2">
+                Don&apos;t have an account?{" "}
+                <Link
+                  href="/auth/register"
+                  className="text-orange-600 hover:text-orange-800 font-medium underline underline-offset-2"
+                >
+                  Register with GP Name
+                </Link>
+              </p>
             </form>
           </Form>
         </CardContent>

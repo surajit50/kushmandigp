@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { AttendanceStatus } from "@prisma/client";
 import { format } from "date-fns";
 import { createAttendance } from "./actions";
@@ -15,8 +16,10 @@ const AttendancePage = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   const records = await db.attendance.findMany({
-    where: { userId: user.id },
+    where: withGpScope({ userId: user.id }, gpProfileId),
     orderBy: { date: "desc" },
   });
 

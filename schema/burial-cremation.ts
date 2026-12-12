@@ -24,6 +24,7 @@ export const ApplicationStatusEnum = z.enum([
 export type ApplicationStatusValue = z.infer<typeof ApplicationStatusEnum>;
 
 export const DisposalPlaceSchema = z.object({
+  gpProfileId: z.string().optional().nullable(),
   placeName: z
     .string()
     .trim()
@@ -75,6 +76,7 @@ export type SupportingDocumentItem = z.infer<typeof SupportingDocumentSchema>;
 
 export const DeceasedRegistrationSchema = z
   .object({
+    gpProfileId: z.string().optional().nullable(),
     deceasedName: z
       .string()
       .trim()

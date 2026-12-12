@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, CalendarDays } from "lucide-react";
@@ -17,8 +18,10 @@ const LeaveHistoryPage = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   const leaves = await db.leave.findMany({
-    where: { userId: user.id },
+    where: withGpScope({ userId: user.id }, gpProfileId),
     orderBy: { startDate: "desc" },
   });
 

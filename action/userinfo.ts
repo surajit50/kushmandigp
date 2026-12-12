@@ -3,6 +3,7 @@
 
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { revalidatePath } from 'next/cache'
 import * as z from "zod";
@@ -23,7 +24,16 @@ export const createUser = async (values: z.infer<typeof CreateUserSchema>) => {
     return { error: "Invalid fields!" };
   }
 
-  const { email, password, name, role, mobileNumber, designation, agencyDetailsId } = parseResult.data;
+  const {
+    email,
+    password,
+    name,
+    role,
+    mobileNumber,
+    designation,
+    agencyDetailsId,
+    gpProfileId: requestedGpProfileId,
+  } = parseResult.data;
 
   try {
     const normalizedEmail = email.toLowerCase();
@@ -34,6 +44,12 @@ export const createUser = async (values: z.infer<typeof CreateUserSchema>) => {
     if (existingUser) {
       return { error: "Email is already in use!" };
     }
+
+    const activeGpId = await getActiveGpProfileId();
+    const targetGpId =
+      currentUsers.role === "superadmin"
+        ? requestedGpProfileId || activeGpId || null
+        : currentUsers.gpProfileId || activeGpId || null;
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -46,6 +62,7 @@ export const createUser = async (values: z.infer<typeof CreateUserSchema>) => {
         mobileNumber,
         designation: role === "staff" ? designation : null,
         agencyDetailsId: role === "agency" ? agencyDetailsId : null,
+        gpProfileId: targetGpId,
         emailVerified: new Date(),
       },
     });
@@ -123,12 +140,19 @@ export async function toggleTwoFactor(userIds: string[], enable: boolean) {
   }
 
   try {
+    const scopeGpId =
+      currentUsers.role === "superadmin"
+        ? undefined
+        : currentUsers.gpProfileId;
     await db.user.updateMany({
-      where: {
-        id: { in: userIds }
-      },
-      data: { isTwoFactorEnabled: enable }
-    })
+      where: withGpScope(
+        {
+          id: { in: userIds },
+        },
+        scopeGpId
+      ),
+      data: { isTwoFactorEnabled: enable },
+    });
     return { success: true, message: `Two-factor authentication ${enable ? 'enabled' : 'disabled'} for selected users.` }
   } catch (error) {
     console.error('Error updating users:', error)
@@ -136,9 +160,11 @@ export async function toggleTwoFactor(userIds: string[], enable: boolean) {
   }
 }
 
-export async function getUsers() {
+export async function getUsers(explicitGpId?: string) {
   try {
+    const gpProfileId = await getActiveGpProfileId(explicitGpId);
     const users = await db.user.findMany({
+      where: withGpScope({}, gpProfileId),
       select: {
         id: true,
         name: true,
@@ -147,6 +173,14 @@ export async function getUsers() {
         role: true,
         image: true,
         designation: true,
+        gpProfileId: true,
+        gpProfile: {
+          select: {
+            id: true,
+            gpname: true,
+            gpcode: true,
+          },
+        },
       },
       orderBy: {
         name: 'asc'
@@ -234,6 +268,16 @@ export async function resetUserPassword(userId: string) {
   }
 
   try {
+    if (currentUsers.role !== "superadmin" && currentUsers.gpProfileId) {
+      const targetUser = await db.user.findFirst({
+        where: { id: userId, gpProfileId: currentUsers.gpProfileId },
+        select: { id: true },
+      });
+      if (!targetUser) {
+        return { error: "Unauthorized. User belongs to another Gram Panchayat." };
+      }
+    }
+
     const hashedPassword = await bcrypt.hash("Test@123", 10);
 
     await db.user.update({

@@ -1,15 +1,19 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { DataTable } from "@/components/data-table";
 import { warishColumns } from "./warish-up-colf";
 
 const Page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const warishapp = await db.warishApplication.findMany({
-    where: {
-      warishdocumentverified: false
-      
-    },
+    where: withGpScope(
+      {
+        warishdocumentverified: false
+      },
+      gpProfileId,
+    ),
   });
 
   return (

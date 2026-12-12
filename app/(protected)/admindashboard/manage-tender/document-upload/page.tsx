@@ -1,5 +1,6 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { FileText } from "lucide-react";
 import WorkDocumentUploader from "./WorkDocumentUploader";
 
@@ -10,7 +11,9 @@ export const metadata = {
 
 async function getActiveNITs() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     return await db.nitDetails.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { memoDate: "desc" },
       include: {
         WorksDetail: {

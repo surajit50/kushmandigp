@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import PrintWarishForm from "@/components/PrintTemplet/printWarishForm";
 
 import {
@@ -44,8 +45,10 @@ const WarishApplicationsPage = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId(cuser.gpProfileId);
+
   const warishApplications = await db.warishApplication.findMany({
-    where: { userId: cuser.id },
+    where: withGpScope({ userId: cuser.id }, gpProfileId),
     include: {
       warishDetails: { include: { children: true } },
     },

@@ -15,13 +15,14 @@ import {
   List,
 } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 interface WorkOrderDetailsProps {
   workorderno: string;
   workorderdate?: Date;
   nitno?: string;
   workname?: string;
   slno?: string;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export const ShowWorkOrderDetails: React.FC<WorkOrderDetailsProps> = ({
@@ -30,7 +31,9 @@ export const ShowWorkOrderDetails: React.FC<WorkOrderDetailsProps> = ({
   nitno,
   workname,
   slno,
+  gpProfile,
 }) => {
+  const gpInfo = resolveGPInfo(gpProfile);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -38,7 +41,7 @@ export const ShowWorkOrderDetails: React.FC<WorkOrderDetailsProps> = ({
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <FileText className="w-4 h-4 text-orange-500" />
-              {workorderno}/{gpcode}/{workorderdate ? new Date(workorderdate).getFullYear() : "N/A"}
+              {workorderno}/{gpInfo.gpcode}/{workorderdate ? new Date(workorderdate).getFullYear() : "N/A"}
             </div>
             <div className="text-xs text-gray-500">
               {workorderdate ? formatDate(new Date(workorderdate)) : "N/A"}
@@ -67,7 +70,7 @@ export const ShowWorkOrderDetails: React.FC<WorkOrderDetailsProps> = ({
               <div className="space-y-1">
                 <p className="text-sm text-gray-500">Order Number</p>
                 <p className="font-medium text-gray-800">
-                  {workorderno}/{gpcode}/{workorderdate ? new Date(workorderdate).getFullYear() : "N/A"}
+                  {workorderno}/{gpInfo.gpcode}/{workorderdate ? new Date(workorderdate).getFullYear() : "N/A"}
                 </p>
               </div>
               <div className="space-y-1">

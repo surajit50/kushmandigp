@@ -1,5 +1,6 @@
 import React from 'react';
 import { db } from '@/lib/db';
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context';
 import { Form35Table } from '@/components/reports/form-35-table';
 import YearFilter from '../upasamiti-plan/year-filter';
 
@@ -8,10 +9,11 @@ interface PageProps {
 }
 
 export default async function Form35NoSUPage({ searchParams }: PageProps) {
-  const resolved = await searchParams;
+  const [resolved, gpProfileId] = await Promise.all([searchParams, getActiveGpProfileId()]);
   const financialYearFilter = resolved?.financialYear as string;
 
   const distinctYears = await db.approvedActionPlanDetails.findMany({
+    where: withGpScope({}, gpProfileId),
     select: { financialYear: true },
     distinct: ["financialYear"],
     orderBy: { financialYear: "desc" },
@@ -27,11 +29,11 @@ export default async function Form35NoSUPage({ searchParams }: PageProps) {
   const nextYearLabel = selectedYear;
 
   const currentBudgets = await db.budgetEntry.findMany({
-    where: { financialYear: selectedYear, budgetType: "CURRENT_YEAR" }
+    where: withGpScope({ financialYear: selectedYear, budgetType: "CURRENT_YEAR" }, gpProfileId),
   });
 
   const nextBudgets = await db.budgetEntry.findMany({
-    where: { financialYear: selectedYear, budgetType: "NEXT_YEAR" }
+    where: withGpScope({ financialYear: selectedYear, budgetType: "NEXT_YEAR" }, gpProfileId),
   });
 
   return (

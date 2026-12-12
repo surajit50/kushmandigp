@@ -7,12 +7,14 @@ import { WarishApplicationPayloadProps, WarishDetailProps } from "@/types";
 import { formatDate } from "@/utils/utils";
 import { generatePDF } from "@/lib/pdf-generator";
 import { toast } from "../ui/use-toast";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/warishform.json";
 const PrintWarishForm = ({
   warishform,
 }: {
   warishform: WarishApplicationPayloadProps;
 }) => {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const normalizeWarishDetails = (details: any[]): WarishDetailProps[] => {
@@ -116,7 +118,7 @@ const PrintWarishForm = ({
           warishdetails: tableData, // Pass table data for the PDF
         },
       ];
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, undefined, gpInfo);
       const blob = new Blob([pdf.buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

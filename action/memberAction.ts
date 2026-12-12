@@ -2,6 +2,7 @@
 
 import { currentRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { memberFormSchema } from "@/schema/member";
 import { parseDateString } from "@/utils/utils";
 
@@ -51,14 +52,21 @@ export const addmemberdetails = async (formData: FormData) => {
     } = validateField.data;
 
     const userRole = await currentRole();
-    if (userRole !== "admin") {
+    if (!userRole || !["admin", "superadmin"].includes(userRole)) {
       return { error: "You are not authorized to do this" };
     }
 
+    const gpProfileId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+
     const existingMember = await db.member.findFirst({
-      where: {
-        OR: [{ firstName }, { fatherGuardianName }],
-      },
+      where: withGpScope(
+        {
+          OR: [{ firstName }, { fatherGuardianName }],
+        },
+        gpProfileId
+      ),
     });
 
     if (existingMember) {
@@ -152,6 +160,7 @@ export const addmemberdetails = async (formData: FormData) => {
         annualFamilyIncome,
         photo: photoUrl,
         financialYear: new Date().getFullYear().toString(),
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
 
     });
@@ -335,7 +344,7 @@ export async function deleteMemberDetails(
   try {
     const role = await currentRole();
 
-    if (role !== "admin") {
+    if (!role || !["admin", "superadmin"].includes(role)) {
       return {
         success: false,
         error: "You are not authorized to perform this action.",

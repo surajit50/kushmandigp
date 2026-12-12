@@ -9,7 +9,7 @@ import { generatePDF } from "@/lib/pdf-generator";
 import { formatDate, getFinancialYear } from "@/utils/utils";
 import { getBase64FromUrl } from "@/utils/index";
 import { getworklenthbynitno } from "@/lib/auth";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/coverpage.json";
 
@@ -18,6 +18,7 @@ type CoverPagePDFProps = {
 };
 
 export default function CoverPagePrint({ workCoverPageType }: CoverPagePDFProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const fyear = workCoverPageType.completionDate
@@ -127,10 +128,10 @@ export default function CoverPagePrint({ workCoverPageType }: CoverPagePDFProps)
           watermark: workCoverPageType.workslno.toFixed(),
           workname: workCoverPageType.ApprovedActionPlanDetails.activityDescription,
 
-          nitmemo: `${workCoverPageType.nitDetails.memoNumber}/${gpcode}/${workCoverPageType.nitDetails.memoDate.getFullYear()}`,
+          nitmemo: `${workCoverPageType.nitDetails.memoNumber}/${gpInfo.gpcode}/${workCoverPageType.nitDetails.memoDate.getFullYear()}`,
           nitmeodate: formatDate(workCoverPageType.nitDetails.memoDate),
           workslno: `${workCoverPageType.workslno.toFixed()} out of ${nitworkcount}`,
-          workordermemo: `${workCoverPageType.AwardofContract?.workodermenonumber}/${gpcode}/${workCoverPageType.AwardofContract?.workordeermemodate.getFullYear()}`,
+          workordermemo: `${workCoverPageType.AwardofContract?.workodermenonumber}/${gpInfo.gpcode}/${workCoverPageType.AwardofContract?.workordeermemodate.getFullYear()}`,
           workmemodate: workCoverPageType.AwardofContract?.workordeermemodate
             ? formatDate(workCoverPageType.AwardofContract.workordeermemodate)
             : "",
@@ -185,7 +186,7 @@ export default function CoverPagePrint({ workCoverPageType }: CoverPagePDFProps)
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, undefined, gpInfo);
       if (!pdf || !pdf.buffer) {
         throw new Error("PDF generation failed.");
       }

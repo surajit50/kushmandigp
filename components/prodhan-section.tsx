@@ -1,9 +1,14 @@
+"use client";
+
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { gpnameinshort } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import type { GPInfo } from "@/constants/gpinfor";
 
-export default function ProdhanSection() {
+export default function ProdhanSection({ initialGp }: { initialGp?: Partial<GPInfo> | null } = {}) {
+  const { gpInfo } = useActiveGP(initialGp);
+
   return (
     <section className="bg-gradient-to-r from-orange-50 to-purple-50 rounded-2xl shadow-lg overflow-hidden transform transition-all hover:shadow-xl hover:-translate-y-1">
       <div className="bg-gradient-to-r from-orange-700 to-purple-700 p-8">
@@ -24,10 +29,8 @@ export default function ProdhanSection() {
           </div>
           <div className="flex-1 text-center md:text-left">
             <p className="text-gray-800 text-lg leading-relaxed mb-6">
-              Welcome to {gpnameinshort} Gram Panchayat. We are committed to
-              serving our community and working towards sustainable development.
-              Our goal is to improve the quality of life for all residents
-              through transparent governance and inclusive growth.
+              {gpInfo.prodhanMessage ||
+                `Welcome to ${gpInfo.gpnameinshort} Gram Panchayat. We are committed to serving our community and working towards sustainable development. Our goal is to improve the quality of life for all residents through transparent governance and inclusive growth.`}
             </p>
             <Link href="/prodhan-speech">
               <Button

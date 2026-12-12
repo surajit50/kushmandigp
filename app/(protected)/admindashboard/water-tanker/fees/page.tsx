@@ -1,5 +1,6 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import ServiceFeeForm from "@/components/form/ServiceFeeForm";
 
 enum ServiceType {
@@ -8,7 +9,9 @@ enum ServiceType {
 }
 
 const Page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const fees = await db.serviceFee.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: {
       createdAt: "desc",
     },

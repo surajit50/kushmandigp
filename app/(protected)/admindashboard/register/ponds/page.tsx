@@ -1,5 +1,6 @@
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { PondsClient } from "./ponds-client";
 import {
   Breadcrumb,
@@ -11,7 +12,9 @@ import {
 } from "@/components/ui/breadcrumb";
 
 async function getData() {
+  const gpProfileId = await getActiveGpProfileId();
   const ponds = await db.pond.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { createdAt: "desc" },
     include: {
       leases: {

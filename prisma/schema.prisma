@@ -12,14 +12,229 @@ model GPProfile {
   gpname              String
   gpaddress           String
   nameinprodhan       String
-  gpcode              String
+  gpcode              String               @unique
   gpnameinshort       String
   blockname           String
   gpshortname         String
   prodhanMessage      String?
+  slug                String?              @unique
+  lgdCode             String?
+  district            String?
+  state               String?              @default("West Bengal")
+  pincode             String?
+  postOffice          String?
+  policeStation       String?
+  subDivision         String?
+  phone               String?
+  email               String?
+  website             String?
+  logoUrl             String?
+  logoKey             String?
+  isActive            Boolean              @default(true)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   linkageCertificates LinkageCertificate[]
+  visitors Visitor[]
+  users User[]
+  heroSectionImages HeroSectionImage[]
+  galleryImages GalleryImage[]
+  leaves Leave[]
+  warishApplications WarishApplication[]
+  enquiryReports EnquiryReport[]
+  warishDetails WarishDetail[]
+  agencyDetailsList AgencyDetails[]
+  approvedActionPlanDetailsList ApprovedActionPlanDetails[]
+  nitDetailsList NitDetails[]
+  worksDetails WorksDetail[]
+  bidagencys Bidagency[]
+  workPhotos WorkPhoto[]
+  technicalEvelutiondocuments TechnicalEvelutiondocument[]
+  credencials Credencial[]
+  validityofdocuments Validityofdocument[]
+  awardofContracts AwardofContract[]
+  earnestMoneyRegisters EarnestMoneyRegister[]
+  workorderdetailsList workorderdetails[]
+  paymentDetailsList PaymentDetails[]
+  secrutityDeposits SecrutityDeposit[]
+  incomeTaxRegisters IncomeTaxRegister[]
+  labourWelfareCessList LabourWelfareCess[]
+  tdsCgsts TdsCgst[]
+  tdsSgsts TdsSgst[]
+  aggrementModels AggrementModel[]
+  pDFs PDF[]
+  tenderPublishs TenderPublish[]
+  adminMessages AdminMessage[]
+  tubewellStocks TubewellStock[]
+  newsList News[]
+  circulars Circular[]
+  tenders Tender[]
+  notifications Notification[]
+  messages Message[]
+  adminMessageEntries adminMessage[]
+  blogPosts BlogPost[]
+  usefulLinks UsefulLink[]
+  formDownloads FormDownload[]
+  statistics Statistic[]
+  events Event[]
+  activitys Activity[]
+  complaints Complaint[]
+  governmentSchemes GovernmentScheme[]
+  documents Document[]
+  activeProdhanDetailsList ActiveProdhanDetails[]
+  emails Email[]
+  attachments Attachment[]
+  emailServices EmailService[]
+  warishDocuments WarishDocument[]
+  notices Notice[]
+  noticeAcknowledgments NoticeAcknowledgment[]
+  files File[]
+  bookings Booking[]
+  serviceFees ServiceFee[]
+  receiptCounters ReceiptCounter[]
+  landConversionCounters LandConversionCounter[]
+  serviceAvailabilitys ServiceAvailability[]
+  auditLogs AuditLog[]
+  familyMembers FamilyMember[]
+  familyLineageCertificates FamilyLineageCertificate[]
+  fieldEnquirys FieldEnquiry[]
+  approvals Approval[]
+  renewals Renewal[]
+  nocApplications NocApplication[]
+  nocVerifications NocVerification[]
+  nocApprovals NocApproval[]
+  nocDocuments NocDocument[]
+  nocCertificates NocCertificate[]
+  workOrderCancellations WorkOrderCancellation[]
+  yeardatasList Yeardatas[]
+  villageInfos VillageInfo[]
+  villagePopulations VillagePopulation[]
+  educationalInstitutionDatas EducationalInstitutionData[]
+  villageInfrastructures VillageInfrastructure[]
+  villageEducations VillageEducation[]
+  healthDatas HealthData[]
+  sanitationDatas SanitationData[]
+  waterSupplyDatas WaterSupplyData[]
+  economicDatas EconomicData[]
+  electorInformations ElectorInformation[]
+  publicPlaces PublicPlace[]
+  industryInfos IndustryInfo[]
+  ashaworkers Ashaworker[]
+  angwariworkers Angwariworker[]
+  sHGGroups SHGGroup[]
+  quotations Quotation[]
+  bids Bid[]
+  comparativeStatements ComparativeStatement[]
+  orders Order[]
+  orderItems OrderItem[]
+  orderTimelines OrderTimeline[]
+  warishModificationRequests WarishModificationRequest[]
+  meetings Meeting[]
+  meetingAttendees MeetingAttendee[]
+  resolutions Resolution[]
+  meetingMinutesList MeetingMinutes[]
+  meetingDocuments MeetingDocument[]
+  aOCs AOC[]
+  domicileCertificateEnquirys DomicileCertificateEnquiry[]
+  enquiryFindings EnquiryFinding[]
+  documentVerifieds DocumentVerified[]
+  tenderTermsList TenderTerms[]
+  landConversionApplications LandConversionApplication[]
+  landConversionLandDetails LandConversionLandDetail[]
+  landConversionDocuments LandConversionDocument[]
+  landConversionVerifications LandConversionVerification[]
+  landConversionInspections LandConversionInspection[]
+  landConversionApprovals LandConversionApproval[]
+  landConversionCertificates LandConversionCertificate[]
+  workEstimateItems WorkEstimateItem[]
+  workMeasurementBooks WorkMeasurementBook[]
+  workEstimates WorkEstimate[]
+  workBillAbstracts WorkBillAbstract[]
+  workBillAbstractEntrys WorkBillAbstractEntry[]
+  workBillDeductions WorkBillDeduction[]
+  tenderTermTemplates TenderTermTemplate[]
+  developmentProjects DevelopmentProject[]
+  workItems WorkItem[]
+  measurementEntrys MeasurementEntry[]
+  billAbstracts BillAbstract[]
+  progressUpdates ProgressUpdate[]
+  projectMilestones ProjectMilestone[]
+  mouzanames Mouzaname[]
+  sansads Sansad[]
+  members Member[]
+  pollingDetailsList PollingDetails[]
+  populations Population[]
+  villageDatas VillageData[]
+  populationSummarys PopulationSummary[]
+  voterSummarys VoterSummary[]
+  toiletSummarys ToiletSummary[]
+  waterSummarys WaterSummary[]
+  educationSummarys EducationSummary[]
+  ponds Pond[]
+  pondLeases PondLease[]
+  pondLeasePayments PondLeasePayment[]
+  pondPublicPayments PondPublicPayment[]
+  attendances Attendance[]
+  systemConfigs SystemConfig[]
+  mistris Mistri[]
+  tubewells Tubewell[]
+  tubewellMaterials TubewellMaterial[]
+  tubewellStockLogs TubewellStockLog[]
+  tubewellRepairRequests TubewellRepairRequest[]
+  tubewellWorkOrders TubewellWorkOrder[]
+  tubewellMasterRollEntrys TubewellMasterRollEntry[]
+  tubewellMasterRollItems TubewellMasterRollItem[]
+  tubewellOrderMaterials TubewellOrderMaterial[]
+  tubewellBills TubewellBill[]
+  tubewellLaborRates TubewellLaborRate[]
+  linkageApplications LinkageApplication[]
+  linkageDocumentValidations LinkageDocumentValidation[]
+  linkageOwnershipVerifications LinkageOwnershipVerification[]
+  linkageRenewals LinkageRenewal[]
+  linkageDisputes LinkageDispute[]
+  linkageBeneficiarys LinkageBeneficiary[]
+  linkageApplicationBeneficiarys LinkageApplicationBeneficiary[]
+  holidays Holiday[]
+  samabyathiApplications SamabyathiApplication[]
+  samabyathiCounters SamabyathiCounter[]
+  allotments Allotment[]
+  musterRolls MusterRoll[]
+  fundAvailabilitys FundAvailability[]
+  birthVerificationReports BirthVerificationReport[]
+  ccerActualsList CcerActuals[]
+  procurementQuotations ProcurementQuotation[]
+  procurementItems ProcurementItem[]
+  procurementBidders ProcurementBidder[]
+  procurementComparativeStatements ProcurementComparativeStatement[]
+  procurementOrders ProcurementOrder[]
+  procurementBills ProcurementBill[]
+  procurementVouchers ProcurementVoucher[]
+  procurementCompletionCertificates ProcurementCompletionCertificate[]
+  procurementRegisterEntrys ProcurementRegisterEntry[]
+  procurementSignatures ProcurementSignature[]
+  budgetEntrys BudgetEntry[]
+  form36Budgets Form36Budget[]
+  digitalCertificateApplications DigitalCertificateApplication[]
+  internalAuditReports InternalAuditReport[]
+  gpMemberStatsList GpMemberStats[]
+  gpUpaSamitis GpUpaSamiti[]
+  gpStaffs GpStaff[]
+  accountHeads AccountHead[]
+  voucherPartys VoucherParty[]
+  vouchers Voucher[]
+  mouzaMasters MouzaMaster[]
+  streetLights StreetLight[]
+  streetLightComplaints StreetLightComplaint[]
+  nregaWorks NregaWork[]
+  nregaCertificates NregaCertificate[]
+  nregaCertificateVerifications NregaCertificateVerification[]
+  nregaSignatureSettings NregaSignatureSetting[]
+  nregaMasterDatas NregaMasterData[]
+  nregaAuditLogs NregaAuditLog[]
+  disposalPlaces DisposalPlace[]
+  deceasedRegistrations DeceasedRegistration[]
+  burialCremationCertificates BurialCremationCertificate[]
+  burialCremationAuditLogs BurialCremationAuditLog[]
+  burialCremationCounters BurialCremationCounter[]
 
   @@map("gp_profiles")
 }
@@ -28,6 +243,10 @@ model Visitor {
   id            String @id @default(auto()) @map("_id") @db.ObjectId
   totalVisitors Int
   visitorOnline Int
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum UserRole {
@@ -128,6 +347,10 @@ model User {
   vouchersEntered              Voucher[]                    @relation("VoucherEnteredBy")
   vouchersVerified             Voucher[]                    @relation("VoucherVerifiedBy")
   streetLightComplaintsEnquired StreetLightComplaint[]      @relation("ComplaintStaffEnquiry")
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Account {
@@ -216,6 +439,10 @@ model HeroSectionImage {
   heroImageDescription String
   imageKey             String @unique
   imageUrl             String
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model GalleryImage {
@@ -228,6 +455,9 @@ model GalleryImage {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("gallery_images")
 }
 
@@ -252,6 +482,10 @@ model Leave {
   updatedAt      DateTime    @updatedAt
   approver       User?       @relation("ApproverLeaves", fields: [approverId], references: [id])
   approverId     String?     @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WarishApplication {
@@ -289,6 +523,9 @@ model WarishApplication {
   EnquiryReport             EnquiryReport?
   WarishModificationRequest WarishModificationRequest[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicantName, nameOfDeceased])
 }
 
@@ -319,6 +556,10 @@ model EnquiryReport {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WarishDetail {
@@ -337,6 +578,9 @@ model WarishDetail {
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([name, warishApplicationId])
 }
 
@@ -438,13 +682,17 @@ model AgencyDetails {
   procurementBidders ProcurementBidder[]
   procurementOrders  ProcurementOrder[]
   streetLightComplaintsRepaired StreetLightComplaint[] @relation("ComplaintAgencyRepair")
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model ApprovedActionPlanDetails {
   id                  String         @id @default(auto()) @map("_id") @db.ObjectId
   financialYear       String
   themeName           String
-  activityCode        String         @unique
+  activityCode        String
   activityName        String
   activityDescription String
   activityFor         String
@@ -477,6 +725,11 @@ model ApprovedActionPlanDetails {
 
   WorksDetail    WorksDetail[]
   AggrementModel AggrementModel[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, activityCode])
 }
 
 model NitDetails {
@@ -508,6 +761,10 @@ model NitDetails {
   termsTemplateIds              String[]      @default([])
   // NEW FIELD: NIT submission mode
   nitMode                       NitMode       @default(ONLINE)
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum NitMode {
@@ -579,6 +836,10 @@ model WorksDetail {
   developmentProjects         DevelopmentProject[]
   workBillAbstracts           WorkBillAbstract[]
   workPhotos                  WorkPhoto[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Bidagency {
@@ -594,6 +855,10 @@ model Bidagency {
   AggrementModel               AggrementModel[]
   earnestMoneyRegister         EarnestMoneyRegister[]
   workPhotos                   WorkPhoto[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WorkPhoto {
@@ -611,6 +876,10 @@ model WorkPhoto {
   uploadedAt      DateTime        @default(now())
   latitude        Float?
   longitude       Float?
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TechnicalEvelutiondocument {
@@ -627,6 +896,10 @@ model TechnicalEvelutiondocument {
   credencialId               String             @db.ObjectId
   validityofdocumentId       String             @db.ObjectId
   Bidagency                  Bidagency[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Credencial {
@@ -636,6 +909,10 @@ model Credencial {
   paymentcertificate         Boolean                      @default(false)
   comcertificat              Boolean                      @default(false)
   TechnicalEvelutiondocument TechnicalEvelutiondocument[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Validityofdocument {
@@ -645,6 +922,10 @@ model Validityofdocument {
   tradelicence               Boolean                      @default(false)
   ptax                       Boolean                      @default(false)
   TechnicalEvelutiondocument TechnicalEvelutiondocument[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model AwardofContract {
@@ -655,6 +936,10 @@ model AwardofContract {
   deliveryDate       DateTime?
   workorderdetails   workorderdetails[]
   WorksDetail        WorksDetail[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum EarnestMoneyStatus {
@@ -704,6 +989,9 @@ model EarnestMoneyRegister {
   chequeNumber               String?
   chequeDate                 DateTime?
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([bidderId])
   @@index([nitNumber])
   @@index([workOrderId])
@@ -715,6 +1003,10 @@ model workorderdetails {
   Bidagency              Bidagency?      @relation(fields: [bidagencyId], references: [id])
   bidagencyId            String?         @db.ObjectId
   awardofContractId      String          @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model PaymentDetails {
@@ -743,6 +1035,10 @@ model PaymentDetails {
   tdsSgstId             String?            @db.ObjectId
   WorksDetail           WorksDetail        @relation(fields: [worksDetailId], references: [id])
   worksDetailId         String             @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum SecrutityDepositStatus {
@@ -763,6 +1059,10 @@ model SecrutityDeposit {
   paymentstatus       SecrutityDepositStatus @default(unpaid)
   transferToGpOwnFund Boolean?               @default(false)
   createdAt           DateTime?              @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum PaymentMethod {
@@ -780,6 +1080,10 @@ model IncomeTaxRegister {
   paymentMethod    PaymentMethod?
   chequeNumber     String?
   PaymentDetails   PaymentDetails[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model LabourWelfareCess {
@@ -791,6 +1095,10 @@ model LabourWelfareCess {
   paymentMethod        PaymentMethod?
   chequeNumber         String?
   PaymentDetails       PaymentDetails[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TdsCgst {
@@ -802,6 +1110,10 @@ model TdsCgst {
   paymentMethod  PaymentMethod?
   chequeNumber   String?
   PaymentDetails PaymentDetails[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TdsSgst {
@@ -813,6 +1125,10 @@ model TdsSgst {
   paymentMethod  PaymentMethod?
   chequeNumber   String?
   PaymentDetails PaymentDetails[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model AggrementModel {
@@ -823,6 +1139,10 @@ model AggrementModel {
   acceptagency                Bidagency                 @relation(fields: [bidagencyId], references: [id])
   approvedActionPlanDetailsId String                    @db.ObjectId
   bidagencyId                 String                    @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model PDF {
@@ -830,6 +1150,10 @@ model PDF {
   filename   String
   contentUrl String
   createdAt  DateTime @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TenderPublish {
@@ -843,6 +1167,10 @@ model TenderPublish {
   documentKey      String
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model AdminMessage {
@@ -853,6 +1181,10 @@ model AdminMessage {
   textColor String   @default("text-white")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellStock {
@@ -860,6 +1192,10 @@ model TubewellStock {
   tubewellType String
   quantity     Int
   lastUpdated  DateTime @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model News {
@@ -870,6 +1206,10 @@ model News {
   fileUrl   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Circular {
@@ -880,6 +1220,10 @@ model Circular {
   fileUrl   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Tender {
@@ -891,6 +1235,10 @@ model Tender {
   fileUrl     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum NotificationType {
@@ -909,6 +1257,10 @@ model Notification {
   type      NotificationType @default(INFO)
   link      String?
   user      User             @relation(fields: [userId], references: [id])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Message {
@@ -919,6 +1271,10 @@ model Message {
   createdAt   DateTime @default(now())
   sender      User     @relation("MessagesSent", fields: [senderId], references: [id])
   recipient   User     @relation("MessagesReceived", fields: [recipientId], references: [id])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model adminMessage {
@@ -926,6 +1282,10 @@ model adminMessage {
   content   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model BlogPost {
@@ -938,6 +1298,10 @@ model BlogPost {
   published Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model UsefulLink {
@@ -946,6 +1310,10 @@ model UsefulLink {
   url       String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model FormDownload {
@@ -957,14 +1325,23 @@ model FormDownload {
   downloadCount Int      @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Statistic {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  name      String   @unique
+  name      String
   value     Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, name])
 }
 
 model Event {
@@ -973,6 +1350,10 @@ model Event {
   date      DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Activity {
@@ -982,6 +1363,10 @@ model Activity {
   date      DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Complaint {
@@ -991,6 +1376,10 @@ model Complaint {
   status    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model GovernmentScheme {
@@ -1001,6 +1390,9 @@ model GovernmentScheme {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("government_schemes")
 }
 
@@ -1016,6 +1408,10 @@ model Document {
   quotationId String?    @db.ObjectId
   Order       Order?     @relation(fields: [orderId], references: [id])
   orderId     String?    @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum ProdhanStatus {
@@ -1038,6 +1434,10 @@ model ActiveProdhanDetails {
   periodOfWork       String
   periodEndDate      DateTime
   activeprodhanImage String?
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Email {
@@ -1052,6 +1452,10 @@ model Email {
   status      EmailStatus  @default(SENT)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Attachment {
@@ -1062,6 +1466,10 @@ model Attachment {
   email        Email    @relation(fields: [emailId], references: [id])
   emailId      String   @db.ObjectId
   createdAt    DateTime @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum EmailStatus {
@@ -1075,6 +1483,10 @@ model EmailService {
   emailservicestatus Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WarishDocument {
@@ -1091,6 +1503,10 @@ model WarishDocument {
   warish             WarishApplication @relation(fields: [warishId], references: [id])
   User               User?             @relation(fields: [userId], references: [id])
   userId             String?           @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 // const noticeTypes = ["Tender", "Notice", "Circular", "Other"];
@@ -1122,6 +1538,10 @@ model Notice {
   acknowledgments NoticeAcknowledgment[]
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model NoticeAcknowledgment {
@@ -1132,6 +1552,9 @@ model NoticeAcknowledgment {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   readAt   DateTime @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([noticeId, userId])
 }
 
@@ -1145,6 +1568,10 @@ model File {
   notice       Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum ServiceType {
@@ -1186,6 +1613,9 @@ model Booking {
 
   user User @relation(fields: [userId], references: [id])
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([userId])
   @@index([employeeId])
 }
@@ -1198,14 +1628,22 @@ model ServiceFee {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  @@unique([serviceType])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, serviceType])
 }
 
 model ReceiptCounter {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  year       String   @unique
+  year       String
   lastNumber Int      @default(0)
   updatedAt  DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, year])
 }
 
 model LandConversionCounter {
@@ -1214,6 +1652,9 @@ model LandConversionCounter {
   lastCertificateNumber Int      @default(0)
   updatedAt             DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("land_conversion_counters")
 }
 
@@ -1231,6 +1672,9 @@ model ServiceAvailability {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([serviceType, date])
   @@index([date])
   @@index([serviceType])
@@ -1247,6 +1691,10 @@ model AuditLog {
   createdAt   DateTime   @default(now())
   Quotation   Quotation? @relation(fields: [quotationId], references: [id])
   quotationId String?    @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model FamilyMember {
@@ -1265,6 +1713,10 @@ model FamilyMember {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model FamilyLineageCertificate {
@@ -1310,6 +1762,10 @@ model FamilyLineageCertificate {
   updatedAt DateTime @updatedAt
   User      User?    @relation(fields: [userId], references: [id])
   userId    String?  @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model FieldEnquiry {
@@ -1330,6 +1786,10 @@ model FieldEnquiry {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Approval {
@@ -1346,6 +1806,10 @@ model Approval {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Renewal {
@@ -1367,6 +1831,10 @@ model Renewal {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum CertificateStatus {
@@ -1480,6 +1948,9 @@ model NocApplication {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([eventCategory, startDate, endDate])
   @@map("noc_applications")
 }
@@ -1499,6 +1970,9 @@ model NocVerification {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("noc_verifications")
 }
 
@@ -1517,6 +1991,9 @@ model NocApproval {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicationId, level])
   @@map("noc_approvals")
 }
@@ -1532,6 +2009,9 @@ model NocDocument {
   uploadedBy   String   @db.ObjectId
   uploadedAt   DateTime @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicationId, documentType])
   @@map("noc_documents")
 }
@@ -1553,6 +2033,9 @@ model NocCertificate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("noc_certificates")
 }
 
@@ -1569,6 +2052,9 @@ model WorkOrderCancellation {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("work_order_cancellations")
 }
 
@@ -1582,10 +2068,15 @@ model ApiSecretKey {
 
 model Yeardatas {
   id          String        @id @default(auto()) @map("_id") @db.ObjectId
-  yeardata    String        @unique
+  yeardata    String
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   villageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, yeardata])
 }
 
 model VillageInfo {
@@ -1627,6 +2118,9 @@ model VillageInfo {
   nocApplications              NocApplication[]
 
   // Composite unique constraint for lgdcode + year combination
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([lgdcode, yeardatasId])
   @@unique([jlno, yeardatasId])
 }
@@ -1651,6 +2145,10 @@ model VillagePopulation {
   updatedAt        DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model EducationalInstitutionData {
@@ -1675,6 +2173,10 @@ model EducationalInstitutionData {
   updatedAt            DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model VillageInfrastructure {
@@ -1703,6 +2205,10 @@ model VillageInfrastructure {
   updatedAt             DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model VillageEducation {
@@ -1731,6 +2237,10 @@ model VillageEducation {
   updatedAt                DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model HealthData {
@@ -1757,6 +2267,10 @@ model HealthData {
   updatedAt               DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model SanitationData {
@@ -1780,6 +2294,10 @@ model SanitationData {
   updatedAt                 DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WaterSupplyData {
@@ -1806,6 +2324,10 @@ model WaterSupplyData {
   updatedAt                   DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model EconomicData {
@@ -1834,6 +2356,10 @@ model EconomicData {
   updatedAt                DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model ElectorInformation {
@@ -1849,6 +2375,10 @@ model ElectorInformation {
   updatedAt         DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model PublicPlace {
@@ -1865,6 +2395,10 @@ model PublicPlace {
   updatedAt       DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model IndustryInfo {
@@ -1879,6 +2413,10 @@ model IndustryInfo {
   updatedAt            DateTime @updatedAt
 
   VillageInfo VillageInfo[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Ashaworker {
@@ -1890,6 +2428,10 @@ model Ashaworker {
   recordDate     DateTime // Specific date of data collection or entry
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Angwariworker {
@@ -1901,6 +2443,10 @@ model Angwariworker {
   recordDate     DateTime // This is the specific date you're referring to
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model SHGGroup {
@@ -1914,6 +2460,10 @@ model SHGGroup {
   address          String // Full address of the group meeting place or office
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Quotation {
@@ -1953,6 +2503,9 @@ model Quotation {
   documents            Document[]
   auditLogs            AuditLog[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("quotations")
 }
 
@@ -1972,6 +2525,9 @@ model Bid {
   agencyDetailsId String        @db.ObjectId
   agencyDetails   AgencyDetails @relation(fields: [agencyDetailsId], references: [id])
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("bids")
 }
 
@@ -1985,6 +2541,9 @@ model ComparativeStatement {
   quotationId String    @unique @db.ObjectId
   quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("comparative_statements")
 }
 
@@ -2016,6 +2575,9 @@ model Order {
   timeline        OrderTimeline[]
   documents       Document[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("orders")
 }
 
@@ -2032,6 +2594,9 @@ model OrderItem {
   orderId String @db.ObjectId
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("order_items")
 }
 
@@ -2047,6 +2612,9 @@ model OrderTimeline {
   orderId String @db.ObjectId
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("order_timeline")
 }
 
@@ -2121,6 +2689,9 @@ model WarishModificationRequest {
   createdAt             DateTime                  @default(now())
   updatedAt             DateTime                  @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([warishApplicationId])
   @@index([warishDetailId])
   @@index([status])
@@ -2198,6 +2769,10 @@ model Meeting {
   resolutions   Resolution[]
   minutes       MeetingMinutes?
   documents     MeetingDocument[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model MeetingAttendee {
@@ -2217,6 +2792,10 @@ model MeetingAttendee {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Resolution {
@@ -2237,6 +2816,10 @@ model Resolution {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model MeetingMinutes {
@@ -2254,6 +2837,10 @@ model MeetingMinutes {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model MeetingDocument {
@@ -2272,6 +2859,10 @@ model MeetingDocument {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model AOC {
@@ -2282,6 +2873,10 @@ model AOC {
   bidagencyid       String       @db.ObjectId
   WorksDetail       WorksDetail? @relation(fields: [worksDetailId], references: [id])
   worksDetailId     String?      @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model DomicileCertificateEnquiry {
@@ -2315,6 +2910,9 @@ model DomicileCertificateEnquiry {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("domicile_certificate_enquiries")
 }
 
@@ -2327,6 +2925,9 @@ model EnquiryFinding {
 
   domicileCertificateEnquiry DomicileCertificateEnquiry @relation(fields: [domicileCertificateEnquiryId], references: [id], onDelete: Cascade)
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("enquiry_findings")
 }
 
@@ -2340,6 +2941,9 @@ model DocumentVerified {
 
   domicileCertificateEnquiry DomicileCertificateEnquiry @relation(fields: [domicileCertificateEnquiryId], references: [id], onDelete: Cascade)
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("documents_verified")
 }
 
@@ -2353,6 +2957,9 @@ model TenderTerms {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("tender_terms")
 }
 
@@ -2426,6 +3033,10 @@ model LandConversionApplication {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 // ================= ADDITIONAL LAND PARCELS (one certificate = multiple lands) =================
@@ -2446,6 +3057,9 @@ model LandConversionLandDetail {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicationId])
   @@map("land_conversion_land_details")
 }
@@ -2472,6 +3086,9 @@ model LandConversionDocument {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicationId])
   @@map("land_conversion_documents")
 }
@@ -2492,6 +3109,9 @@ model LandConversionVerification {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("land_conversion_verifications")
 }
 
@@ -2514,6 +3134,9 @@ model LandConversionInspection {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("land_conversion_inspections")
 }
 
@@ -2533,6 +3156,9 @@ model LandConversionApproval {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("land_conversion_approvals")
 }
 
@@ -2555,6 +3181,9 @@ model LandConversionCertificate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("land_conversion_certificates")
 }
 
@@ -2594,6 +3223,9 @@ model WorkEstimateItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([userId, workDetailId])
   @@map("work_estimate_items")
 }
@@ -2631,6 +3263,9 @@ model WorkMeasurementBook {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([userId, workDetailId])
   @@map("work_measurement_books")
 }
@@ -2663,6 +3298,9 @@ model WorkEstimate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("work_estimates")
 }
 
@@ -2692,6 +3330,9 @@ model WorkBillAbstract {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("work_bill_abstracts")
 }
 
@@ -2716,6 +3357,9 @@ model WorkBillAbstractEntry {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("work_bill_abstract_entries")
 }
 
@@ -2768,6 +3412,9 @@ model WorkBillDeduction {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([userId, workBillAbstractId])
   @@map("work_bill_deductions")
 }
@@ -2775,13 +3422,17 @@ model WorkBillDeduction {
 // Templates that bundle reusable tender terms and conditions content
 model TenderTermTemplate {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  name        String   @unique
+  name        String
   description String?
   content     Json
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, name])
   @@map("tender_term_templates")
 }
 
@@ -2921,6 +3572,9 @@ model DevelopmentProject {
   progressUpdates ProgressUpdate[]
   milestones      ProjectMilestone[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("development_projects")
 }
 
@@ -2951,6 +3605,9 @@ model WorkItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("work_items")
 }
 
@@ -2985,6 +3642,9 @@ model MeasurementEntry {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("measurement_entries")
 }
 
@@ -3014,6 +3674,9 @@ model BillAbstract {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("bill_abstracts")
 }
 
@@ -3035,6 +3698,9 @@ model ProgressUpdate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("progress_updates")
 }
 
@@ -3053,6 +3719,9 @@ model ProjectMilestone {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("project_milestones")
 }
 
@@ -3108,17 +3777,26 @@ model Mouzaname {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Sansad {
   id            String        @id @default(auto()) @map("_id") @db.ObjectId
   financialYear String?
   sansadname    String
-  sansadnumber  String        @unique
+  sansadnumber  String
   VillageData   VillageData[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, sansadnumber])
 }
 
 model Member {
@@ -3140,7 +3818,7 @@ model Member {
   bloodGroup         String // 'A+', 'B-', etc.
   contactNo          String // Store as a string for phone numbers
   whatsappNo         String? // Optional
-  email              String       @unique // Ensure unique email addresses
+  email              String // Ensure unique email addresses
   address            String
   village            String
   pin                String // Store as a string (6-digit PIN code)
@@ -3159,12 +3837,17 @@ model Member {
   updatedAt          DateTime     @updatedAt // Automatically updated on record modification
   VillageData        VillageData? @relation(fields: [villageDataId], references: [id])
   villageDataId      String?      @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, email])
 }
 
 model PollingDetails {
   id                 String       @id @default(auto()) @map("_id") @db.ObjectId
   financialYear      String?
-  pollingdetailsno   Int          @unique
+  pollingdetailsno   Int
   pollingdetailsname String
   malevoter          Int
   femalevoter        Int
@@ -3172,6 +3855,11 @@ model PollingDetails {
   updatedAt          DateTime     @updatedAt
   VillageData        VillageData? @relation(fields: [villageDataId], references: [id])
   villageDataId      String?      @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, pollingdetailsno])
 }
 
 model Population {
@@ -3193,6 +3881,10 @@ model Population {
 
   mouzaId String    @db.ObjectId
   mouza   Mouzaname @relation(fields: [mouzaId], references: [id])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model VillageData {
@@ -3203,6 +3895,10 @@ model VillageData {
   sansaddetails        Sansad           @relation(fields: [sansadId], references: [id])
   sansadId             String           @db.ObjectId
   mouzadetails         Mouzaname[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model PopulationSummary {
@@ -3229,6 +3925,10 @@ model PopulationSummary {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model VoterSummary {
@@ -3258,6 +3958,10 @@ model VoterSummary {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model ToiletSummary {
@@ -3273,6 +3977,10 @@ model ToiletSummary {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model WaterSummary {
@@ -3290,6 +3998,10 @@ model WaterSummary {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model EducationSummary {
@@ -3316,6 +4028,10 @@ model EducationSummary {
   isDraft              Boolean  @default(true)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Pond {
@@ -3336,6 +4052,10 @@ model Pond {
   isVerified         Boolean             @default(false)
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum PondType {
@@ -3382,6 +4102,9 @@ model PondLease {
   updatedAt              DateTime           @updatedAt
   payments               PondLeasePayment[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([pondId])
   @@index([leasePartyName])
   @@index([status])
@@ -3405,6 +4128,9 @@ model PondLeasePayment {
 
   createdAt DateTime @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([pondLeaseId])
   @@index([paymentDate])
 }
@@ -3424,6 +4150,9 @@ model PondPublicPayment {
 
   createdAt DateTime @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([pondId])
   @@index([paymentDate])
 }
@@ -3457,6 +4186,9 @@ model Attendance {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([userId, date])
   @@map("attendances")
 }
@@ -3468,6 +4200,10 @@ model SystemConfig {
   description String?
   level       Int      @default(1)
   updatedAt   DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 // ============================================================================
@@ -3486,6 +4222,10 @@ model Mistri {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   workOrders    TubewellWorkOrder[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Tubewell {
@@ -3509,11 +4249,15 @@ model Tubewell {
   updatedAt     DateTime     @updatedAt
 
   repairRequests TubewellRepairRequest[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellMaterial {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  name        String   @unique
+  name        String
   bengaliName String?
   unit        String // e.g., "pcs", "ft", "kg"
   stock       Int      @default(0)
@@ -3524,6 +4268,11 @@ model TubewellMaterial {
 
   stockLogs  TubewellStockLog[]
   orderItems TubewellOrderMaterial[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
+  @@unique([gpProfileId, name])
 }
 
 enum StockTransactionType {
@@ -3542,6 +4291,10 @@ model TubewellStockLog {
   referenceId     String?
   createdAt       DateTime             @default(now())
   userId          String?              @db.ObjectId
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum RepairRequestStatus {
@@ -3565,6 +4318,10 @@ model TubewellRepairRequest {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   workOrders     TubewellWorkOrder[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum WorkOrderStatus {
@@ -3591,6 +4348,10 @@ model TubewellWorkOrder {
   billId            String?                   @db.ObjectId
   bill              TubewellBill?             @relation(fields: [billId], references: [id])
   masterRollEntries TubewellMasterRollEntry[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellMasterRollEntry {
@@ -3604,6 +4365,10 @@ model TubewellMasterRollEntry {
   items TubewellMasterRollItem[]
 
   total Float
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellMasterRollItem {
@@ -3615,6 +4380,10 @@ model TubewellMasterRollItem {
   quantity Int
   rate     Float
   total    Float
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellOrderMaterial {
@@ -3625,6 +4394,10 @@ model TubewellOrderMaterial {
   material    TubewellMaterial  @relation(fields: [materialId], references: [id])
   quantity    Int
   rate        Float
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 enum TubewellBillStatus {
@@ -3643,6 +4416,10 @@ model TubewellBill {
   status            TubewellBillStatus  @default(GENERATED)
   billDate          DateTime            @default(now())
   paymentDate       DateTime?
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model TubewellLaborRate {
@@ -3654,6 +4431,9 @@ model TubewellLaborRate {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([workType, effectiveFrom])
 }
 
@@ -3749,6 +4529,9 @@ model LinkageApplication {
   disputes                        LinkageDispute[]
   linkageApplicationBeneficiaries LinkageApplicationBeneficiary[]
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([status, createdAt])
   @@index([officeCode, status])
   @@index([applicantNationalId])
@@ -3772,6 +4555,10 @@ model LinkageDocumentValidation {
   checklist         Json?
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model LinkageOwnershipVerification {
@@ -3792,6 +4579,10 @@ model LinkageOwnershipVerification {
   processedDate      DateTime?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model LinkageCertificate {
@@ -3823,6 +4614,7 @@ model LinkageCertificate {
   linkageDisputes   LinkageDispute[]
   beneficiaries     LinkageBeneficiary[]
 
+  @@index([gpProfileId])
   @@index([issueDate])
 }
 
@@ -3843,6 +4635,9 @@ model LinkageRenewal {
   linkageApplication   LinkageApplication? @relation(fields: [linkageApplicationId], references: [id])
   linkageApplicationId String?             @db.ObjectId
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([certificateId])
   @@index([status])
 }
@@ -3867,6 +4662,9 @@ model LinkageDispute {
   linkageApplication   LinkageApplication? @relation(fields: [linkageApplicationId], references: [id])
   linkageApplicationId String?             @db.ObjectId
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([certificateId])
   @@index([status])
 }
@@ -3886,6 +4684,9 @@ model LinkageBeneficiary {
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([certificateId])
 }
 
@@ -3904,6 +4705,9 @@ model LinkageApplicationBeneficiary {
   createdAt     DateTime                        @default(now())
   updatedAt     DateTime                        @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([applicationId])
 }
 
@@ -3913,7 +4717,10 @@ model Holiday {
   date        DateTime
   description String?
 
-  @@unique([date, name]) // ✅ allows multiple holidays per day
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, date, name]) // ✅ allows multiple holidays per day
   @@map("holidays")
 }
 
@@ -3938,6 +4745,10 @@ model SamabyathiApplication {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   musterRolls MusterRoll[]
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model SamabyathiCounter {
@@ -3945,6 +4756,10 @@ model SamabyathiCounter {
   year       String   @unique
   lastNumber Int      @default(0)
   updatedAt  DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model Allotment {
@@ -3954,6 +4769,10 @@ model Allotment {
   receivedDate DateTime
 
   createdAt DateTime @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model MusterRoll {
@@ -3967,6 +4786,10 @@ model MusterRoll {
   paymentStatus  String @default("PENDING")
 
   createdAt DateTime @default(now())
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 //schemewise availability of fund
@@ -3999,6 +4822,10 @@ model FundAvailability {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+
+  @@index([gpProfileId])
 }
 
 model BirthVerificationReport {
@@ -4008,7 +4835,7 @@ model BirthVerificationReport {
   gpMemoNo    String // GP Outgoing Memo No, e.g. 1/DGP/2026
   gpMemoDate  DateTime // GP Outgoing Memo Date
   toAuthority String   @default("The District Informatics Officer (DIO)")
-  toZone      String   @default("Hili Zone, Dakshin Dinajpur")
+  toZone      String   @default("")
   subject     String   @default("Verification Report on Birth Certificate")
 
   // Certificate particulars
@@ -4019,7 +4846,7 @@ model BirthVerificationReport {
   dateOfBirth         DateTime
   registrationNo      String
   dateOfRegistration  DateTime
-  placeOfRegistration String   @default("No. 3 Kushmandi Gram Panchayat")
+  placeOfRegistration String   @default("")
   // Verification details
   verificationResult  String   @default("GENUINE") // GENUINE, NOT_GENUINE, NOT_AVAILABLE
   remarks             String?
@@ -4031,6 +4858,9 @@ model BirthVerificationReport {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("birth_verification_reports")
 }
 
@@ -4051,7 +4881,10 @@ model CcerActuals {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  @@unique([financialYear, fundName])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, financialYear, fundName])
 }
 
 // ============================================================================
@@ -4124,6 +4957,9 @@ model ProcurementQuotation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_quotations")
 }
 
@@ -4141,6 +4977,9 @@ model ProcurementItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_items")
 }
 
@@ -4160,6 +4999,9 @@ model ProcurementBidder {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_bidders")
 }
 
@@ -4176,6 +5018,9 @@ model ProcurementComparativeStatement {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_comparative_statements")
 }
 
@@ -4207,6 +5052,9 @@ model ProcurementOrder {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_orders")
 }
 
@@ -4227,6 +5075,9 @@ model ProcurementBill {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_bills")
 }
 
@@ -4245,6 +5096,9 @@ model ProcurementVoucher {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_vouchers")
 }
 
@@ -4262,6 +5116,9 @@ model ProcurementCompletionCertificate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_completion_certificates")
 }
 
@@ -4278,6 +5135,9 @@ model ProcurementRegisterEntry {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_register_entries")
 }
 
@@ -4292,6 +5152,9 @@ model ProcurementSignature {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("procurement_signatures")
 }
 
@@ -4318,7 +5181,10 @@ model BudgetEntry {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
-  @@unique([financialYear, budgetType, fundName])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, financialYear, budgetType, fundName])
 }
 
 model Form36Budget {
@@ -4333,7 +5199,10 @@ model Form36Budget {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([financialYear, fundName])
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, financialYear, fundName])
 }
 
 model DigitalCertificateApplication {
@@ -4404,7 +5273,7 @@ model DigitalCertificateApplication {
   docChildAadhaarPublicId       String?
 
   // Section D: DECLARATION
-  declarationPlace      String   @default("Kushmandi")
+  declarationPlace      String   @default("")
   declarationDate       DateTime @default(now())
   applicantSignatureName String?
 
@@ -4436,6 +5305,9 @@ model DigitalCertificateApplication {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("digital_certificate_applications")
   @@index([applicantName, personName])
   @@index([registrationYear, registrationNumber])
@@ -4448,8 +5320,8 @@ model InternalAuditReport {
   quarter               String   // e.g. "Q1", "Q2", "Q3", "Q4"
   
   // Auditee Profile
-  gpName                String   @default("Kushmandi Gram Panchayat")
-  blockAndDistrict      String   @default("Hilli, Dakshin Dinajpur")
+  gpName                String   @default("")
+  blockAndDistrict      String   @default("")
   riskCategory          String   @default("Low")
   gpAddressAndPhone     String?
 
@@ -4494,6 +5366,9 @@ model InternalAuditReport {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("internal_audit_reports")
   @@index([financialYear, quarter])
 }
@@ -4507,6 +5382,9 @@ model GpMemberStats {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("gp_member_stats")
 }
 
@@ -4521,6 +5399,9 @@ model GpUpaSamiti {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("gp_upa_samitis")
 }
 
@@ -4534,6 +5415,9 @@ model GpStaff {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("gp_staff")
 }
 
@@ -4559,6 +5443,9 @@ model AccountHead {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("account_heads")
 }
 
@@ -4570,6 +5457,9 @@ model VoucherParty {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("voucher_parties")
 }
 
@@ -4607,6 +5497,9 @@ model Voucher {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("vouchers")
 }
 
@@ -4620,13 +5513,17 @@ model MouzaMaster {
   jlNo         String?
   gramSansad   String
   ward         String?
-  mouzaCode    String        @unique // e.g. "DHP" — used in Light ID generation
+  mouzaCode    String // e.g. "DHP" — used in Light ID generation
   sansadCode   String? // e.g. "LAL" — used in Light ID generation
   streetLights StreetLight[]
   tubewells    Tubewell[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
+  @@unique([gpProfileId, mouzaCode])
   @@map("mouza_masters")
 }
 
@@ -4676,6 +5573,9 @@ model StreetLight {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("street_lights")
 }
 
@@ -4717,6 +5617,9 @@ model StreetLightComplaint {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("street_light_complaints")
 }
 
@@ -4821,6 +5724,9 @@ model NregaWork {
   createdAt                DateTime        @default(now())
   updatedAt                DateTime        @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([financialYear])
   @@index([workStatus])
   @@index([gramPanchayat])
@@ -4846,6 +5752,9 @@ model NregaCertificate {
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@unique([workId, certificateNumber])
   @@index([certificateNumber])
   @@map("nrega_certificates")
@@ -4867,6 +5776,9 @@ model NregaCertificateVerification {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([workId, certificateNumber])
   @@map("nrega_certificate_verifications")
 }
@@ -4900,6 +5812,9 @@ model NregaSignatureSetting {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("nrega_signature_settings")
 }
 
@@ -4915,6 +5830,9 @@ model NregaMasterData {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([type])
   @@map("nrega_master_data")
 }
@@ -4931,6 +5849,9 @@ model NregaAuditLog {
 
   createdAt         DateTime   @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([workId])
   @@index([action])
   @@map("nrega_audit_logs")
@@ -4987,6 +5908,9 @@ model DisposalPlace {
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([placeType, isActive])
   @@index([villageOrMouza])
   @@map("disposal_places")
@@ -5038,6 +5962,9 @@ model DeceasedRegistration {
   createdAt                 DateTime                         @default(now())
   updatedAt                 DateTime                         @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([status])
   @@index([placeType])
   @@index([village])
@@ -5090,6 +6017,9 @@ model BurialCremationCertificate {
   createdAt                   DateTime                     @default(now())
   updatedAt                   DateTime                     @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([registrationId])
   @@index([certificateType, status])
   @@index([issueDate])
@@ -5111,6 +6041,9 @@ model BurialCremationAuditLog {
   performedByRole String?
   createdAt       DateTime              @default(now())
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@index([entityType, entityId])
   @@index([registrationId])
   @@index([action])
@@ -5124,5 +6057,8 @@ model BurialCremationCounter {
   seq       Int      @default(0)
   updatedAt DateTime @updatedAt
 
+  gpProfileId String?    @db.ObjectId
+  gpProfile   GPProfile? @relation(fields: [gpProfileId], references: [id])
+  @@index([gpProfileId])
   @@map("burial_cremation_counters")
 }

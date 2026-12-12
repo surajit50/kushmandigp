@@ -1,5 +1,6 @@
 import React from "react";
 import { STATUTORY_FUNDS, FUND_FULL_NAMES } from "@/constants/funds";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { formatCurrency } from "@/lib/utils";
 
 export interface Form35Group {
@@ -15,6 +16,7 @@ interface Form35TableProps {
   selectedYear: string;
   currentYearLabel: string;
   nextYearLabel: string;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export function Form35Table({
@@ -25,7 +27,9 @@ export function Form35Table({
   selectedYear,
   currentYearLabel,
   nextYearLabel,
+  gpProfile,
 }: Form35TableProps) {
+  const gpInfo = resolveGPInfo(gpProfile);
   // Helper to find budget value for a specific fund and column
   const getBudget = (budgets: any[], fundName: string, columnKey: string) => {
     // Find exact match or mapped name
@@ -54,13 +58,13 @@ export function Form35Table({
       <div className="flex items-center justify-between mb-4 border-b pb-2">
         <div className="bg-black text-white px-3 py-1 font-bold text-sm">FORM-35<br /><span className="text-[10px] font-normal">[See Rule 36(2)]</span></div>
         <div className="text-center font-bold text-base flex-1">
-          Budget Estimate on {title} Upa-Samity in {selectedYear} of No 4 Kushmandi GP Gram Panchayat
+          Budget Estimate on {title} Upa-Samity in {selectedYear} of {gpInfo.gpname}
         </div>
       </div>
 
       <div className="flex justify-between font-medium mb-2 text-sm">
-        <div>Panchayat Samity : Hili</div>
-        <div>District : Dakshin Dinajpur</div>
+        <div>Panchayat Samity : {gpInfo.blockname}</div>
+        <div>District : {gpInfo.district || "District"}</div>
       </div>
 
       {/* Table */}

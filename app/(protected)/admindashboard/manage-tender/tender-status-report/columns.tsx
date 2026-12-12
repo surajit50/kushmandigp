@@ -3,7 +3,7 @@
 import { Prisma } from "@prisma/client";
 import { formatDate } from "@/utils/utils";
 import type { ColumnDef } from "@tanstack/react-table";
-import { gpcode } from "@/constants/gpinfor";
+import { DEFAULT_GP_INFO } from "@/constants/gpinfor";
 
 // ---------------------------------------------------------------------
 // Helper: ordinal suffix (1st, 2nd, 3rd, …)
@@ -99,9 +99,10 @@ type CustomColumnDef<T> = ColumnDef<T> & {
 };
 
 // ---------------------------------------------------------------------
-// Column definitions
+// Column definitions factory
 // ---------------------------------------------------------------------
-export const columns: CustomColumnDef<TenderStatusReportItem>[] = [
+export function getColumns(gpcode: string = DEFAULT_GP_INFO.gpcode): CustomColumnDef<TenderStatusReportItem>[] {
+  return [
   // Serial number (row index)
   {
     accessorKey: "id",
@@ -500,3 +501,6 @@ export const columns: CustomColumnDef<TenderStatusReportItem>[] = [
     },
   },
 ];
+}
+
+export const columns = getColumns();

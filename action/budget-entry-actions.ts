@@ -6,6 +6,7 @@ import { normalizeFundName, SECTOR_KEYS, SectorKey } from "@/types/budget-row";
 import { UpasamitiName } from "@prisma/client";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -42,33 +43,50 @@ const EMPTY_SECTOR_TOTALS = (): SectorTotals => ({
 // ---------------------------------------------------------------------------
 
 export async function saveBudgetEntry(
-  data: z.infer<typeof budgetEntrySchema>
+  data: z.infer<typeof budgetEntrySchema>,
+  gpProfileId?: string
 ) {
   try {
     const validatedData = budgetEntrySchema.parse(data);
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
-    await db.budgetEntry.upsert({
-      where: {
-        financialYear_budgetType_fundName: {
+    const existingEntry = await db.budgetEntry.findFirst({
+      where: withGpScope(
+        {
           financialYear: validatedData.financialYear,
           budgetType: validatedData.budgetType,
           fundName: validatedData.fundName,
         },
-      },
-      update: {
-        receipts: validatedData.receipts,
-        arthoOParikalpana: validatedData.arthoOParikalpana,
-        krishi: validatedData.krishi,
-        pranisampadBikash: validatedData.pranisampadBikash,
-        siksha: validatedData.siksha,
-        janaswasthya: validatedData.janaswasthya,
-        nariOSishuUnnoyan: validatedData.nariOSishuUnnoyan,
-        samajkalyan: validatedData.samajkalyan,
-        silpa: validatedData.silpa,
-        parikathamo: validatedData.parikathamo,
-      },
-      create: validatedData,
+        activeGpId
+      ),
     });
+
+    const updatePayload = {
+      receipts: validatedData.receipts,
+      arthoOParikalpana: validatedData.arthoOParikalpana,
+      krishi: validatedData.krishi,
+      pranisampadBikash: validatedData.pranisampadBikash,
+      siksha: validatedData.siksha,
+      janaswasthya: validatedData.janaswasthya,
+      nariOSishuUnnoyan: validatedData.nariOSishuUnnoyan,
+      samajkalyan: validatedData.samajkalyan,
+      silpa: validatedData.silpa,
+      parikathamo: validatedData.parikathamo,
+    };
+
+    if (existingEntry) {
+      await db.budgetEntry.update({
+        where: { id: existingEntry.id },
+        data: updatePayload,
+      });
+    } else {
+      await db.budgetEntry.create({
+        data: {
+          ...validatedData,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+        },
+      });
+    }
 
     revalidateBudgetPaths();
     return { success: true, message: "Budget entry saved successfully" };
@@ -80,11 +98,13 @@ export async function saveBudgetEntry(
 
 export async function getBudgetEntries(
   financialYear: string,
-  budgetType: "CURRENT_YEAR" | "NEXT_YEAR"
+  budgetType: "CURRENT_YEAR" | "NEXT_YEAR",
+  gpProfileId?: string
 ) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const entries = await db.budgetEntry.findMany({
-      where: { financialYear, budgetType },
+      where: withGpScope({ financialYear, budgetType }, activeGpId),
       orderBy: { createdAt: "asc" },
     });
 
@@ -96,7 +116,10 @@ export async function getBudgetEntries(
       const nextYear2 = `${startYear + 1}-${(startYear + 2).toString().slice(2)}`;
 
       const plans = await db.approvedActionPlanDetails.findMany({
-        where: { financialYear: { in: [nextYear1, nextYear2] } },
+        where: withGpScope(
+          { financialYear: { in: [nextYear1, nextYear2] } },
+          activeGpId
+        ),
       });
 
       for (const plan of plans) {

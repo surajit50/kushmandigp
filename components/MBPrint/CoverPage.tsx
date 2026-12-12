@@ -1,11 +1,14 @@
 import React from "react";
 import { MBPrintMetadata } from "./types";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 interface CoverPageProps {
   metadata: MBPrintMetadata;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
-export const CoverPage: React.FC<CoverPageProps> = ({ metadata }) => {
+export const CoverPage: React.FC<CoverPageProps> = ({ metadata, gpProfile }) => {
+  const gpInfo = resolveGPInfo(gpProfile ?? (metadata as { gpProfile?: Partial<GPInfo> | null })?.gpProfile);
   return (
     <div className="page-container">
       <div className="page-border" style={{ position: "relative", backgroundColor: "#fff", padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
@@ -22,7 +25,7 @@ export const CoverPage: React.FC<CoverPageProps> = ({ metadata }) => {
             </h1>
             <div style={{ width: "60px", height: "2px", backgroundColor: "#000", margin: "10px auto" }}></div>
             <h2 style={{ fontSize: "15px", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "1px", margin: "0" }}>
-              No. 3 Kushmandi Gram Panchayat
+              {gpInfo.gpname}
             </h2>
           </div>
 
@@ -36,7 +39,7 @@ export const CoverPage: React.FC<CoverPageProps> = ({ metadata }) => {
           <div style={{ width: "85%", margin: "0 auto", textAlign: "justify", fontSize: "12px", lineHeight: "2", fontWeight: "bold", fontFamily: "serif" }}>
             <p style={{ textIndent: "40px", margin: 0 }}>
               This is to certify that this Measurement Book contains pages from <strong style={{ fontSize: "13px" }}>01</strong> to <strong style={{ fontSize: "13px" }}>25</strong> and
-              is issued to the <strong>Nirman Sahayak</strong> of No.- 3 Kushmandi Gram Panchayat
+              is issued to the <strong>Nirman Sahayak</strong> of {gpInfo.gpname}
               on <span style={{ display: "inline-block", width: "160px", borderBottom: "1.5px dotted #000", position: "relative", top: "4px" }} /> .
             </p>
           </div>
@@ -48,7 +51,7 @@ export const CoverPage: React.FC<CoverPageProps> = ({ metadata }) => {
               Prodhan
             </div>
             <div style={{ fontSize: "10px", fontWeight: "bold", marginTop: "2px", textTransform: "uppercase", letterSpacing: "1px" }}>
-              No.- 3 Kushmandi<br />Gram Panchayat
+              {gpInfo.gpname}
             </div>
           </div>
         </div>

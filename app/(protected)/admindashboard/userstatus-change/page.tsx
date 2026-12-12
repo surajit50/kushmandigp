@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import React from "react";
 import { UserActions, UserStatusToggle } from "./user-actions";
 import { Pagination } from "./pagination";
@@ -21,14 +22,19 @@ const UserStatusPage = async ({
   const { page } = await searchParams;
   const currentPage = Number(page) || 1;
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
+  const gpProfileId = await getActiveGpProfileId();
+  const whereClause = withGpScope(
+    {
+      role: {
+        in: ["user", "staff"] as ("user" | "staff")[],
+      },
+    },
+    gpProfileId,
+  );
 
   const [users, totalUsers] = await Promise.all([
     db.user.findMany({
-      where: {
-        role: {
-          in: ["user", "staff"],
-        },
-      },
+      where: whereClause,
       select: {
         id: true,
         name: true,
@@ -43,11 +49,7 @@ const UserStatusPage = async ({
       },
     }),
     db.user.count({
-      where: {
-        role: {
-          in: ["user", "staff"],
-        },
-      },
+      where: whereClause,
     }),
   ]);
 

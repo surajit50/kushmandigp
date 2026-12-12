@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import type { VerificationStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 // ---------------------------------------------------------------------------
 // Save / Update Verifications
@@ -20,6 +21,11 @@ export async function saveVerifications(
 ): Promise<{ success: boolean; message: string }> {
   try {
     const now = new Date();
+    const work = await db.nregaWork.findUnique({
+      where: { id: workId },
+      select: { gpProfileId: true },
+    });
+    const activeGpId = work?.gpProfileId || (await getActiveGpProfileId());
 
     // Use transaction for atomicity — batch all upserts + audit into one commit
     await db.$transaction(async (tx) => {
@@ -56,6 +62,7 @@ export async function saveVerifications(
               status: v.status as VerificationStatus,
               remarks: v.remarks ?? undefined,
               verifiedDate: resolvedDate,
+              ...(activeGpId ? { gpProfileId: activeGpId } : {}),
             },
           });
         }
@@ -68,6 +75,7 @@ export async function saveVerifications(
           workId,
           certificateNumber,
           details: `Verification data updated for Certificate-${certificateNumber}`,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     });

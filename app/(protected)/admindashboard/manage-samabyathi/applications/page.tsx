@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   Card,
   CardContent,
@@ -29,18 +30,24 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ financialYear?: string }>;
 }) {
-  const { financialYear } = await searchParams;
+  const [{ financialYear }, gpProfileId] = await Promise.all([
+    searchParams,
+    getActiveGpProfileId(),
+  ]);
   const currentFY = financialYear || getCurrentFinancialYear();
   const { financialYearStart, financialYearEnd } =
     getFinancialYearDateRange(currentFY);
 
   const data = await db.samabyathiApplication.findMany({
-    where: {
-      createdAt: {
-        gte: financialYearStart,
-        lte: financialYearEnd,
+    where: withGpScope(
+      {
+        createdAt: {
+          gte: financialYearStart,
+          lte: financialYearEnd,
+        },
       },
-    },
+      gpProfileId,
+    ),
     orderBy: { createdAt: "desc" },
   });
 

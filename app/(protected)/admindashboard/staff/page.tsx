@@ -1,5 +1,6 @@
 
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,8 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 export default async function StaffPage() {
+  const gpProfileId = await getActiveGpProfileId()
   const staffData = await db.user.findMany({
-    where: { role: "staff" },
+    where: withGpScope({ role: "staff" }, gpProfileId),
   })
 
   return (

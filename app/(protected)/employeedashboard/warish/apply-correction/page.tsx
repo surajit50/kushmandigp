@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import EnhancedCorrectionSearch from "@/components/warishcorrection/enhanced-correction-search";
 import RecentRequestsList from "@/components/warishcorrection/recent-requests-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 
 async function CorrectionRequestsContent() {
+  const gpProfileId = await getActiveGpProfileId();
   // Get recent requests for initial display
   const recentRequests = await db.warishModificationRequest.findMany({
+    where: withGpScope({}, gpProfileId),
     take: 10,
     orderBy: { requestedDate: "desc" },
     include: {

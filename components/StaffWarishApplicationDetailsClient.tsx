@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import EnquiryReportForm from "@/components/form/WarishForm/EnquiryReportForm";
 import { processWarishDetails } from "@/utils/warishUtils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface StaffWarishApplicationDetailsClientProps {
   application: any;
@@ -32,6 +33,7 @@ export default function StaffWarishApplicationDetailsClient({
   documents,
   onClose,
 }: StaffWarishApplicationDetailsClientProps) {
+  const { gpInfo } = useActiveGP();
   const rootWarishDetails = processWarishDetails(application);
 
   const getStatusVariant = () => {
@@ -121,8 +123,11 @@ export default function StaffWarishApplicationDetailsClient({
           >
             <Info label="Village" value={application.villageName} />
             <Info label="Post Office" value={application.postOffice} />
-            <Info label="Police Station" value="Hili" />
-            <Info label="District" value="Dakshin Dinajpur" />
+            <Info
+              label="Police Station"
+              value={gpInfo.policeStation || gpInfo.blockname || "N/A"}
+            />
+            <Info label="District" value={gpInfo.district || "N/A"} />
           </Section>
 
           <Separator />

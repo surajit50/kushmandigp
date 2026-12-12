@@ -3,13 +3,18 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { StreetLightDashboard } from "@/components/street-lights/StreetLightDashboard";
 import { StreetLightTable } from "@/components/street-lights/StreetLightTable";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Street Light Register | Kushmandi Gram Panchayat",
-  description: "Digital asset register for all street lights organized Mouza-wise with GPS, photographs, and complaint management.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Street Light Register | ${gp.gpname}`,
+    description: "Digital asset register for all street lights organized Mouza-wise with GPS, photographs, and complaint management.",
+  };
+}
 
-export default function StreetLightPage() {
+export default async function StreetLightPage() {
+  const gp = await getActiveGPProfile();
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-background to-muted/30 min-h-screen">
       {/* Header */}
@@ -24,7 +29,7 @@ export default function StreetLightPage() {
             </h1>
             <p className="text-sm font-medium text-muted-foreground mt-1 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Kushmandi GP — Digital Asset Register
+              {gp.gpnameinshort} GP — Digital Asset Register
             </p>
           </div>
         </div>

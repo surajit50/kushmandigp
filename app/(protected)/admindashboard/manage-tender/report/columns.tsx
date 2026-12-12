@@ -14,11 +14,21 @@ import {
 import { updateWorkStatus } from "@/action/updateWorkStatus";
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 // Define a custom type that extends ColumnDef
 type CustomColumnDef<T> = ColumnDef<T> & {
   label?: string;
 };
+
+function BlockCell() {
+  const { gpInfo } = useActiveGP();
+  return <>{gpInfo.blockname || "Block"}</>;
+}
+
+function GpNameCell() {
+  const { gpInfo } = useActiveGP();
+  return <>{gpInfo.gpnameinshort || gpInfo.gpname}</>;
+}
 
 export const columns: CustomColumnDef<workdetailstype>[] = [
   {
@@ -31,13 +41,13 @@ export const columns: CustomColumnDef<workdetailstype>[] = [
     id: "block",
     header: "Block",
     label: "Block",
-    cell: () => "Hili",
+    cell: () => <BlockCell />,
   },
   {
     id: "gp",
     header: "GP",
     label: "GP",
-    cell: () => "Kushmandi",
+    cell: () => <GpNameCell />,
   },
   {
     id: "schemeType",

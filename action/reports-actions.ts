@@ -9,6 +9,7 @@ import {
   UserRole
 } from "@prisma/client";
 import { auth } from "@/auth";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 // Type definitions for report responses
 interface BaseReportResponse {
@@ -138,13 +139,17 @@ export async function getApplicationsReport(
   page: number = 1,
   pageSize: number = 10,
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: ApplicationsReportData }> {
   try {
-    
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     const skip = (page - 1) * pageSize;
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
     
     if (startDate && endDate) {
       where.createdAt = {
@@ -200,12 +205,17 @@ export async function getApplicationsReport(
 // Performance Report
 export async function getPerformanceReport(
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: PerformanceReportData }> {
   try {
     await checkAuthorization(["admin", "superadmin"]);
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
     if (startDate && endDate) {
       where.createdAt = {
         gte: startDate,
@@ -242,7 +252,10 @@ export async function getPerformanceReport(
 
     // User statistics
     const totalUsers = await db.user.count({
-      where: { role: UserRole.user },
+      where: {
+        role: UserRole.user,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
     });
     const activeUsers = await db.session.count({
       where: {
@@ -304,11 +317,15 @@ export async function getPerformanceReport(
 // Expenditure Report with proper date grouping
 export async function getExpenditureReport(
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: ExpenditureReportData }> {
   try {
-   
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
     if (startDate && endDate) {
       where.billPaymentDate = { gte: startDate, lte: endDate };
     }
@@ -391,12 +408,14 @@ export async function getExpenditureReport(
 
 // Budget Report with accurate calculations
 export async function getBudgetReport(
-  financialYear?: string
+  financialYear?: string,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: BudgetReportData }> {
   try {
-    
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     const where: any = {};
+    if (activeGpId) where.gpProfileId = activeGpId;
     if (financialYear) where.financialYear = financialYear;
 
     const actionPlans = await db.approvedActionPlanDetails.findMany({
@@ -519,11 +538,16 @@ export async function getEarnestMoneyReport(options?: {
   status?: EarnestMoneyStatus;
   startDate?: Date;
   endDate?: Date;
+  gpProfileId?: string;
 }): Promise<BaseReportResponse & { data?: EarnestMoneyReportData }> {
   try {
-    const { status, startDate, endDate } = options || {};
+    const { status, startDate, endDate, gpProfileId } = options || {};
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
 
     if (status) {
       where.paymentstatus = status;
@@ -635,10 +659,15 @@ export async function getEarnestMoneyReport(options?: {
 // Technical Compliance Report with null safety
 export async function getTechnicalComplianceReport(
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: TechnicalComplianceReportData }> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
     if (startDate && endDate) {
       where.createdAt = { gte: startDate, lte: endDate };
     }
@@ -697,10 +726,15 @@ export async function getTechnicalComplianceReport(
 // Vendor Participation Report with null safety
 export async function getVendorParticipationReport(
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  gpProfileId?: string
 ): Promise<BaseReportResponse & { data?: VendorParticipationReportData }> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
     if (startDate && endDate) {
       where.createdAt = { gte: startDate, lte: endDate };
     }

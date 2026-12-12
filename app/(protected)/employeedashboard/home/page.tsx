@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,7 @@ export default async function GPEmployeeDashboard() {
   }
 
   try {
+    const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
     // 2. Fetch User Profile from DB
     const dbUser = await db.user.findUnique({
       where: { id: user.id },
@@ -78,28 +80,28 @@ export default async function GPEmployeeDashboard() {
       issuedTubewellCount,
       approvedLeavesCount
     ] = await Promise.all([
-      db.warishApplication.count({ where: { warishApplicationStatus: "submitted" } }),
-      db.nocApplication.count({ where: { status: "SUBMITTED" } }), // Fixed here
-      db.tubewellWorkOrder.count({ where: { status: "ISSUED" } }),
+      db.warishApplication.count({ where: withGpScope({ warishApplicationStatus: "submitted" }, gpProfileId) }),
+      db.nocApplication.count({ where: withGpScope({ status: "SUBMITTED" }, gpProfileId) }), // Fixed here
+      db.tubewellWorkOrder.count({ where: withGpScope({ status: "ISSUED" }, gpProfileId) }),
       db.leave.count({ where: { userId: user.id, status: "approved" } }),
     ]);
 
     // 5. Build Unified Task Queue (FIXED: Querying nocApplication directly)
     const [recentWarish, recentNoc, recentTubewell] = await Promise.all([
       db.warishApplication.findMany({
-        where: { warishApplicationStatus: "process" },
+        where: withGpScope({ warishApplicationStatus: "process" }, gpProfileId),
         orderBy: { createdAt: 'desc' },
         take: 2,
         select: { id: true, applicantName: true, createdAt: true }
       }),
       db.nocApplication.findMany({ // Fixed here
-        where: { status: "SUBMITTED" }, 
+        where: withGpScope({ status: "SUBMITTED" }, gpProfileId), 
         orderBy: { createdAt: 'desc' },
         take: 2,
         select: { id: true, eventName: true, createdAt: true }
       }),
       db.tubewellWorkOrder.findMany({
-        where: { status: "ISSUED" },
+        where: withGpScope({ status: "ISSUED" }, gpProfileId),
         orderBy: { issueDate: 'desc' },
         take: 2,
         select: { id: true, orderNumber: true, issueDate: true }

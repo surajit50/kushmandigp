@@ -13,11 +13,14 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { formatDateTime } from "@/utils/utils";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 
 const TechnicalEvaluationPage = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const nitdetails = await db.nitDetails.findMany({
+    where: withGpScope({}, gpProfileId),
     include: {
       WorksDetail: {
         where: {

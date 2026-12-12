@@ -29,6 +29,7 @@ export interface SessionActor {
   email?: string | null;
   role?: UserRole | string | null;
   designation?: Designation | string | null;
+  gpProfileId?: string | null;
 }
 
 const AUTHORIZED_STAFF_DESIGNATIONS = new Set<string>([

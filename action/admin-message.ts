@@ -2,16 +2,21 @@
 
 import { revalidatePath } from 'next/cache'
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function createMessage(formData: FormData) {
   const title = formData.get('title') as string
   const content = formData.get('content') as string
+  const gpProfileId = await getActiveGpProfileId(
+    (formData.get('gpProfileId') as string | null) || undefined
+  )
 
   try {
     const newMessage = await db.adminMessage.create({
       data: {
         title,
         content,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     })
 
@@ -23,9 +28,11 @@ export async function createMessage(formData: FormData) {
   }
 }
 
-export async function getMessages() {
+export async function getMessages(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const messages = await db.adminMessage.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: {
         createdAt: 'desc',
       },

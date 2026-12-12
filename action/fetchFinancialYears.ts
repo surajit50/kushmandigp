@@ -1,8 +1,11 @@
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
-export async function fetchFinancialYears() {
+export async function fetchFinancialYears(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const years = await db.approvedActionPlanDetails.findMany({
+      where: withGpScope({}, activeGpId),
       distinct: ["financialYear"],
       select: {
         financialYear: true,

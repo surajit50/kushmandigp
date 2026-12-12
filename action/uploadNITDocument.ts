@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export async function uploadNITDocument(
   nitId: string,
@@ -16,13 +16,16 @@ export async function uploadNITDocument(
       data: { publishhardcopy: fileUrl, isPublished: true },
     });
 
+    const gpInfo = await getActiveGPProfile(newnitdetails.gpProfileId ?? null);
+
     await db.notice.create({
       data: {
-        title: `${newnitdetails.memoNumber}/${gpcode}/${newnitdetails.memoDate.getFullYear()}`,
-        description: "Kushmandi Gram Panchayat",
+        title: `${newnitdetails.memoNumber}/${gpInfo.gpcode}/${newnitdetails.memoDate.getFullYear()}`,
+        description: gpInfo.gpname,
         department: "P&rd",
         type: "Tender",
-        reference: `${newnitdetails.memoNumber}/${gpcode}/${newnitdetails.memoDate.getFullYear()}`,
+        reference: `${newnitdetails.memoNumber}/${gpInfo.gpcode}/${newnitdetails.memoDate.getFullYear()}`,
+        ...(gpInfo.id ? { gpProfileId: gpInfo.id } : {}),
         files: {
           create: {
             name: fileName,
@@ -34,7 +37,7 @@ export async function uploadNITDocument(
       include: { files: true },
     });
 
-    revalidatePath("/nit-documents", 'page');
+    revalidatePath("/nit-documents", "page");
 
     return { success: true, message: "NIT document uploaded successfully" };
   } catch (error) {

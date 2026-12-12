@@ -1,15 +1,20 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PrintPrayerClient from "./PrintPrayerClient";
 
 const page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const worklist = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "AOC",
-      awardofContractId: { not: null },
-    },
+    where: withGpScope(
+      {
+        tenderStatus: "AOC",
+        awardofContractId: { not: null },
+      },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

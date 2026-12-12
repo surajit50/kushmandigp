@@ -3,6 +3,7 @@
 import { formSchema, FormValues } from "@/schema/formSchema";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ----------------------------------------------------------------------
 // Utility: maturity date = 6 months after work completion or bill date
@@ -48,6 +49,8 @@ export const addPaymentDetails = async (values: FormValues, worksDetailId: strin
 
     const currentDate = new Date();
     const data = validatedData.data;
+    const activeGpId =
+      existingWork.gpProfileId || (await getActiveGpProfileId());
 
     // Main transaction for critical writes
     const result = await db.$transaction(
@@ -57,20 +60,42 @@ export const addPaymentDetails = async (values: FormValues, worksDetailId: strin
         // ------------------------------------------------------------------
         // Always create all register entries so FKs are never null.
         // Records with amount=0 correctly represent that no deduction was taken.
+        const gpField = activeGpId ? { gpProfileId: activeGpId } : {};
+
         const incomeTax = await tx.incomeTaxRegister.create({
-          data: { incomeTaaxAmount: data.lessIncomeTax, paid: false, createdAt: currentDate },
+          data: {
+            incomeTaaxAmount: data.lessIncomeTax,
+            paid: false,
+            createdAt: currentDate,
+            ...gpField,
+          },
         });
 
         const labourWelfareCess = await tx.labourWelfareCess.create({
-          data: { labourWelfarecessAmt: data.lessLabourWelfareCess, paid: false, createdAt: currentDate },
+          data: {
+            labourWelfarecessAmt: data.lessLabourWelfareCess,
+            paid: false,
+            createdAt: currentDate,
+            ...gpField,
+          },
         });
 
         const tdsCgst = await tx.tdsCgst.create({
-          data: { tdscgstAmt: data.lessTdsCgst, paid: false, createdAt: currentDate },
+          data: {
+            tdscgstAmt: data.lessTdsCgst,
+            paid: false,
+            createdAt: currentDate,
+            ...gpField,
+          },
         });
 
         const tdsSgst = await tx.tdsSgst.create({
-          data: { tdsSgstAmt: data.lessTdsSgst, paid: false, createdAt: currentDate },
+          data: {
+            tdsSgstAmt: data.lessTdsSgst,
+            paid: false,
+            createdAt: currentDate,
+            ...gpField,
+          },
         });
 
         const securityDeposit = await tx.secrutityDeposit.create({
@@ -79,6 +104,7 @@ export const addPaymentDetails = async (values: FormValues, worksDetailId: strin
             maturityDate: calculateMaturityDate(data.workcompletaitiondate || null, data.billPaymentDate),
             paymentstatus: "unpaid",
             createdAt: currentDate,
+            ...gpField,
           },
         });
 
@@ -98,6 +124,7 @@ export const addPaymentDetails = async (values: FormValues, worksDetailId: strin
           netAmt: data.netAmount,
           workcompletaitiondate: data.workcompletaitiondate || null,
           WorksDetail: { connect: { id: worksDetailId } },
+          ...(activeGpId ? { gpProfile: { connect: { id: activeGpId } } } : {}),
           lessIncomeTax: { connect: { id: incomeTax.id } },
           lessLabourWelfareCess: { connect: { id: labourWelfareCess.id } },
           lessTdsCgst: { connect: { id: tdsCgst.id } },
@@ -129,7 +156,7 @@ export const addPaymentDetails = async (values: FormValues, worksDetailId: strin
     if (actionPlan && actionPlan.fundType && actionPlan.schemeName) {
       try {
         const fundRecord = await db.fundAvailability.findFirst({
-          where: { schemeName: actionPlan.schemeName },
+          where: withGpScope({ schemeName: actionPlan.schemeName }, activeGpId),
           orderBy: { year: 'desc' },
         });
 
@@ -219,6 +246,9 @@ export const updatePaymentDetails = async (
     }
 
     const data = validatedData.data;
+    const activeGpId =
+      existingPayment.WorksDetail.gpProfileId || (await getActiveGpProfileId());
+    const gpField = activeGpId ? { gpProfileId: activeGpId } : {};
 
     const result = await db.$transaction(
       async (tx) => {
@@ -241,6 +271,7 @@ export const updatePaymentDetails = async (
                 incomeTaaxAmount: data.lessIncomeTax,
                 paid: false,
                 createdAt: new Date(),
+                ...gpField,
               },
             });
             // We'll need to connect it later via paymentDetails update
@@ -270,6 +301,7 @@ export const updatePaymentDetails = async (
                 labourWelfarecessAmt: data.lessLabourWelfareCess,
                 paid: false,
                 createdAt: new Date(),
+                ...gpField,
               },
             });
             existingPayment.lessLabourWelfareCess = { id: newLabour.id } as any;
@@ -296,6 +328,7 @@ export const updatePaymentDetails = async (
                 tdscgstAmt: data.lessTdsCgst,
                 paid: false,
                 createdAt: new Date(),
+                ...gpField,
               },
             });
             existingPayment.lessTdsCgst = { id: newTdsCgst.id } as any;
@@ -322,6 +355,7 @@ export const updatePaymentDetails = async (
                 tdsSgstAmt: data.lessTdsSgst,
                 paid: false,
                 createdAt: new Date(),
+                ...gpField,
               },
             });
             existingPayment.lessTdsSgst = { id: newTdsSgst.id } as any;
@@ -352,6 +386,7 @@ export const updatePaymentDetails = async (
                 maturityDate: calculateMaturityDate(data.workcompletaitiondate || null, data.billPaymentDate),
                 paymentstatus: "unpaid",
                 createdAt: new Date(),
+                ...gpField,
               },
             });
             existingPayment.securityDeposit = { id: newSecurity.id } as any;
@@ -435,7 +470,7 @@ export const updatePaymentDetails = async (
     if (actionPlan && actionPlan.fundType && actionPlan.schemeName) {
       try {
         const fundRecord = await db.fundAvailability.findFirst({
-          where: { schemeName: actionPlan.schemeName },
+          where: withGpScope({ schemeName: actionPlan.schemeName }, activeGpId),
           orderBy: { year: 'desc' },
         });
 

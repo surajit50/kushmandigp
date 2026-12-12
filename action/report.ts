@@ -2,19 +2,27 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 interface ReportParams {
   fiscalYear: string;
   month: string;
   fundType?: string;
+  gpProfileId?: string;
 }
 
-export const workReport = async ({ fiscalYear, month, fundType }: ReportParams) => {
+export const workReport = async ({
+  fiscalYear,
+  month,
+  fundType,
+  gpProfileId,
+}: ReportParams) => {
   try {
     // Validate inputs
     if (!fiscalYear || !month) {
       return { success: false, message: "Missing required parameters" };
     }
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     // Date calculations
     const [startYear, endYear] = fiscalYear.split("-").map(Number);
@@ -60,7 +68,7 @@ export const workReport = async ({ fiscalYear, month, fundType }: ReportParams) 
     console.log("Executing Query:", JSON.stringify(whereClause, null, 2));
 
     const workDetails = await db.worksDetail.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, activeGpId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,

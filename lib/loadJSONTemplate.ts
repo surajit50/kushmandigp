@@ -1,7 +1,10 @@
 import { Template } from "@pdfme/common";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
+import { getPortalDomainUrl } from "@/constants";
 
 export async function loadJSONTemplate(
-  templatePath: string
+  templatePath: string,
+  gpProfile?: Partial<GPInfo> | null
 ): Promise<Template> {
   try {
     const response = await fetch(templatePath);
@@ -19,12 +22,70 @@ export async function loadJSONTemplate(
     // font name is referenced in the template but not actually registered/available.
     // Your templates frequently use "NotoSansJP-Regular" but no font files are shipped.
     normalizeTemplateFontsInPlace(data);
+    applyGPPlaceholdersInPlace(data, gpProfile);
     return data as Template;
   } catch (error) {
     console.error("Error loading JSON template:", error);
     throw new Error(
       "Failed to load the PDF template. Please check the template structure and try again."
     );
+  }
+}
+
+export function applyGPPlaceholdersInPlace(
+  template: any,
+  gpProfile?: Partial<GPInfo> | null
+) {
+  if (!template || typeof template !== "object" || !Array.isArray(template.schemas)) {
+    return;
+  }
+  const gp = resolveGPInfo(gpProfile);
+  const district = gp.district || "Dakshin Dinajpur";
+  const postOffice = gp.postOffice || gp.gpnameinshort;
+  const domainUrl = getPortalDomainUrl(gp).replace(/\/$/, "");
+
+  const replacements: Record<string, string> = {
+    "{{gpname}}": gp.gpname,
+    "{{gpnameUpper}}": gp.gpname.toUpperCase(),
+    "{{gpaddress}}": gp.gpaddress,
+    "{{gpcode}}": gp.gpcode,
+    "${gpcode}": gp.gpcode,
+    "{{gpnameinshort}}": gp.gpnameinshort,
+    "{{gpshortname}}": gp.gpshortname,
+    "{{blockname}}": gp.blockname,
+    "{{blocknameUpper}}": gp.blockname.toUpperCase(),
+    "{{district}}": district,
+    "{{districtUpper}}": district.toUpperCase(),
+    "{{postOffice}}": postOffice,
+    "{{nameinprodhan}}": gp.nameinprodhan,
+    "{{domainUrl}}": domainUrl,
+  };
+
+  const replaceText = (val: string) => {
+    let out = val;
+    for (const [token, replacement] of Object.entries(replacements)) {
+      if (out.includes(token)) {
+        out = out.split(token).join(replacement);
+      }
+    }
+    return out;
+  };
+
+  for (const pageSchemas of template.schemas) {
+    const items = Array.isArray(pageSchemas)
+      ? pageSchemas
+      : pageSchemas && typeof pageSchemas === "object"
+      ? Object.values(pageSchemas)
+      : [];
+    for (const schema of items as any[]) {
+      if (!schema || typeof schema !== "object") continue;
+      if (typeof schema.content === "string") {
+        schema.content = replaceText(schema.content);
+      }
+      if (typeof schema.text === "string") {
+        schema.text = replaceText(schema.text);
+      }
+    }
   }
 }
 

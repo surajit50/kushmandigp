@@ -6,7 +6,7 @@ import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import { generatePDF } from "@/components/pdfgenerator";
 import { formatDate } from "@/utils/utils";
-import { gpname, gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 type PrayerType =
   | "BILL_PRAYER"
@@ -64,6 +64,7 @@ export default function PrintPrayerDocument({
   emdAmount,
   activityCode,
 }: PrintPrayerDocumentProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -115,8 +116,8 @@ export default function PrintPrayerDocument({
         inputs = [
           {
             date: currentDateFormatted,
-            gpname: gpname,
-            gp_name: gpname,
+            gpname: gpInfo.gpname,
+            gp_name: gpInfo.gpname,
             subject_label: `Subject: Request for Release of Security Deposit for the NIT NO ${nitDetails} Work Sl no ${workSlNo}`,
             paragraph1: bodyParagraph1,
             paragraph2: bodyParagraph2,
@@ -140,8 +141,8 @@ export default function PrintPrayerDocument({
         // For EMD refund prayer
         inputs = [
           {
-            gpname: gpname,
-            gp_name: gpname,
+            gpname: gpInfo.gpname,
+            gp_name: gpInfo.gpname,
             ref_label: `Ref: NIT No: ${nitDetails} | Work Sl No: ${workSlNo}`,
             nit_details_subject: nitDetails,
             work_sl_no: workSlNo.toString(),
@@ -159,8 +160,8 @@ export default function PrintPrayerDocument({
         // For bill prayer and other types
         inputs = [
           {
-            gpname: gpname,
-            gp_name: gpname,
+            gpname: gpInfo.gpname,
+            gp_name: gpInfo.gpname,
             nitDetails: nitDetails,
             nitDate: nitDateFormatted,
             workOrderNumber: workOrderNumber,

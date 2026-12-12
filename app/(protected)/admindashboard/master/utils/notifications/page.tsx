@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { revalidatePath } from "next/cache";
@@ -11,10 +12,14 @@ async function deleteAllNotifications(formData: FormData): Promise<void> {
   "use server";
 
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const result = await db.notification.deleteMany({
-      where: {
-        read: true,
-      },
+      where: withGpScope(
+        {
+          read: true,
+        },
+        gpProfileId,
+      ),
     });
 
     if (result.count === 0) {
@@ -29,10 +34,14 @@ async function deleteAllNotifications(formData: FormData): Promise<void> {
 }
 
 const NotificationPage = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const notifications = await db.notification.findMany({
-    where: {
-      read: true,
-    },
+    where: withGpScope(
+      {
+        read: true,
+      },
+      gpProfileId,
+    ),
     orderBy: {
       createdAt: "desc",
     },

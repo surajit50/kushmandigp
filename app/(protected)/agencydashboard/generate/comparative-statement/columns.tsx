@@ -1,7 +1,6 @@
 "use client";
 import { ColumnDef } from "@tanstack/react-table";
 import { comparativeStatementProps } from "@/types";
-import { blockname, gpcode, gpname, nameinprodhan, gpaddress } from "@/constants/gpinfor";
 import PDFGeneratorComponent from "@/components/PrintTemplet/comparative-statement";
 import { formatDate } from "@/utils/utils";
 export const columns: ColumnDef<comparativeStatementProps>[] = [

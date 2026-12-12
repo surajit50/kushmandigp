@@ -7,11 +7,11 @@ import { Workorderdetails } from "@/types/tender-manage";
 import { Printer, Loader2 } from "lucide-react";
 import { generatePDF } from "@/lib/pdf-generator";
 import type { Font } from "@pdfme/common";
-import { workorderforward } from "@/constants";
+import { getWorkOrderForwardList } from "@/constants";
 import { formatDate } from "@/utils/utils";
 import { getworklenthbynitno } from "@/lib/auth";
 import { getBase64FromUrl } from "@/utils";
-import { blockname, gpcode, gpname, nameinprodhan, gpaddress } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/workordercertificate.json";
 
@@ -36,6 +36,7 @@ const toTitleCase = (str: string) => {
 };
 
 export default function Component({ workOrderDetails }: WorkOrderCertificatePDFProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const getNitYear = (): number => {
@@ -100,7 +101,7 @@ export default function Component({ workOrderDetails }: WorkOrderCertificatePDFP
         throw new Error("Invalid table data for PDF.");
       }
 
-      const logoBase64 = await getBase64FromUrl("/images/logo.png");
+      const logoBase64 = await getBase64FromUrl(gpInfo.logoUrl || "/images/logo.png");
       const workOrderMemoDate = workOrderDetails.awardofcontractdetails?.workordeermemodate;
       const formattedWorkOrderDate = workOrderMemoDate ? formatDate(workOrderMemoDate) : "";
 
@@ -112,17 +113,17 @@ export default function Component({ workOrderDetails }: WorkOrderCertificatePDFP
 
       const inputs = [
         {
-          refno: `${workOrderDetails.awardofcontractdetails?.workodermenonumber || ""}/${gpcode}/${workorderyear}`,
-          gpname: `${gpname}`,
-          gpaddress: `${gpaddress} , ${blockname}, Dakshin Dinajpur`,
-          gpname2: `${nameinprodhan}`,
-          gpname3: `${nameinprodhan}`,
+          refno: `${workOrderDetails.awardofcontractdetails?.workodermenonumber || ""}/${gpInfo.gpcode}/${workorderyear}`,
+          gpname: `${gpInfo.gpname}`,
+          gpaddress: `${gpInfo.gpaddress}, ${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
+          gpname2: `${gpInfo.nameinprodhan}`,
+          gpname3: `${gpInfo.nameinprodhan}`,
           refdate: formattedWorkOrderDate,
           agencyname,
           agencyadd: `${agencyDetails?.contactDetails || ""} - ${agencyDetails?.mobileNumber || ""}`,
           fund: workOrderDetails.Bidagency?.WorksDetail?.ApprovedActionPlanDetails?.schemeName || "",
           worksl: `${workOrderDetails.Bidagency?.WorksDetail?.workslno || ""} out of ${nitworkcount}`,
-          nitno: `${nitMemoNumber || ""}/${gpcode}/${getNitYear()} ${
+          nitno: `${nitMemoNumber || ""}/${gpInfo.gpcode}/${getNitYear()} ${
             workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate
               ? formatDate(workOrderDetails.Bidagency.WorksDetail.nitDetails.memoDate)
               : ""
@@ -140,12 +141,12 @@ export default function Component({ workOrderDetails }: WorkOrderCertificatePDFP
           body2:
             "Entire work will have to be completed under the effective and technical guidance of Nirman Sahayak of Gram Panchayat. The said work shall have to be completed within 30(Thirty) days from the date of receiving the work order.",
           table: table,
-          forwardtable: workorderforward.map((term, i) => [`${i + 1}. ${term}`]),
+          forwardtable: getWorkOrderForwardList(gpInfo).map((term, i) => [`${i + 1}. ${term}`]),
           logo: logoBase64,
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, undefined, gpInfo);
       if (!pdf || !pdf.buffer) {
         throw new Error("PDF generation failed");
       }

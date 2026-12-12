@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import React from "react";
 import {
   Table,
@@ -36,7 +37,9 @@ import { CheckCircle, Clock, Mail } from "lucide-react";
 import { NoticeMessageDialog } from "@/components/form/NoticeMessageDialog";
 
 const Page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const notices = await db.notice.findMany({
+    where: withGpScope({}, gpProfileId),
     include: { files: true, agency: true },
     orderBy: { createdAt: "desc" },
   });

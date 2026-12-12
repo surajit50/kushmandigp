@@ -4,6 +4,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts"
 import { ArrowDownIcon, ArrowUpIcon, Users, Eye, UserPlus, PercentIcon } from "lucide-react"
 // Fetch all data concurrently using Promise.all for better performance
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { FaUsers, FaFileAlt, FaChartLine, FaTimes } from 'react-icons/fa';
 
 type TenderStatus = "TechnicalEvaluation" | "published" | "AOC" | "Retender" | "Cancelled";
@@ -11,12 +12,13 @@ type TenderStatus = "TechnicalEvaluation" | "published" | "AOC" | "Retender" | "
 
 
 const page = async () => {
+    const gpProfileId = await getActiveGpProfileId();
 
     const getWorkCountByStatus = (status: TenderStatus): Promise<number> => {
         return db.worksDetail.count({
-            where: {
+            where: withGpScope({
                 tenderStatus: status,
-            },
+            }, gpProfileId),
         });
     };
 
@@ -29,8 +31,8 @@ const page = async () => {
         retender,
         cancelwork,
     ] = await Promise.all([
-        db.visitor.findFirst({ select: { totalVisitors: true } }),
-        db.nitDetails.count(),
+        db.visitor.findFirst({ where: withGpScope({}, gpProfileId), select: { totalVisitors: true } }),
+        db.nitDetails.count({ where: withGpScope({}, gpProfileId) }),
         getWorkCountByStatus("TechnicalEvaluation"),
         getWorkCountByStatus("published"),
         getWorkCountByStatus("AOC"),

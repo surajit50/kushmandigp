@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { WorkList } from "./WorkList";
 import { Metadata } from "next";
 import { Suspense, cache } from "react";
@@ -27,6 +28,7 @@ interface WorkOrderCertificatePageProps {
 const getWorkOrderDetails = cache(
   async (financialYear?: string): Promise<Workorderdetails[]> => {
     try {
+      const gpProfileId = await getActiveGpProfileId();
       const whereClause: Prisma.workorderdetailsWhereInput = {};
 
       if (financialYear) {
@@ -42,7 +44,7 @@ const getWorkOrderDetails = cache(
       }
 
       const works = await db.workorderdetails.findMany({
-        where: whereClause,
+        where: withGpScope(whereClause, gpProfileId),
 
         include: {
           awardofcontractdetails: true,

@@ -8,12 +8,13 @@ import {
 import { FinancialYearSelector } from "../_components/financial-year-selector";
 import { PrintButton } from "../_components/print-button";
 import { formatDistanceToNow } from "date-fns";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export default async function VendorParticipationReportPage({
   searchParams,
 }: AppPageProps) {
-  const resolved = await searchParams;
+  const [resolved, gp] = await Promise.all([searchParams, getActiveGPProfile()]);
+  const gpcode = gp.gpcode;
 
   const financialYear =
     (resolved?.financialYear as string) || getCurrentFinancialYear();

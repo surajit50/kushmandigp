@@ -7,7 +7,7 @@ import { sentAwardedNotification } from "@/lib/mail";
 import { CreateAgreementInput } from "@/types/agreement";
 import { z } from "zod";
 import { sendSms } from "@/action/sendSms";
-import { gpcode, gpnameinshort } from "@/constants/gpinfor";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { formatDate } from "@/utils/utils";
 
 /* ----------------------------- VALIDATION ----------------------------- */
@@ -67,6 +67,27 @@ export const addAoCdetails = async (data: FormData) => {
       };
     }
 
+    /* ----------------------------- PREVENT DUPLICATE WORK ORDER & RESOLVE GP ----------------------------- */
+
+    const existingWork = await db.worksDetail.findUnique({
+      where: { id: worksDetailId },
+      select: { tenderStatus: true, gpProfileId: true },
+    });
+
+    if (!existingWork) {
+      return {
+        error: "Work not found",
+      };
+    }
+
+    if (existingWork.tenderStatus === "AOC") {
+      return {
+        error: "Work order already created for this work",
+      };
+    }
+
+    const gpProfileId = await getActiveGpProfileId(existingWork.gpProfileId);
+
     /* ----------------------------- UNIQUE MEMO PER YEAR ----------------------------- */
 
     const year = workordeermemodate.getFullYear();
@@ -75,31 +96,21 @@ export const addAoCdetails = async (data: FormData) => {
     const endOfYear = new Date(year, 11, 31, 23, 59, 59);
 
     const existingAoc = await db.awardofContract.findFirst({
-      where: {
-        workodermenonumber,
-        workordeermemodate: {
-          gte: startOfYear,
-          lte: endOfYear,
+      where: withGpScope(
+        {
+          workodermenonumber,
+          workordeermemodate: {
+            gte: startOfYear,
+            lte: endOfYear,
+          },
         },
-      },
+        gpProfileId,
+      ),
     });
 
     if (existingAoc) {
       return {
         error: `Memo number already exists for year ${year}`,
-      };
-    }
-
-    /* ----------------------------- PREVENT DUPLICATE WORK ORDER ----------------------------- */
-
-    const existingWork = await db.worksDetail.findUnique({
-      where: { id: worksDetailId },
-      select: { tenderStatus: true },
-    });
-
-    if (existingWork?.tenderStatus === "AOC") {
-      return {
-        error: "Work order already created for this work",
       };
     }
 
@@ -113,6 +124,7 @@ export const addAoCdetails = async (data: FormData) => {
         data: {
           workodermenonumber,
           workordeermemodate,
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       });
 
@@ -122,6 +134,7 @@ export const addAoCdetails = async (data: FormData) => {
         data: {
           awardofContractId: aoc.id,
           bidagencyId,
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       });
 
@@ -189,6 +202,7 @@ export const addAoCdetails = async (data: FormData) => {
         earnestMoneyAmount: work.earnestMoneyFee,
         bidderId: agency.id,
         paymentstatus: paymentStatus as any,
+        ...(gpProfileId ? { gpProfileId } : {}),
       };
     });
 

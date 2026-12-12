@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -15,7 +16,7 @@ interface PaymentCertificatePageProps {
 }
 
 async function getPaymentDetails(params: { financialYear?: string; from?: string; to?: string }) {
-  const user = await currentUser();
+  const [user, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
   const loginAgencyId = user?.agencyDetailsId || undefined;
 
   let whereClause: any = {
@@ -65,7 +66,7 @@ async function getPaymentDetails(params: { financialYear?: string; from?: string
   }
 
   return await db.worksDetail.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       nitDetails: true,
       biddingAgencies: true,

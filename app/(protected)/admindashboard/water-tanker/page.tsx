@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,10 @@ import {
 import { format } from "date-fns";
 
 export default async function WaterTankerDashboard() {
-  const cUser = await currentUser();
+  const [cUser, gpProfileId] = await Promise.all([
+    currentUser(),
+    getActiveGpProfileId(),
+  ]);
   const isAdmin = cUser?.role === "admin";
 
   // Fetch statistics
@@ -32,35 +36,41 @@ export default async function WaterTankerDashboard() {
     totalRevenue,
   ] = await Promise.all([
     db.booking.count({
-      where: { serviceType: "WATER_TANKER" },
+      where: withGpScope({ serviceType: "WATER_TANKER" }, gpProfileId),
     }),
     db.booking.count({
-      where: { serviceType: "WATER_TANKER", status: "CONFIRMED" },
+      where: withGpScope({ serviceType: "WATER_TANKER", status: "CONFIRMED" }, gpProfileId),
     }),
     db.booking.count({
-      where: { serviceType: "WATER_TANKER", status: "PENDING" },
+      where: withGpScope({ serviceType: "WATER_TANKER", status: "PENDING" }, gpProfileId),
     }),
     db.booking.count({
-      where: { serviceType: "WATER_TANKER", status: "COMPLETED" },
+      where: withGpScope({ serviceType: "WATER_TANKER", status: "COMPLETED" }, gpProfileId),
     }),
     db.booking.count({
-      where: { serviceType: "WATER_TANKER", status: "CANCELLED" },
+      where: withGpScope({ serviceType: "WATER_TANKER", status: "CANCELLED" }, gpProfileId),
     }),
     db.booking.count({
-      where: {
-        serviceType: "WATER_TANKER",
-        status: { in: ["CONFIRMED", "PENDING"] },
-        bookingDate: {
-          gte: new Date(),
-          lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Next 7 days
+      where: withGpScope(
+        {
+          serviceType: "WATER_TANKER",
+          status: { in: ["CONFIRMED", "PENDING"] },
+          bookingDate: {
+            gte: new Date(),
+            lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Next 7 days
+          },
         },
-      },
+        gpProfileId,
+      ),
     }),
     db.booking.aggregate({
-      where: {
-        serviceType: "WATER_TANKER",
-        status: { in: ["COMPLETED", "CONFIRMED"] },
-      },
+      where: withGpScope(
+        {
+          serviceType: "WATER_TANKER",
+          status: { in: ["COMPLETED", "CONFIRMED"] },
+        },
+        gpProfileId,
+      ),
       _sum: {
         amount: true,
       },
@@ -71,7 +81,7 @@ export default async function WaterTankerDashboard() {
 
   // Get recent bookings
   const recentBookings = await db.booking.findMany({
-    where: { serviceType: "WATER_TANKER" },
+    where: withGpScope({ serviceType: "WATER_TANKER" }, gpProfileId),
     orderBy: { createdAt: "desc" },
     take: 5,
     select: {

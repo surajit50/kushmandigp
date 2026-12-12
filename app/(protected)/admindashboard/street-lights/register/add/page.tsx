@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { StreetLightForm } from "@/components/street-lights/StreetLightForm";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Add Street Light | Kushmandi GP",
-  description: "Record a new street light with GPS, photograph, and specification details.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Add Street Light | ${gp.gpnameinshort} GP`,
+    description: "Record a new street light with GPS, photograph, and specification details.",
+  };
+}
 
 export default function AddStreetLightPage() {
   return (

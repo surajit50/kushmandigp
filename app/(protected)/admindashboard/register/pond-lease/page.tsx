@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { getPonds, getPublicPonds } from "./actions";
 
@@ -15,7 +16,9 @@ import { differenceInYears } from "date-fns";
 import { PondLeaseClient } from "./pond-lease-client";
 
 async function getData() {
+  const gpProfileId = await getActiveGpProfileId();
   const leases = await db.pondLease.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { createdAt: "desc" },
     include: {
       pond: true,
@@ -58,7 +61,9 @@ async function getData() {
 }
 
 async function getAllPonds() {
+  const gpProfileId = await getActiveGpProfileId();
   return db.pond.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { name: "asc" },
     include: {
       publicPayments: true,

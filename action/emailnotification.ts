@@ -14,7 +14,7 @@ import { sentAwardedNotification, sentWorkOrderConfirmation } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatDate } from "@/utils/utils";
-import {gpcode} from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 export async function sendReceivedRemainder(formData: FormData) {
   const workOrderId = formData.get("workOrderId") as string;
 
@@ -76,17 +76,20 @@ export async function sendReceivedRemainder(formData: FormData) {
       );
     }
 
+    const gpInfo = await getActiveGPProfile(workOrder.gpProfileId ?? workOrder.Bidagency?.WorksDetail?.gpProfileId);
+
     await sentWorkOrderConfirmation(
       workOrder.Bidagency.agencydetails.email,
       agencyName,
       `${
         workOrder.awardofcontractdetails.workodermenonumber
-      }/${gpcode}/${workOrder.awardofcontractdetails.workordeermemodate.getFullYear()}`,
+      }/${gpInfo.gpcode}/${workOrder.awardofcontractdetails.workordeermemodate.getFullYear()}`,
       formatDate(workOrder.awardofcontractdetails.workordeermemodate),
       nitNumber.toString(),
       workDescription,
       estimatedAmount,
-      completionDate.toDateString()
+      completionDate.toDateString(),
+      gpInfo.gpnameinshort
     );
 
     return { success: "Work order confirmation sent successfully" };
@@ -138,12 +141,15 @@ export async function sendReminderEmail(formData: FormData) {
       return { error: "Cannot send reminder - work order already delivered" };
     }
 
+    const gpInfo = await getActiveGPProfile(workOrder.gpProfileId ?? workOrder.Bidagency?.WorksDetail?.gpProfileId);
+
     await sentAwardedNotification(
       workOrder.Bidagency.agencydetails.email,
       nitNumber,
       nitDate,
       workslno,
-      agencyName
+      agencyName,
+      gpInfo.gpnameinshort
     );
 
     revalidatePath("/admindashboard/manage-tender/awardofcontract", 'page');

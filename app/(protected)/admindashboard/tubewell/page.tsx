@@ -5,23 +5,30 @@ import { getTubewellDashboardStats } from "@/action/tubewell";
 import { formatCurrency } from "@/lib/utils";
 import { StatsCard } from "./_components/stats-card";
 import { PageHeader } from "./_components/page-header";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Tubewell Management System | Kushmandi Gram Panchayat",
-  description: "Complete management dashboard for tubewells, including registers, surveys, materials, and repair requests.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Tubewell Management System | ${gp.gpname}`,
+    description: "Complete management dashboard for tubewells, including registers, surveys, materials, and repair requests.",
+  };
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function TubewellDashboardPage() {
-  const stats = await getTubewellDashboardStats();
+  const [stats, gp] = await Promise.all([
+    getTubewellDashboardStats(),
+    getActiveGPProfile(),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <PageHeader
           title="Tubewell Management"
-          description="Complete water asset system for Kushmandi Gram Panchayat — register, maintain, and track all tubewells."
+          description={`Complete water asset system for ${gp.gpname} — register, maintain, and track all tubewells.`}
           icon="Wrench"
         >
           <div className="flex gap-3 flex-wrap">

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 import {
   Table,
@@ -77,11 +78,15 @@ async function generateCorrigendumNotice(formData: FormData) {
 }
 
 export default async function CorrigendumPage() {
+  const gpProfileId = await getActiveGpProfileId();
   // Fetch cancelled tenders
   const cancelledTenders = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "Cancelled",
-    },
+    where: withGpScope(
+      {
+        tenderStatus: "Cancelled",
+      },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

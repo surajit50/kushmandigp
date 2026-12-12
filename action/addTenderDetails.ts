@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { updateWorkStatus } from "@/lib/actionplan";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 const AddWorkDetailsSchema = z.object({
   approvedActionPlanId: z.string().nonempty("Please select a work detail"),
@@ -52,6 +53,8 @@ export const addTenderDetails = async (
 
     const slnon = slno + 1;
 
+    const activeGpId = nitDetails.gpProfileId || (await getActiveGpProfileId());
+
     const tender = await db.worksDetail.create({
       data: {
         workslno: slnon,
@@ -61,6 +64,7 @@ export const addTenderDetails = async (
         earnestMoneyFee: earnest_money_fee,
         finalEstimateAmount: final_Estimate_Amount,
         tenderStatus: "published",
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 

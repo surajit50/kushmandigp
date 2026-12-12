@@ -8,6 +8,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { FormDownload } from "@/types/form";
 import FormList from "./FormList";
 import { FileText, UploadCloud, FolderOpen } from "lucide-react";
@@ -18,13 +19,16 @@ async function getFormList(
   pageSize: number = 10
 ): Promise<{ formlist: FormDownload[]; total: number }> {
   try {
+    const gpProfileId = await getActiveGpProfileId();
+    const whereClause = withGpScope({}, gpProfileId);
     const formlist = await db.formDownload.findMany({
+      where: whereClause,
       take: pageSize,
       skip: (page - 1) * pageSize,
       orderBy: { id: "desc" },
     });
 
-    const total = await db.formDownload.count();
+    const total = await db.formDownload.count({ where: whereClause });
 
     return { formlist, total };
   } catch (error) {

@@ -4,6 +4,8 @@
 import { db } from "@/lib/db";
 import { z } from "zod";
 import { NotificationType } from "@prisma/client";
+import type { GPInfo } from "@/constants/gpinfor";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 const NotificationSchema = z.object({
   userId: z.string().min(1, "User ID is required"),
@@ -66,9 +68,11 @@ export const createNotification = async (
   }
 };
 
-export const getFundType = async () => {
-  // Fetch distinct fund types from the database
+export const getFundType = async (gpProfileId?: string | null) => {
+  const resolvedGpId = gpProfileId ?? (await getActiveGpProfileId());
+  // Fetch distinct fund types from the database (scoped by active GP when available)
   const fundTypes = await db.approvedActionPlanDetails.findMany({
+    where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
     select: { schemeName: true },
     distinct: ["schemeName"],
   });
@@ -108,14 +112,15 @@ export interface DomicileEnquiryReport {
   documentsVerified: DocumentVerified[];
   isPermanentResident: boolean;
   finalRemarks?: string;
- 
+  gpProfileId?: string | null;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 // Server action to fetch a single report
 export async function getDomicileEnquiryReportById(id: string): Promise<DomicileEnquiryReport | null> {
   const record = await db.domicileCertificateEnquiry.findUnique({
     where: { id },
-    include: { enquiryFindings: true, documentsVerified: true },
+    include: { enquiryFindings: true, documentsVerified: true, gpProfile: true },
   });
 
   if (!record) return null;
@@ -146,6 +151,8 @@ export async function getDomicileEnquiryReportById(id: string): Promise<Domicile
     })),
     isPermanentResident: record.isPermanentResident,
     finalRemarks: record.finalRemarks || "",
+    gpProfileId: record.gpProfileId ?? null,
+    gpProfile: record.gpProfile ?? null,
    
   };
     }

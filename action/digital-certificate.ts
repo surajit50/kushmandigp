@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGPProfile, getActiveGpProfileId } from "@/lib/gp-context";
 import {
   digitalCertificateApplicationSchema,
   officeVerificationSchema,
@@ -22,9 +23,13 @@ export type ServerActionResult<T> = {
  * Generate a unique Acknowledgement Number
  * Format: DBC/2026/0001 (Birth) or DDC/2026/0001 (Death)
  */
-async function generateAcknowledgementNo(certificateType: "BIRTH" | "DEATH"): Promise<string> {
+async function generateAcknowledgementNo(
+  certificateType: "BIRTH" | "DEATH",
+  gpCode: string
+): Promise<string> {
   const prefix = certificateType === "BIRTH" ? "DBC" : "DDC";
   const year = new Date().getFullYear();
+  const cleanCode = (gpCode || "GP").toUpperCase();
 
   const count = await db.digitalCertificateApplication.count({
     where: {
@@ -37,7 +42,7 @@ async function generateAcknowledgementNo(certificateType: "BIRTH" | "DEATH"): Pr
   });
 
   const nextSeq = (count + 1).toString().padStart(4, "0");
-  let ackNo = `${prefix}/${year}/${nextSeq}`;
+  let ackNo = `${prefix}/${cleanCode}/${year}/${nextSeq}`;
 
   // Ensure collision safety
   let exists = await db.digitalCertificateApplication.findUnique({
@@ -47,7 +52,7 @@ async function generateAcknowledgementNo(certificateType: "BIRTH" | "DEATH"): Pr
   let counter = 1;
   while (exists) {
     const fallbackSeq = (count + 1 + counter).toString().padStart(4, "0");
-    ackNo = `${prefix}/${year}/${fallbackSeq}`;
+    ackNo = `${prefix}/${cleanCode}/${year}/${fallbackSeq}`;
     exists = await db.digitalCertificateApplication.findUnique({
       where: { acknowledgementNo: ackNo },
     });
@@ -68,17 +73,20 @@ export async function createDigitalCertificateApplication(
     const userId = session?.user?.id;
 
     const validated = digitalCertificateApplicationSchema.parse(formData);
+    const resolvedGpId = await getActiveGpProfileId(validated.gpProfileId ?? null);
+    const gpInfo = await getActiveGPProfile(resolvedGpId);
 
     const regNoTrimmed = validated.registrationNumber.trim();
     const regYearTrimmed = validated.registrationYear.trim();
     const personNameTrimmed = validated.personName.trim();
 
-    // 1. Unique Registration Number check (per certificate type and registration year)
+    // 1. Unique Registration Number check (per GP, certificate type and registration year)
     const existingRegNo = await db.digitalCertificateApplication.findFirst({
       where: {
         registrationNumber: { equals: regNoTrimmed, mode: "insensitive" },
         registrationYear: regYearTrimmed,
         certificateType: validated.certificateType,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 
@@ -100,6 +108,7 @@ export async function createDigitalCertificateApplication(
         personName: { equals: personNameTrimmed, mode: "insensitive" },
         certificateType: validated.certificateType,
         registrationYear: regYearTrimmed,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         dateOfEvent: {
           gte: startOfDay,
           lte: endOfDay,
@@ -117,11 +126,15 @@ export async function createDigitalCertificateApplication(
       };
     }
 
-    const acknowledgementNo = await generateAcknowledgementNo(validated.certificateType);
+    const acknowledgementNo = await generateAcknowledgementNo(
+      validated.certificateType,
+      gpInfo.gpcode
+    );
 
     const application = await db.digitalCertificateApplication.create({
       data: {
         acknowledgementNo,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         certificateType: validated.certificateType,
         status: "SUBMITTED",
         applicantName: validated.applicantName.trim(),
@@ -180,7 +193,7 @@ export async function createDigitalCertificateApplication(
         docChildAadhaarUrl: validated.docChildAadhaarUrl || null,
         docChildAadhaarPublicId: validated.docChildAadhaarPublicId || null,
 
-        declarationPlace: validated.declarationPlace || "Kushmandi",
+        declarationPlace: validated.declarationPlace || gpInfo.gpnameinshort,
         declarationDate: validated.declarationDate || new Date(),
         applicantSignatureName: validated.applicantSignatureName || validated.applicantName,
         applicationReceivedOn: new Date(),
@@ -320,7 +333,10 @@ export async function getAllDigitalCertificateApplications(
     const limit = filters?.limit || 15;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const resolvedGpId = await getActiveGpProfileId();
+    const where: any = {
+      ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
+    };
 
     if (filters?.certificateType && filters.certificateType !== "ALL") {
       where.certificateType = filters.certificateType;

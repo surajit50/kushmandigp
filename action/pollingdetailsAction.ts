@@ -6,8 +6,12 @@ import {
   pollingDetailsSchema,
 } from "@/schema/pollingDetailsSchema";
 import { revalidateTag } from "next/cache";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export const addPollingdetails = async (values: PollingDetailsType) => {
+export const addPollingdetails = async (
+  values: PollingDetailsType,
+  gpProfileId?: string
+) => {
   const validateField = pollingDetailsSchema.safeParse(values);
   if (!validateField.success) {
     return { error: "Invalid fields !" };
@@ -17,6 +21,7 @@ export const addPollingdetails = async (values: PollingDetailsType) => {
     validateField.data;
 
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const pdetails = await db.pollingDetails.create({
       data: {
         pollingdetailsname,
@@ -24,6 +29,7 @@ export const addPollingdetails = async (values: PollingDetailsType) => {
         malevoter: parseInt(malevoter),
         femalevoter: parseInt(femalevoter),
         financialYear: new Date().getFullYear().toString(),
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -92,9 +98,11 @@ export const fetchPollingdetailsbyId = async (id: string) => {
   }
 };
 
-export const getPollingDetailsList = async () => {
+export const getPollingDetailsList = async (gpProfileId?: string) => {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const data = await db.pollingDetails.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { pollingdetailsno: "asc" },
     });
     return data;

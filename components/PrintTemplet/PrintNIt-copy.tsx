@@ -7,8 +7,8 @@ import { Loader2, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgeneratortwo";
 import { fetchnitdetailsType } from "@/types/nitDetails";
 import { formatDate, formatDateTimeCustom } from "@/utils/utils";
-import { tenderForwardedTo, tendertermcon } from "@/constants/tenderterm";
-import { gpcode } from "@/constants/gpinfor";
+import { getTenderForwardedTo, getTenderTerms } from "@/constants/tenderterm";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 // Type definitions
 type TermCategory = "ELIGIBLE" | "QUALIFICATION_CRITERIA" | "TERMS_CONDITIONS";
@@ -65,6 +65,7 @@ export const NITCopy = ({
 }: {
   nitdetails: fetchnitdetailsType;
 }) => {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [tenderTerms, setTenderTerms] = useState<TenderTerm[]>([]);
   const [isLoadingTerms, setIsLoadingTerms] = useState(true);
@@ -281,18 +282,32 @@ export const NITCopy = ({
     const memoNumber = nitdetails.memoNumber;
     const memoYear = nitdetails.memoDate.getFullYear();
     const memoDateFormatted = formatDate(nitdetails.memoDate);
+    const dynamicForwardList = getTenderForwardedTo(gpInfo);
+    const dynamicTerms = getTenderTerms(gpInfo);
 
     return {
       callcount: `(E-Procurement- ${nitdetails.nitCount})`,
-      memono1: `Memo No: ${memoNumber}/${gpcode}/${memoYear}`,
-      memono2: `Memo No: ${memoNumber}/${gpcode}/${memoYear}`,
+      memono1: `Memo No: ${memoNumber}/${gpInfo.gpcode}/${memoYear}`,
+      memono2: `Memo No: ${memoNumber}/${gpInfo.gpcode}/${memoYear}`,
       memoDate1: `Date: ${memoDateFormatted}`,
       memoDate2: `Date: ${memoDateFormatted}`,
       worklist: generateWorkItems(),
-      forwat: tenderForwardedTo.map((term, index) => [`${index + 1}. ${term}`]),
-      elegible: formatTermsForPDF(finalTermsByCategory.ELIGIBLE),
-      qualify: formatTermsForPDF(finalTermsByCategory.QUALIFICATION_CRITERIA),
-      termcondition: formatTermsForPDF(finalTermsByCategory.TERMS_CONDITIONS),
+      forwat: dynamicForwardList.map((term, index) => [`${index + 1}. ${term}`]),
+      elegible: formatTermsForPDF(
+        finalTermsByCategory.ELIGIBLE.length
+          ? finalTermsByCategory.ELIGIBLE
+          : dynamicTerms[0].eligible
+      ),
+      qualify: formatTermsForPDF(
+        finalTermsByCategory.QUALIFICATION_CRITERIA.length
+          ? finalTermsByCategory.QUALIFICATION_CRITERIA
+          : dynamicTerms[0].qualidyceteria
+      ),
+      termcondition: formatTermsForPDF(
+        finalTermsByCategory.TERMS_CONDITIONS.length
+          ? finalTermsByCategory.TERMS_CONDITIONS
+          : dynamicTerms[0].termcondition
+      ),
       timetable: [
         [
           "Tender Publishing Date",
@@ -333,7 +348,7 @@ export const NITCopy = ({
 
     try {
       const input = generatePDFInput();
-      const pdf = await generatePDF(TEMPLATE_PATH, [input]);
+      const pdf = await generatePDF(TEMPLATE_PATH, [input], gpInfo);
 
       // Create and download PDF
       // Convert Uint8Array to ArrayBuffer for Blob compatibility

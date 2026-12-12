@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 import { format } from "date-fns";
 import PdfDownloadButton from "@/components/samabathy/PdfDownloadButton";
 
@@ -8,9 +9,10 @@ export default async function MusterRollPrintPage({
   searchParams: { no?: string };
 }) {
   const musterRollNo = searchParams.no;
+  const gp = await getActiveGPProfile();
 
   const data = await db.musterRoll.findMany({
-    where: musterRollNo ? { musterRollNo } : undefined,
+    where: withGpScope(musterRollNo ? { musterRollNo } : {}, gp.id),
     include: { application: true },
     orderBy: { createdAt: "desc" },
   });
@@ -32,7 +34,7 @@ export default async function MusterRollPrintPage({
         <div id="pdf-content" className="bg-white p-12 shadow-sm font-serif text-black border-2 border-black print:border-none print:shadow-none print:p-8">
           {/* Header Section */}
           <div className="text-center mb-8 border-b-2 border-black pb-6">
-            <h1 className="text-3xl font-bold uppercase tracking-wider mb-2">Gram Panchayat Office</h1>
+            <h1 className="text-3xl font-bold uppercase tracking-wider mb-2">{gp.gpname} Office</h1>
             <h2 className="text-xl font-bold uppercase mb-4">Samabyathi Prakalpa - Muster Roll</h2>
             <div className="flex justify-between text-sm font-medium mt-6 px-4">
               <p>Generated Date: {format(new Date(), "dd/MM/yyyy")}</p>

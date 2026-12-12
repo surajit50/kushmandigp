@@ -15,21 +15,26 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export default async function NoticesPage() {
   const user = await currentUser();
+  const gpProfileId = await getActiveGpProfileId(user?.gpProfileId);
   const agencyId = user?.agencyDetailsId;
 
   const [works, agencyNotices] = await Promise.all([
     getAcceptedNitsForPayment(),
     db.notice.findMany({
-      where: {
-        type: "Agency",
-        OR: [
-          { agencyId: null },
-          { agencyId: agencyId || undefined },
-        ],
-      },
+      where: withGpScope(
+        {
+          type: "Agency",
+          OR: [
+            { agencyId: null },
+            { agencyId: agencyId || undefined },
+          ],
+        },
+        gpProfileId,
+      ),
       include: {
         files: true,
       },

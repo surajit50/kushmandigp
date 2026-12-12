@@ -3,6 +3,7 @@ import * as z from "zod";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { leaveSchema } from "@/schema/leaveSchema";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 export const leaveApplication = async (values: z.infer<typeof leaveSchema>) => {
   try {
@@ -23,6 +24,7 @@ export const leaveApplication = async (values: z.infer<typeof leaveSchema>) => {
     }
 
     const userId = user.id || "";
+    const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
 
     // Calculate duration in days
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
@@ -36,6 +38,7 @@ export const leaveApplication = async (values: z.infer<typeof leaveSchema>) => {
         leaveType,
         durationInDays,
         userId,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
     console.log(leaveApp);
@@ -76,6 +79,7 @@ export const updateLeaveStatus = async (id: string, status: "approved" | "reject
         message: `Leave Application ${status.toUpperCase()}: Your leave application from ${leave.startDate.toLocaleDateString()} to ${leave.endDate.toLocaleDateString()} has been ${status}.`,
         type: status === "approved" ? "SUCCESS" : "ERROR",
         link: "/employeedashboard/leave/history",
+        ...(leave.gpProfileId ? { gpProfileId: leave.gpProfileId } : {}),
       },
     });
 

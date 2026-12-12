@@ -7,10 +7,10 @@ import { Workorderdetails } from "@/types/tender-manage";
 import { Printer, Loader2 } from "lucide-react";
 import { generatePDF } from "@/lib/pdf-generator";
 import type { Font } from "@pdfme/common";
-import { workorderforward } from "@/constants";
+import { getWorkOrderForwardList } from "@/constants";
 import { formatDate } from "@/utils/utils";
 import { getworklenthbynitno } from "@/lib/auth";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/supplyorder.json";
 
 const customFonts: Font = {
@@ -30,6 +30,7 @@ type WorkOrderCertificatePDFProps = {
 export default function SupplyOrder({
   workOrderDetails,
 }: WorkOrderCertificatePDFProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const getNitYear = (): number => {
@@ -90,7 +91,7 @@ export default function SupplyOrder({
         {
           refno: `${
             workOrderDetails.awardofcontractdetails?.workodermenonumber || ""
-          }/${gpcode}/${workorderyear}`,
+          }/${gpInfo.gpcode}/${workorderyear}`,
           refdate:
             formatDate(
               workOrderDetails.awardofcontractdetails?.workordeermemodate
@@ -110,7 +111,7 @@ export default function SupplyOrder({
           nitno: `${
             workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoNumber ||
             ""
-          }/${gpcode}/${getNitYear()} ${
+          }/${gpInfo.gpcode}/${getNitYear()} ${
             workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate
               ? formatDate(
                   workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate
@@ -128,11 +129,11 @@ export default function SupplyOrder({
           table: table,
           field32: `Your bid has been accepted as your quoted rate is ${bidPercentage}% below the estimated amount (₹${workOrderDetails.Bidagency?.WorksDetail?.finalEstimateAmount}) and you have secured the 1st position in the bidding process.`,
           forwardtable:
-            workorderforward.map((term, i) => [`${i + 1}. ${term}`]) || [],
+            getWorkOrderForwardList(gpInfo).map((term, i) => [`${i + 1}. ${term}`]) || [],
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, undefined, gpInfo);
       if (!pdf || !pdf.buffer) {
         throw new Error("PDF generation failed");
       }

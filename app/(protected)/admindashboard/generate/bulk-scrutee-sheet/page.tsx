@@ -39,10 +39,12 @@ import { generatePDF } from "@/components/pdfgenerator";
 import { workdetailsforprint } from "@/types";
 import { fetchworkdetailsbynitno, fetchNitNo } from "@/action/bookNitNuber";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const TEMPLATE_PATH = "/templates/scrutnisheettemplete.json";
 
 export default function BulkScrutinySheetPage() {
+  const { gpInfo } = useActiveGP();
+  const activeGpCode = gpInfo.gpcode || "GP";
   const [nitNumbers, setNitNumbers] = useState<
     { memoNumber: string; memoDate: Date }[]
   >([]);
@@ -153,7 +155,7 @@ export default function BulkScrutinySheetPage() {
       const combinedInputs = selectedWorkDetails.map((workdetails) => ({
         field2: `Scrutiny Report of Tender Papers for NIT No. ${
           workdetails.nitDetails.memoNumber
-        }/${gpcode}/${new Date(
+        }/${activeGpCode}/${new Date(
           workdetails.nitDetails.memoDate,
         ).getFullYear()} Dated: ${formatDate(
           workdetails.nitDetails.memoDate,
@@ -329,7 +331,7 @@ export default function BulkScrutinySheetPage() {
                       <SelectItem key={nit.memoNumber} value={nit.memoNumber}>
                         {`${
                           nit.memoNumber
-                        }/${gpcode}/${nit.memoDate.getFullYear()}`}
+                        }/${activeGpCode}/${nit.memoDate.getFullYear()}`}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -2,12 +2,19 @@
 
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
-export async function addTubewellStock(data: { tubewellType: string; quantity: number }) {
+export async function addTubewellStock(data: {
+  tubewellType: string;
+  quantity: number;
+  gpProfileId?: string;
+}) {
+  const activeGpId = await getActiveGpProfileId(data.gpProfileId);
   await db.tubewellStock.create({
     data: {
       tubewellType: data.tubewellType,
       quantity: data.quantity,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
     },
   });
   revalidatePath("/(protected)/admindashboard/stock-manage/add");

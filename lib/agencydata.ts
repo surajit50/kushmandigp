@@ -38,11 +38,17 @@ export async function getPaymentDetails() {
   });
 }
 
-export async function getAllAgencies() {
+export async function getAllAgencies(gpProfileId?: string | null) {
   return await db.agencyDetails.findMany({
+    where: gpProfileId
+      ? {
+          OR: [{ gpProfileId }, { gpProfileId: null }],
+        }
+      : undefined,
     select: {
       id: true,
       name: true,
+      gpProfileId: true,
     },
     orderBy: {
       name: "asc",

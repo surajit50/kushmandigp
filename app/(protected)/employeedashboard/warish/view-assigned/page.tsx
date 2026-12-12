@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { formatDate } from "@/utils/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,11 +45,16 @@ const StaffDashboard = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId(cstaff.gpProfileId);
+
   const warishApplications = await db.warishApplication.findMany({
-    where: {
-      assingstaffId: cstaff.id,
-      warishApplicationStatus: "process",
-    },
+    where: withGpScope(
+      {
+        assingstaffId: cstaff.id,
+        warishApplicationStatus: "process",
+      },
+      gpProfileId,
+    ),
     orderBy: {
       createdAt: "desc",
     },

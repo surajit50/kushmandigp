@@ -2,14 +2,19 @@ import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfoIcon } from "lucide-react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { DataTable } from "@/components/data-table";
 import { columns } from "./columns";
 
 export default async function ModifyFinancialBidsPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const work = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "FinancialEvaluation",
-    },
+    where: withGpScope(
+      {
+        tenderStatus: "FinancialEvaluation",
+      },
+      gpProfileId,
+    ),
     include: {
       ApprovedActionPlanDetails: true,
       nitDetails: true,

@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import WorkOrderClient from "./WorkOrderClient";
 
 export default async function WorkOrdersPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const complaints = await db.streetLightComplaint.findMany({
-    where: { status: "ENQUIRY_COMPLETED" },
+    where: withGpScope({ status: "ENQUIRY_COMPLETED" }, gpProfileId),
     include: {
       streetLight: {
         select: {
@@ -18,7 +20,7 @@ export default async function WorkOrdersPage() {
   });
 
   const agencies = await db.agencyDetails.findMany({
-    where: { agencyCategory: "ELECTRIC" },
+    where: withGpScope({ agencyCategory: "ELECTRIC" }, gpProfileId),
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });

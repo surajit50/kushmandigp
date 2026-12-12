@@ -1,16 +1,20 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import BookingsPageClient from "./BookingsPageClient";
 
 export default async function BookingsPage() {
-  const cUser = await currentUser();
+  const [cUser, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
   const isAdmin = cUser?.role === "admin";
 
   const bookings = await db.booking.findMany({
     orderBy: { bookingDate: "desc" },
-    where: {
-      serviceType: "WATER_TANKER",
-    },
+    where: withGpScope(
+      {
+        serviceType: "WATER_TANKER",
+      },
+      gpProfileId,
+    ),
     select: {
       id: true,
       serviceType: true,

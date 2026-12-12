@@ -2,17 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function addSansad(formData: FormData) {
   const sansadname = formData.get("sansadname") as string;
   const sansadnumber = formData.get("sansadnumber") as string;
 
   try {
-    // Check if a Sansad with the same sansadnumber already exists
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    // Check if a Sansad with the same sansadnumber already exists in this GP
     const existingSansad = await db.sansad.findFirst({
-      where: {
-        sansadnumber,
-      },
+      where: withGpScope(
+        {
+          sansadnumber,
+        },
+        activeGpId
+      ),
     });
 
     if (existingSansad) {
@@ -24,6 +31,7 @@ export async function addSansad(formData: FormData) {
       data: {
         sansadname,
         sansadnumber,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -70,9 +78,12 @@ export async function deleteSansad(formData: FormData) {
   }
 }
 
-export async function getSansadList() {
+export async function getSansadList(gpProfileId?: string) {
   try {
-    return await db.sansad.findMany();
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    return await db.sansad.findMany({
+      where: withGpScope({}, activeGpId),
+    });
   } catch (error) {
     console.error("Error fetching Sansad list:", error);
     return [];
@@ -86,8 +97,11 @@ export async function addMouzaname(formData: FormData) {
   const totalHouseholds = totalHouseholdsStr ? parseInt(totalHouseholdsStr) : undefined;
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
     const existing = await db.mouzaname.findFirst({
-      where: { jlno },
+      where: withGpScope({ jlno }, activeGpId),
       select: { id: true },
     });
     if (existing) {
@@ -97,7 +111,14 @@ export async function addMouzaname(formData: FormData) {
       };
     }
 
-    await db.mouzaname.create({ data: { name, jlno, totalHouseholds } });
+    await db.mouzaname.create({
+      data: {
+        name,
+        jlno,
+        totalHouseholds,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
+    });
 
     revalidatePath("/employeedashboard/village/mouza", 'page');
     return { success: true, message: "Mouza added successfully" };
@@ -121,6 +142,9 @@ export async function addPopulation(formData: FormData) {
   const otherReligion = parseInt(formData.get("otherReligion") as string);
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
     const data: any = {
       mouzaId,
       male,
@@ -133,6 +157,7 @@ export async function addPopulation(formData: FormData) {
       muslim,
       christian,
       otherReligion,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
     };
     await db.population.create({
       data,
@@ -162,6 +187,12 @@ export async function addMember(formData: FormData) {
   });
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    if (activeGpId && !data.gpProfileId) {
+      data.gpProfileId = activeGpId;
+    }
     await db.member.create({
       data: data,
     });
@@ -173,9 +204,12 @@ export async function addMember(formData: FormData) {
   }
 }
 
-export async function getMouzaList() {
+export async function getMouzaList(gpProfileId?: string) {
   try {
-    return await db.mouzaname.findMany();
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    return await db.mouzaname.findMany({
+      where: withGpScope({}, activeGpId),
+    });
   } catch (error) {
     console.error("Error fetching mouza list:", error);
     return [];
@@ -205,6 +239,10 @@ export async function addVoterSummary(formData: FormData) {
   });
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    if (activeGpId) data.gpProfileId = activeGpId;
     await db.voterSummary.create({ data });
     revalidatePath("/employeedashboard/village/voter", 'page');
     return { success: true, message: "Voter summary added successfully" };
@@ -221,7 +259,16 @@ export async function addToiletSummary(formData: FormData) {
   const toiletNotAvailable = parseInt(formData.get("toiletNotAvailable") as string) || 0;
 
   try {
-    const data: any = { mouzaId, totalHousehold, toiletAvailable, toiletNotAvailable };
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    const data: any = {
+      mouzaId,
+      totalHousehold,
+      toiletAvailable,
+      toiletNotAvailable,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+    };
     await db.toiletSummary.create({
       data
     });
@@ -242,6 +289,10 @@ export async function addWaterSummary(formData: FormData) {
   });
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    if (activeGpId) data.gpProfileId = activeGpId;
     await db.waterSummary.create({ data });
     revalidatePath("/employeedashboard/village/water", 'page');
     return { success: true, message: "Water summary added successfully" };
@@ -261,6 +312,10 @@ export async function addPopulationSummary(formData: FormData) {
   });
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    if (activeGpId) data.gpProfileId = activeGpId;
     await db.populationSummary.create({ data });
     revalidatePath("/employeedashboard/village/population-summary", 'page');
     return { success: true, message: "Population summary added successfully" };
@@ -441,9 +496,11 @@ export async function getWaterSummary(mouzaId: string) {
 }
 
 // === WATER SUMMARY ===
-export async function getWaterSummaryList() {
+export async function getWaterSummaryList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.waterSummary.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouza: true }
     });
   } catch (error) {
@@ -493,9 +550,11 @@ export async function getToiletSummary(mouzaId: string) {
 }
 
 // === TOILET SUMMARY ===
-export async function getToiletSummaryList() {
+export async function getToiletSummaryList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.toiletSummary.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouza: true }
     });
   } catch (error) {
@@ -551,6 +610,10 @@ export async function addEducationSummary(formData: FormData) {
   });
 
   try {
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+    if (activeGpId) data.gpProfileId = activeGpId;
     await db.educationSummary.create({ data });
     revalidatePath("/employeedashboard/village/education", 'page');
     return { success: true, message: "Education summary added successfully" };
@@ -586,9 +649,11 @@ export async function updateEducationSummary(formData: FormData) {
 }
 
 // === EDUCATION SUMMARY ===
-export async function getEducationSummaryList() {
+export async function getEducationSummaryList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.educationSummary.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouza: true }
     });
   } catch (error) {
@@ -623,9 +688,11 @@ export async function getVoterSummary(mouzaId: string) {
 }
 
 // === VOTER SUMMARY ===
-export async function getVoterSummaryList() {
+export async function getVoterSummaryList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.voterSummary.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouzas: true }
     });
   } catch (error) {
@@ -682,9 +749,11 @@ export async function deleteVoterSummary(formData: FormData) {
 }
 
 // === POPULATION ===
-export async function getPopulationList() {
+export async function getPopulationList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.population.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouza: true }
     });
   } catch (error) {
@@ -734,9 +803,11 @@ export async function getPopulationSummary(mouzaId: string) {
   }
 }
 
-export async function getPopulationSummaryList() {
+export async function getPopulationSummaryList(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.populationSummary.findMany({
+      where: withGpScope({}, activeGpId),
       include: { mouza: true }
     });
   } catch (error) {
@@ -777,8 +848,10 @@ export async function deletePopulationSummary(formData: FormData) {
 
 // === EDUCATION SUMMARY ===
 // === REPORTS ===
-export async function getVillageReportData() {
+export async function getVillageReportData(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    const scope = withGpScope({}, activeGpId);
     const [
       mouzas,
       population,
@@ -791,28 +864,35 @@ export async function getVillageReportData() {
       sansads,
     ] = await Promise.all([
       db.mouzaname.findMany({
+        where: scope,
         orderBy: { name: "asc" },
       }),
       db.population.findMany({
+        where: scope,
         include: { mouza: true },
       }),
       db.populationSummary.findMany({
+        where: scope,
         include: { mouza: true },
       }),
       db.voterSummary.findMany({
+        where: scope,
         include: { mouzas: true },
       }),
       db.waterSummary.findMany({
+        where: scope,
         include: { mouza: true },
       }),
       db.toiletSummary.findMany({
+        where: scope,
         include: { mouza: true },
       }),
       db.educationSummary.findMany({
+        where: scope,
         include: { mouza: true },
       }),
-      db.member.findMany(),
-      db.sansad.findMany(),
+      db.member.findMany({ where: scope }),
+      db.sansad.findMany({ where: scope }),
     ]);
 
     return {

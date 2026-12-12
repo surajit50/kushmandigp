@@ -1,4 +1,5 @@
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -36,7 +37,9 @@ function getPhotoUrl(photoPath: string | null): string | null {
 }
 
 export default async function MembersPage() {
+  const gpProfileId = await getActiveGpProfileId()
   const members = await db.member.findMany({
+    where: withGpScope({}, gpProfileId),
     select: {
       id: true,
       salutation: true,

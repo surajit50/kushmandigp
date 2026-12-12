@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { CessTable } from "./cess-table";
 
 async function getData() {
+  const gpProfileId = await getActiveGpProfileId();
   return await db.labourWelfareCess.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { createdAt: "desc" },
     include: {
       PaymentDetails: {

@@ -6,6 +6,8 @@ import "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer } from "lucide-react";
 import { TubewellBillWithRelations } from "@/types";
+import { resolveGPInfo } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Props {
   bill: TubewellBillWithRelations;
@@ -13,6 +15,8 @@ interface Props {
 }
 
 export const TubewelBill = ({ bill, gpProfile }: Props) => {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {
@@ -59,14 +63,14 @@ export const TubewelBill = ({ bill, gpProfile }: Props) => {
       const drawHeader = (doc: jsPDF, pageNum: number, totalPages: number) => {
         doc.setFontSize(18);
         doc.setFont("helvetica", "bold");
-        const title = `No ${gpProfile?.gpcode || "3"} ${gpProfile?.gpname || "Kushmandi Gram Panchayat"}`;
+        const title = gpInfo.gpname;
         doc.text(title, pageWidth / 2, 15, { align: "center" });
         doc.setLineWidth(0.4);
         doc.line((pageWidth - doc.getTextWidth(title)) / 2, 16.5, (pageWidth + doc.getTextWidth(title)) / 2, 16.5);
 
         doc.setFontSize(10);
         doc.setFont("helvetica", "bold");
-        doc.text(gpProfile?.gpaddress || "Trimohini, Dakshin Dinajpur", pageWidth / 2, 22, { align: "center" });
+        doc.text(gpInfo.gpaddress, pageWidth / 2, 22, { align: "center" });
 
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
@@ -113,20 +117,20 @@ export const TubewelBill = ({ bill, gpProfile }: Props) => {
 
         drawSig(
           "Prodhan",
-          gpProfile?.gpname || "No. 3 Kushmandi G.P.",
-          `${gpProfile?.blockname || "Hili Block"}, D/Dinajpur`,
+          gpInfo.gpname,
+          `${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
           margin + colWidth / 2
         );
         drawSig(
           "Executive Assistant",
-          gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat",
-          "P.O.- Trimohini, Dakshin Dinajpur",
+          gpInfo.gpname,
+          gpInfo.gpaddress,
           margin + colWidth * 1.5
         );
         drawSig(
           "Nirman Sahayak",
-          gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat",
-          "Trimohini, D/Dinajpur",
+          gpInfo.gpname,
+          gpInfo.gpaddress,
           margin + colWidth * 2.5
         );
       };

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "postinstall": "pnpm prisma generate",
-    "db:seed": "ts-node prisma/seed.ts",
+    "db:first-login": "node scripts/first-time-setup.js",
+    "db:seed": "node scripts/first-time-setup.js",
     "db:migrate-emd": "node scripts/migrate-earnest-money.js"
   },
   "dependencies": {

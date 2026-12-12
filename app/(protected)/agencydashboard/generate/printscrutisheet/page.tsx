@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -27,7 +28,7 @@ async function getWorkDetails(
   financialYear?: string
 ): Promise<scrutneesheettype[]> {
   try {
-    const user = await currentUser();
+    const [user, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
     const loginAgencyId = user?.agencyDetailsId || undefined;
 
     let whereClause: any = loginAgencyId
@@ -51,7 +52,7 @@ async function getWorkDetails(
     }
 
     const workdetails = await db.worksDetail.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,

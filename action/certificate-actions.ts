@@ -7,6 +7,7 @@ import {
   type CertificateFormInput,
 } from "@/schema/family-lineage-certificate-schema";
 import { generateCertificateNumber } from "@/lib/certificate";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   CertificateStatus,
   type ActionResult,
@@ -23,6 +24,7 @@ export async function createCertificate(
 
     // Generate certificate number
     const certificateNo = generateCertificateNumber();
+    const gpProfileId = await getActiveGpProfileId();
 
     // Create certificate
     const certificate = await db.familyLineageCertificate.create({
@@ -32,6 +34,7 @@ export async function createCertificate(
           ? CertificateStatus.DRAFT
           : CertificateStatus.FIELD_ENQUIRY_PENDING,
         validityMonths: 6,
+        ...(gpProfileId ? { gpProfileId } : {}),
 
         // Applicant Information
         applicantName: validatedData.applicantName,
@@ -150,9 +153,13 @@ export async function updateCertificate(
   }
 }
 
-export async function getCertificates(): Promise<ActionResult<Certificate[]>> {
+export async function getCertificates(
+  gpProfileId?: string
+): Promise<ActionResult<Certificate[]>> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const certificates = await db.familyLineageCertificate.findMany({
+      where: withGpScope({}, activeGpId),
       include: {
         familyMembers: true,
         fieldEnquiry: true,

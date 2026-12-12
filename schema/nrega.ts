@@ -5,6 +5,7 @@ import * as z from "zod";
 // ============================================================
 
 export const nregaWorkSchema = z.object({
+  gpProfileId: z.string().optional().nullable(),
   // Basic Information
   financialYear: z.string().min(4, { message: "Financial year is required" }),
   scheme: z.string().default("VB-GRAMG"),

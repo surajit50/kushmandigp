@@ -5,6 +5,7 @@ import { Printer, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { TubewelWorkOrder } from "@/components/PrintTemplet/tubewel-work-order";
+import { resolveGPInfo } from "@/constants/gpinfor";
 
 interface PrintWorkOrderClientProps {
   order: any;
@@ -17,6 +18,7 @@ export function PrintWorkOrderClient({
   gpProfile,
   allMaterials,
 }: PrintWorkOrderClientProps) {
+  const gp = resolveGPInfo(gpProfile);
   const issueDate = order.issueDate
     ? format(new Date(order.issueDate), "dd.MM.yyyy")
     : "................";
@@ -69,11 +71,10 @@ export function PrintWorkOrderClient({
           {/* Header */}
           <div className="text-center border-b-4 border-orange-900 pb-4 mb-6">
             <h1 className="text-3xl font-extrabold text-orange-900">
-              {gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat"}
+              {gp.gpname}
             </h1>
             <p className="text-sm font-semibold mt-1">
-              {gpProfile?.gpaddress ||
-                "PO: Trimohini, Block: Hilli, District: Dakshin Dinajpur"}
+              {gp.gpaddress}
             </p>
             <h2 className="mt-3 text-xl font-bold underline decoration-double">
               Tube well Installation / Repair Order

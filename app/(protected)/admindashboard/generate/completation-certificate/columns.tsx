@@ -14,13 +14,20 @@ import { Info } from "lucide-react";
 import { formatDate } from "@/utils/utils";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { ShowWorkOrderDetails } from "@/components/show-work-order-details";
-import {
-  blockname,
-  gpcode,
-  gpname,
-  nameinprodhan,
-  gpaddress,
-} from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+
+function WorkOrderDetailsCell({ row }: { row: GetPaymentDetailstype }) {
+  const { gpInfo } = useActiveGP();
+  return (
+    <ShowWorkOrderDetails
+      workorderno={row.AwardofContract?.workodermenonumber || ""}
+      workorderdate={row.AwardofContract?.workordeermemodate}
+      nitno={`${row.nitDetails.memoNumber}/${gpInfo.gpcode}/${row.nitDetails.memoDate.getFullYear()}`}
+      workname={row.ApprovedActionPlanDetails.activityDescription}
+      slno={row.workslno.toFixed()}
+    />
+  );
+}
 export const columns: ColumnDef<GetPaymentDetailstype>[] = [
   {
     accessorFn: (row) => row.id,
@@ -56,17 +63,7 @@ export const columns: ColumnDef<GetPaymentDetailstype>[] = [
   {
     accessorFn: (row) => row.AwardofContract?.workodermenonumber,
     header: "Work Order Details",
-    cell: ({ row }) => (
-      <ShowWorkOrderDetails
-        workorderno={row.original.AwardofContract?.workodermenonumber || ""}
-        workorderdate={row.original.AwardofContract?.workordeermemodate}
-        nitno={`${
-          row.original.nitDetails.memoNumber
-        }/${gpcode}/${row.original.nitDetails.memoDate.getFullYear()}`}
-        workname={row.original.ApprovedActionPlanDetails.activityDescription}
-        slno={row.original.workslno.toFixed()}
-      />
-    ),
+    cell: ({ row }) => <WorkOrderDetailsCell row={row.original} />,
   },
   {
     id: "actions",

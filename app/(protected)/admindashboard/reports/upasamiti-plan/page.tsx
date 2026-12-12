@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 import YearFilter from "./year-filter";
 
 interface PageProps {
@@ -66,11 +67,12 @@ const SECTOR_GROUPS: SectorGroupDef[] = [
 ];
 
 export default async function UpasamitiReportPage({ searchParams }: PageProps) {
-  const resolved = await searchParams;
+  const [resolved, gp] = await Promise.all([searchParams, getActiveGPProfile()]);
   const financialYearFilter = resolved?.financialYear as string;
 
   // Get distinct financial years to populate the dropdown
   const distinctYears = await db.approvedActionPlanDetails.findMany({
+    where: withGpScope({}, gp.id),
     select: { financialYear: true },
     distinct: ["financialYear"],
     orderBy: { financialYear: "desc" },
@@ -80,7 +82,7 @@ export default async function UpasamitiReportPage({ searchParams }: PageProps) {
 
   // Fetch plans
   const plans = await db.approvedActionPlanDetails.findMany({
-    where: { financialYear: selectedYear },
+    where: withGpScope({ financialYear: selectedYear }, gp.id),
   });
 
   // Aggregation Structure
@@ -122,8 +124,8 @@ export default async function UpasamitiReportPage({ searchParams }: PageProps) {
           
           <div className="w-full border-b border-gray-200">
             <div className="flex w-full divide-x divide-gray-200 text-sm">
-              <div className="flex-1 p-3"><span className="font-semibold">Name of Gram Panchayat :</span> No 3 Dhalpara GP</div>
-              <div className="flex-1 p-3"><span className="font-semibold">Panchayat Samity :</span> Hili</div>
+              <div className="flex-1 p-3"><span className="font-semibold">Name of Gram Panchayat :</span> {gp.gpname}</div>
+              <div className="flex-1 p-3"><span className="font-semibold">Panchayat Samity :</span> {gp.blockname}</div>
               <div className="flex-1 p-3 text-right"><span className="font-semibold">Year :</span> {selectedYear}</div>
             </div>
           </div>

@@ -6,7 +6,7 @@ import { Loader2, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { PaymentDetilsType } from "@/types";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/paymentcertificatetempleted.json";
 
 export default function PaymentCertificate({
@@ -14,6 +14,7 @@ export default function PaymentCertificate({
 }: {
   paymentdetails: PaymentDetilsType;
 }) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -33,12 +34,12 @@ export default function PaymentCertificate({
         paymentdetails.ApprovedActionPlanDetails.activityDescription;
       const estimage = paymentdetails.finalEstimateAmount.toFixed(2);
       const nitmemono = `${paymentdetails.nitDetails.memoNumber
-        }/${gpcode}/${paymentdetails.nitDetails.memoDate.getFullYear()}`;
+        }/${gpInfo.gpcode}/${paymentdetails.nitDetails.memoDate.getFullYear()}`;
       const nitdate = formatDate(paymentdetails.nitDetails.memoDate);
       const workslno = paymentdetails.workslno;
 
       const workorderno = `${paymentdetails.AwardofContract?.workodermenonumber
-        }/${gpcode}/${paymentdetails.AwardofContract?.workordeermemodate.getFullYear()}`;
+        }/${gpInfo.gpcode}/${paymentdetails.AwardofContract?.workordeermemodate.getFullYear()}`;
 
       const workorderdate = paymentdetails.AwardofContract?.workordeermemodate
         ? formatDate(paymentdetails.AwardofContract?.workordeermemodate)
@@ -53,7 +54,7 @@ export default function PaymentCertificate({
             }`
             : `${agencyDetails?.name}`
             }, ${agencyDetails?.contactDetails?.toUpperCase() || "N/A"
-            } BY THE PRADHAN OF No 4 Kushmandi GRAM PANCHAYAT`,
+            } BY THE PRADHAN OF ${gpInfo.gpname.toUpperCase()}`,
           pan: agencyDetails?.pan || "N/A",
           gst: agencyDetails?.gst || "N/A",
           nitref: `${nitmemono} , Date -${nitdate} Work Sl no ${workslno}, Work Order Memo no. ${workorderno} Dated : ${workorderdate}`,
@@ -108,7 +109,7 @@ export default function PaymentCertificate({
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
 
       if (pdf.buffer) {
         const blob = new Blob([pdf.buffer], { type: "application/pdf" });

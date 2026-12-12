@@ -1,19 +1,24 @@
 // app/(protected)/admindashboard/manage-tender/awardofcontract/page.tsx
 
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import AOCForm from "@/components/AOCForm"
 import { FileCheck, FileText, Building2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
 export default async function CreateAOCPage() {
+  const gpProfileId = await getActiveGpProfileId()
   const works = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "FinancialEvaluation",
-      AOCDetails: {
-        none: {},
+    where: withGpScope(
+      {
+        tenderStatus: "FinancialEvaluation",
+        AOCDetails: {
+          none: {},
+        },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

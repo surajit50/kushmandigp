@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { Printer, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { resolveGPInfo } from "@/constants/gpinfor";
 
 interface PrintReturnClientProps {
   order: any;
@@ -16,6 +17,7 @@ export function PrintReturnClient({
   gpProfile,
   returnedItems,
 }: PrintReturnClientProps) {
+  const gp = resolveGPInfo(gpProfile);
   const returnDate = returnedItems.length > 0
     ? format(new Date(returnedItems[0].createdAt), "dd.MM.yyyy")
     : format(new Date(), "dd.MM.yyyy");
@@ -51,11 +53,10 @@ export function PrintReturnClient({
           {/* Header */}
           <div className="text-center border-b-4 border-orange-900 pb-4 mb-8">
             <h1 className="text-3xl font-extrabold text-orange-900 tracking-tight">
-              {gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat"}
+              {gp.gpname}
             </h1>
             <p className="text-sm font-semibold mt-1 text-slate-700">
-              {gpProfile?.gpaddress ||
-                "PO: Trimohini, Block: Hilli, District: Dakshin Dinajpur"}
+              {gp.gpaddress}
             </p>
             <h2 className="mt-4 text-xl font-bold underline decoration-double">
               Materials Return Receipt

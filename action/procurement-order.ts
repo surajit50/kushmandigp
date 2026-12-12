@@ -3,6 +3,7 @@
 import { db } from "@/lib/db"
 import { currentUser } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function createProcurementOrder(data: {
   orderNo: string,
@@ -18,10 +19,17 @@ export async function createProcurementOrder(data: {
     const user = await currentUser()
     if (!user || !user.id) return { success: false, error: "Unauthorized" }
 
+    const quotation = await db.procurementQuotation.findUnique({
+      where: { id: data.quotationId },
+      select: { gpProfileId: true },
+    })
+    const activeGpId = quotation?.gpProfileId || (await getActiveGpProfileId(user.gpProfileId))
+
     const order = await db.procurementOrder.create({
       data: {
         ...data,
-        createdById: user.id
+        createdById: user.id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       }
     })
 
@@ -39,9 +47,11 @@ export async function createProcurementOrder(data: {
   }
 }
 
-export async function getOrders() {
+export async function getOrders(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     return await db.procurementOrder.findMany({
+      where: withGpScope({}, activeGpId),
       include: {
         quotation: {
           include: { category: true }

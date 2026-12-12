@@ -3,6 +3,7 @@ import { ShowWorkOrderDetails } from "@/components/show-work-order-details";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   Table,
   TableBody,
@@ -22,7 +23,7 @@ interface CoverPageProps {
 export default async function Cover({ searchParams }: CoverPageProps) {
   const { financialYear } = await searchParams;
 
-  const user = await currentUser();
+  const [user, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
   const loginAgencyId = user?.agencyDetailsId || undefined;
 
   let whereClause: any = {
@@ -55,7 +56,7 @@ export default async function Cover({ searchParams }: CoverPageProps) {
   }
 
   const getwork = await db.worksDetail.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

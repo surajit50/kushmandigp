@@ -21,15 +21,19 @@ import { cn } from "@/lib/utils";
 
 import WarishDocumentUpload from "./warish-document-upload";
 import { CopyApplicationId } from "./copy-application-id";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 interface WarishApplicationDetailsProps {
   application: WarishApplicationProps;
   rootWarishDetails: WarishDetailProps[];
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export default function WarishApplicationDetailsEdit({
   application,
   rootWarishDetails,
+  gpProfile,
 }: WarishApplicationDetailsProps) {
+  const gpInfo = resolveGPInfo(gpProfile);
   return (
     <div className="w-full p-6 space-y-6">
       <Card className="shadow-xl border-t-4 border-t-orange-500">
@@ -177,8 +181,14 @@ function ApplicationOverview({
                 label="Post Office / ডাকঘর"
                 value={application.postOffice}
               />
-              <InfoItem label="Police Station / থানা" value="Hili" />
-              <InfoItem label="District / জেলা" value="Dakshin Dinajpur" />
+              <InfoItem
+                label="Police Station / থানা"
+                value={gpInfo.policeStation || gpInfo.blockname || "N/A"}
+              />
+              <InfoItem
+                label="District / জেলা"
+                value={gpInfo.district || "N/A"}
+              />
             </InfoGrid>
           </SectionWrapper>
         </div>

@@ -1,14 +1,17 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
+
 // app/components/CoverPage.tsx
-export function CoverPage() {
+export function CoverPage({ gpProfile }: { gpProfile?: Partial<GPInfo> | null } = {}) {
+  const gpInfo = resolveGPInfo(gpProfile);
   const reportData = {
     financialYear: "2023-2024",
     workName: "Construction of Rural Road",
-    workCode: "GP/DDP/2024/5678",
-    gramPanchayat: "No. 3 Kushmandi Gram Panchayat",
-    block: "Hili Block",
-    district: "Dakshin Dinajpur",
+    workCode: `GP/${gpInfo.gpcode}/2024/5678`,
+    gramPanchayat: gpInfo.gpname,
+    block: gpInfo.blockname,
+    district: gpInfo.district || "",
     nitDetails: {
       memoNumber: "MEMO/GP/5678/2023",
       memoDate: "15-Nov-2023",
@@ -42,10 +45,10 @@ export function CoverPage() {
       {/* Header Section */}
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold text-orange-900 mb-2">
-          No. 3 Kushmandi Gram Panchayat
+          {gpInfo.gpname}
         </h1>
         <p className="text-lg text-gray-600">
-          Trimohini, Hili Block, Dakshin Dinajpur
+          {gpInfo.gpaddress}
         </p>
       </div>
 

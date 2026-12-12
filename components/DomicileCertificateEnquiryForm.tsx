@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import {
   domicileCertificateEnquirySchema,
   type DomicileCertificateEnquiryFormData,
@@ -23,6 +23,7 @@ import {
 
 export function DomicileCertificateEnquiryForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { gpInfo } = useActiveGP();
 
   const form = useForm<DomicileCertificateEnquiryFormData>({
     resolver: zodResolver(domicileCertificateEnquirySchema),
@@ -35,15 +36,27 @@ export function DomicileCertificateEnquiryForm() {
       applicantFatherName: "",
       applicantAddress: "",
       applicantVillage: "",
-      applicantPostOffice: "",
-      applicantDistrict: "",
-      applicantState: "",
+      applicantPostOffice: gpInfo.postOffice || "",
+      applicantDistrict: gpInfo.district || "",
+      applicantState: gpInfo.state || "West Bengal",
       enquiryFindings: [],
       documentsVerified: [],
       isPermanentResident: true,
       finalRemarks: "",
     },
   });
+
+  useEffect(() => {
+    if (!form.getValues("applicantPostOffice") && gpInfo.postOffice) {
+      form.setValue("applicantPostOffice", gpInfo.postOffice);
+    }
+    if (!form.getValues("applicantDistrict") && gpInfo.district) {
+      form.setValue("applicantDistrict", gpInfo.district);
+    }
+    if (!form.getValues("applicantState") && gpInfo.state) {
+      form.setValue("applicantState", gpInfo.state);
+    }
+  }, [gpInfo, form]);
 
   const onSubmit = async (data: DomicileCertificateEnquiryFormData) => {
     setIsSubmitting(true);
@@ -78,7 +91,10 @@ export function DomicileCertificateEnquiryForm() {
                     <FormItem>
                       <FormLabel>Memo Number *</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., 141/${gpcode}/2025" {...field} />
+                        <Input
+                          placeholder={`e.g., 141/${gpInfo.gpcode || "GP"}/${new Date().getFullYear()}`}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

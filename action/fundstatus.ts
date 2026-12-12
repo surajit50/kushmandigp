@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ---- Helper functions (copied from original route) ----
 const getFinancialYear = (date: Date) => {
@@ -42,6 +43,7 @@ export async function getFundStatus(filters: {
   year?: string;
   sortBy?: string;
   order?: string;
+  gpProfileId?: string;
 }) {
   const {
     nit = undefined,
@@ -50,7 +52,9 @@ export async function getFundStatus(filters: {
     year: yearParam = undefined,
     sortBy = "nit",
     order = "asc",
+    gpProfileId,
   } = filters;
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
 
   const currentFY = getFinancialYear(new Date());
   const effectiveYear = yearParam ?? currentFY;
@@ -80,12 +84,15 @@ export async function getFundStatus(filters: {
     db.nitDetails
       .findMany({
         distinct: ["memoNumber"],
-        where: {
-          memoDate: {
-            gte: startDate,
-            lte: endDate,
+        where: withGpScope(
+          {
+            memoDate: {
+              gte: startDate,
+              lte: endDate,
+            },
           },
-        },
+          activeGpId
+        ),
         select: { memoNumber: true },
         orderBy: { memoNumber: "asc" },
       })
@@ -98,6 +105,7 @@ export async function getFundStatus(filters: {
     db.nitDetails
       .findMany({
         distinct: ["memoDate"],
+        where: withGpScope({}, activeGpId),
         select: { memoDate: true },
       })
       .then((dates) => {
@@ -110,6 +118,7 @@ export async function getFundStatus(filters: {
 
     db.approvedActionPlanDetails
       .findMany({
+        where: withGpScope({}, activeGpId),
         distinct: ["schemeName"],
         select: { schemeName: true },
         orderBy: { schemeName: "asc" },
@@ -122,6 +131,7 @@ export async function getFundStatus(filters: {
 
     db.approvedActionPlanDetails
       .findMany({
+        where: withGpScope({}, activeGpId),
         distinct: ["fundType"],
         select: { fundType: true },
         orderBy: { fundType: "asc" },
@@ -143,19 +153,22 @@ export async function getFundStatus(filters: {
   };
 
   const works = await db.worksDetail.findMany({
-    where: {
-      ...dateFilter,
-      ...(parsedNit !== undefined && {
-        nitDetails: { memoNumber: parsedNit },
-      }),
-      ...(schemeName && {
-        ApprovedActionPlanDetails: { schemeName: schemeName },
-      }),
-      ...(fundType && {
-        ApprovedActionPlanDetails: { fundType: fundType },
-      }),
-      tenderStatus: { in: ["AOC"] },
-    },
+    where: withGpScope(
+      {
+        ...dateFilter,
+        ...(parsedNit !== undefined && {
+          nitDetails: { memoNumber: parsedNit },
+        }),
+        ...(schemeName && {
+          ApprovedActionPlanDetails: { schemeName: schemeName },
+        }),
+        ...(fundType && {
+          ApprovedActionPlanDetails: { fundType: fundType },
+        }),
+        tenderStatus: { in: ["AOC"] },
+      },
+      activeGpId
+    ),
     orderBy: [orderBy, { workslno: "asc" }],
     include: {
       nitDetails: {

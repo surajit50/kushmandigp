@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-
-export const metadata: Metadata = {
-  title: "Kushmandi Gram Panchayat Footer",
-};
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const { gpInfo } = useActiveGP();
 
   return (
     <footer className="bg-nic-primary text-primary-foreground py-10 border-t border-nic-primary/20">
@@ -61,7 +60,7 @@ const Footer = () => {
         </div>
 
         <div className="mt-8 text-center text-xs border-t border-nic-primary/30 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>© {currentYear} Kushmandi Gram Panchayat. All rights reserved.</div>
+          <div>© {currentYear} {gpInfo.gpname}. All rights reserved.</div>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/privacy-policy" className="hover:underline">Privacy Policy</Link>
             <Link href="/terms-and-conditions" className="hover:underline">Terms & Conditions</Link>

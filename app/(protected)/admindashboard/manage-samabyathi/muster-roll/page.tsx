@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import MusterRollGroupClient from "@/components/samabathy/MusterRollGroupClient";
 import GenerateMusterButton from "@/components/samabathy/GenerateMusterButton";
 import { IndianRupee, Users, CheckCircle, FileText } from "lucide-react";
@@ -6,7 +7,9 @@ import { IndianRupee, Users, CheckCircle, FileText } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function MusterPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const data = await db.musterRoll.findMany({
+    where: withGpScope({}, gpProfileId),
     include: { application: true },
     orderBy: { createdAt: "desc" },
   });

@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { currentUser } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 const QuotationSchema = z.object({
   nitNo: z.string().min(1, "NIT No is required"),
@@ -32,6 +33,7 @@ export async function createQuotation(data: any) {
     if (!user || !user.id) return { success: false, error: "Unauthorized" }
 
     const validated = QuotationSchema.parse(data)
+    const activeGpId = await getActiveGpProfileId(user.gpProfileId)
 
     const quotation = await db.procurementQuotation.create({
       data: {
@@ -47,6 +49,7 @@ export async function createQuotation(data: any) {
         openingTime: validated.openingTime,
         dynamicData: validated.dynamicData,
         createdById: user.id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         items: {
           create: validated.items
         }
@@ -87,9 +90,11 @@ export async function getQuotationById(id: string) {
   }
 }
 
-export async function getQuotations() {
+export async function getQuotations(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     return await db.procurementQuotation.findMany({
+      where: withGpScope({}, activeGpId),
       include: {
         category: true,
         items: true,

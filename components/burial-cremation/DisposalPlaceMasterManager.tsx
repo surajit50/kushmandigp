@@ -504,7 +504,7 @@ export function DisposalPlaceMasterManager({
               <Label>Place Name *</Label>
               <Input
                 {...form.register("placeName")}
-                placeholder="e.g., Kushmandi Public Samsan"
+                placeholder="e.g., Public Samsan / Crematorium"
               />
               {form.formState.errors.placeName && (
                 <p className="text-xs text-red-600">
@@ -518,7 +518,7 @@ export function DisposalPlaceMasterManager({
                 <Label>Village / Mouza *</Label>
                 <Input
                   {...form.register("villageOrMouza")}
-                  placeholder="e.g., Kushmandi"
+                  placeholder="e.g., Village / Mouza name"
                 />
                 {form.formState.errors.villageOrMouza && (
                   <p className="text-xs text-red-600">

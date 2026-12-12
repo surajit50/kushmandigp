@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import { notFound } from "next/navigation";
 import { PrintReturnClient } from "./PrintReturnClient";
 
@@ -34,7 +35,7 @@ export default async function PrintReturnPage({
     },
   });
 
-  const gpProfile = await db.gPProfile.findFirst();
+  const gpProfile = await getActiveGPProfile(order.gpProfileId);
 
   return (
     <PrintReturnClient

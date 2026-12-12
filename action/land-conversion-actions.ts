@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache"
 import { db } from "@/lib/db"
 import { currentUser } from "@/lib/auth"
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
+import { loadJSONTemplate } from "@/lib/loadJSONTemplate"
+import { type GPInfo } from "@/constants/gpinfor"
 import { uploadToCloudinary } from "@/app/lib/cloudinary"
 import { generate } from "@pdfme/generator"
 import { image, line, multiVariableText, rectangle, table, text } from "@pdfme/schemas"
@@ -22,14 +25,25 @@ import {
   type LandConversionCertificate,
 } from "@prisma/client"
 
-//memo no generate year wise number/DGP/(LC)/full year
+//memo no generate year wise number/<gpCode>/(LC)/full year
 
-async function generateMemoNumber() {
+async function generateMemoNumber(gpProfileId?: string | null) {
   const year = new Date().getFullYear().toString()
+  const activeGpId = await getActiveGpProfileId(gpProfileId)
+  const gpInfo = await getActiveGPProfile(activeGpId)
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "GP").trim().replace(/[^A-Za-z0-9_-]/g, "")
 
-  // Format: 001/DGP(LC)/2026  — sequential within the current year
+  // Format: 001/<gpPrefix>(LC)/2026  — sequential within the current year per GP
   const maxCert = await db.landConversionCertificate.findFirst({
-    where: { memoNumber: { endsWith: `/DGP\\(LC\\)/${year}` } },
+    where: withGpScope(
+      {
+        OR: [
+          { memoNumber: { endsWith: `/${gpPrefix}(LC)/${year}` } },
+          { memoNumber: { endsWith: `/DGP(LC)/${year}` } },
+        ],
+      },
+      activeGpId
+    ),
     orderBy: { memoNumber: "desc" },
     select: { memoNumber: true },
   })
@@ -37,7 +51,7 @@ async function generateMemoNumber() {
   const last = maxCert?.memoNumber?.split("/")[0] || "000"
   const next = (parseInt(last, 10) + 1).toString().padStart(3, "0")
 
-  return `${next}/DGP(LC)/${year}`
+  return `${next}/${gpPrefix}(LC)/${year}`
 }
 
 
@@ -81,19 +95,42 @@ function extractYearlySerial(value: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-async function ensureLandConversionCounterYear(year: number) {
+async function ensureLandConversionCounterYear(
+  year: number,
+  gpProfileId?: string | null
+) {
   const yearStr = String(year)
+  const activeGpId = await getActiveGpProfileId(gpProfileId)
+  const gpInfo = await getActiveGPProfile(activeGpId)
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "").trim().replace(/[^A-Za-z0-9_-]/g, "")
+  const counterKey = gpPrefix ? `${yearStr}-${gpPrefix}` : yearStr
 
   // Initialize the counter based on existing data so we don't collide with
   // already-created application/certificate numbers.
   const [maxApp, maxCert] = await Promise.all([
     db.landConversionApplication.findFirst({
-      where: { applicationNo: { startsWith: `LC-${yearStr}-` } },
+      where: withGpScope(
+        {
+          OR: [
+            ...(gpPrefix ? [{ applicationNo: { startsWith: `LC-${gpPrefix}-${yearStr}-` } }] : []),
+            { applicationNo: { startsWith: `LC-${yearStr}-` } },
+          ],
+        },
+        activeGpId
+      ),
       orderBy: { applicationNo: "desc" },
       select: { applicationNo: true },
     }),
     db.landConversionCertificate.findFirst({
-      where: { certificateNo: { startsWith: `LCC-${yearStr}-` } },
+      where: withGpScope(
+        {
+          OR: [
+            ...(gpPrefix ? [{ certificateNo: { startsWith: `LCC-${gpPrefix}-${yearStr}-` } }] : []),
+            { certificateNo: { startsWith: `LCC-${yearStr}-` } },
+          ],
+        },
+        activeGpId
+      ),
       orderBy: { certificateNo: "desc" },
       select: { certificateNo: true },
     }),
@@ -109,49 +146,56 @@ async function ensureLandConversionCounterYear(year: number) {
   try {
     await db.landConversionCounter.create({
       data: {
-        year: yearStr,
+        year: counterKey,
         lastApplicationNumber,
         lastCertificateNumber,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     })
   } catch (e: any) {
     // Ignore duplicate counter creation from concurrent requests.
     if (e?.code !== "P2002") throw e
   }
+
+  return { counterKey, gpPrefix, yearStr }
 }
 
-async function generateApplicationNo(): Promise<string> {
+async function generateApplicationNo(gpProfileId?: string | null): Promise<string> {
   const now = new Date()
   const year = now.getFullYear()
-  const yearStr = String(year)
 
-  await ensureLandConversionCounterYear(year)
+  const { counterKey, gpPrefix, yearStr } = await ensureLandConversionCounterYear(
+    year,
+    gpProfileId
+  )
 
   const counter = await db.landConversionCounter.update({
-    where: { year: yearStr },
+    where: { year: counterKey },
     data: { lastApplicationNumber: { increment: 1 } },
     select: { lastApplicationNumber: true },
   })
 
   const serial = counter.lastApplicationNumber.toString().padStart(4, "0")
-  return `LC-${yearStr}-${serial}`
+  return gpPrefix ? `LC-${gpPrefix}-${yearStr}-${serial}` : `LC-${yearStr}-${serial}`
 }
 
-async function generateCertificateNo(): Promise<string> {
+async function generateCertificateNo(gpProfileId?: string | null): Promise<string> {
   const now = new Date()
   const year = now.getFullYear()
-  const yearStr = String(year)
 
-  await ensureLandConversionCounterYear(year)
+  const { counterKey, gpPrefix, yearStr } = await ensureLandConversionCounterYear(
+    year,
+    gpProfileId
+  )
 
   const counter = await db.landConversionCounter.update({
-    where: { year: yearStr },
+    where: { year: counterKey },
     data: { lastCertificateNumber: { increment: 1 } },
     select: { lastCertificateNumber: true },
   })
 
   const serial = counter.lastCertificateNumber.toString().padStart(4, "0")
-  return `LCC-${yearStr}-${serial}`
+  return gpPrefix ? `LCC-${gpPrefix}-${yearStr}-${serial}` : `LCC-${yearStr}-${serial}`
 }
 
 export async function createLandConversionApplication(
@@ -164,10 +208,11 @@ export async function createLandConversionApplication(
 > {
   try {
     const user = await currentUser()
+    const activeGpId = await getActiveGpProfileId(user?.gpProfileId)
 
     const formData = landConversionApplicationSchema.parse(input)
 
-    const applicationNo = await generateApplicationNo()
+    const applicationNo = await generateApplicationNo(activeGpId)
 
     const status =
       mode === "DRAFT" ? LandConversionStatus.DRAFT : LandConversionStatus.SUBMITTED
@@ -193,6 +238,7 @@ export async function createLandConversionApplication(
         presentLandUse: formData.presentLandUse,
         proposedLandUse: formData.proposedLandUse,
         createdById: user?.id ?? null,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         landDetails: {
           create: (formData.additionalLands ?? []).map((land) => ({
             khatianNo: land.khatianNo,
@@ -202,6 +248,7 @@ export async function createLandConversionApplication(
             landAreaDec: land.landAreaDec,
             presentLandUse: land.presentLandUse,
             proposedLandUse: land.proposedLandUse,
+            ...(activeGpId ? { gpProfileId: activeGpId } : {}),
           })),
         },
       },
@@ -278,12 +325,19 @@ export async function uploadLandConversionDocument(
       "land_conversion/documents",
     )
 
+    const parentApp = await db.landConversionApplication.findUnique({
+      where: { id: applicationId },
+      select: { gpProfileId: true },
+    })
+    const activeGpId = parentApp?.gpProfileId || (await getActiveGpProfileId())
+
     await db.landConversionDocument.create({
       data: {
         applicationId,
         documentType,
         cloudinaryUrl: uploadResult.url,
         cloudinaryPublicId: uploadResult.public_id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     })
 
@@ -302,7 +356,7 @@ export async function uploadLandConversionDocument(
   }
 }
 
-export async function getPendingVerifications(): Promise<
+export async function getPendingVerifications(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -319,12 +373,16 @@ export async function getPendingVerifications(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const applications = await db.landConversionApplication.findMany({
-      where: {
-        status: {
-          in: [LandConversionStatus.SUBMITTED, LandConversionStatus.VERIFICATION_PENDING],
+      where: withGpScope(
+        {
+          status: {
+            in: [LandConversionStatus.SUBMITTED, LandConversionStatus.VERIFICATION_PENDING],
+          },
         },
-      },
+        activeGpId
+      ),
       include: {
         documents: true,
       },
@@ -438,7 +496,7 @@ export async function verifyDocuments(
   }
 }
 
-export async function getApplicationsForVerification(): Promise<
+export async function getApplicationsForVerification(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -452,12 +510,16 @@ export async function getApplicationsForVerification(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const applications = await db.landConversionApplication.findMany({
-      where: {
-        status: {
-          in: [LandConversionStatus.SUBMITTED, LandConversionStatus.VERIFICATION_PENDING],
+      where: withGpScope(
+        {
+          status: {
+            in: [LandConversionStatus.SUBMITTED, LandConversionStatus.VERIFICATION_PENDING],
+          },
         },
-      },
+        activeGpId
+      ),
       orderBy: {
         createdAt: "desc",
       },
@@ -569,7 +631,7 @@ export async function verifyApplication(
   }
 }
 
-export async function getInspections(): Promise<
+export async function getInspections(gpProfileId?: string): Promise<
   ActionResult<
     (LandConversionInspection & {
       application: Pick<
@@ -580,10 +642,14 @@ export async function getInspections(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const inspections = await db.landConversionInspection.findMany({
-      where: {
-        status: ApprovalStatus.PENDING,
-      },
+      where: withGpScope(
+        {
+          status: ApprovalStatus.PENDING,
+        },
+        activeGpId
+      ),
       include: {
         application: {
           select: {
@@ -674,7 +740,7 @@ export async function completeInspection(
   }
 }
 
-export async function getApplicationsForApproval(): Promise<
+export async function getApplicationsForApproval(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -685,12 +751,16 @@ export async function getApplicationsForApproval(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const apps = await db.landConversionApplication.findMany({
-      where: {
-        status: {
-          in: [LandConversionStatus.APPROVAL_PENDING],
+      where: withGpScope(
+        {
+          status: {
+            in: [LandConversionStatus.APPROVAL_PENDING],
+          },
         },
-      },
+        activeGpId
+      ),
       orderBy: {
         createdAt: "desc",
       },
@@ -776,7 +846,7 @@ export async function approveApplication(
   }
 }
 
-export async function getApplicationsForIssuance(): Promise<
+export async function getApplicationsForIssuance(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -787,10 +857,14 @@ export async function getApplicationsForIssuance(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const apps = await db.landConversionApplication.findMany({
-      where: {
-        status: LandConversionStatus.APPROVED,
-      },
+      where: withGpScope(
+        {
+          status: LandConversionStatus.APPROVED,
+        },
+        activeGpId
+      ),
       orderBy: {
         createdAt: "desc",
       },
@@ -872,7 +946,8 @@ export async function issueCertificate(
       }
     }
 
-    const certificateNo = await generateCertificateNo()
+    const activeGpId = application.gpProfileId || (await getActiveGpProfileId())
+    const certificateNo = await generateCertificateNo(activeGpId)
 
     const certificate = await db.landConversionCertificate.create({
       data: {
@@ -882,6 +957,7 @@ export async function issueCertificate(
         issueDate: parsedIssueDate,
         signatoryName: signatoryName?.trim() || null,
         signatoryDesignation: signatoryDesignation?.trim() || null,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     })
 
@@ -946,9 +1022,10 @@ export async function issueNOC(
       }
     }
 
+    const activeGpId = application.gpProfileId || (await getActiveGpProfileId(user?.gpProfileId))
     const [certificateNo, memoNumber] = await Promise.all([
-      generateCertificateNo(),
-      generateMemoNumber(),
+      generateCertificateNo(activeGpId),
+      generateMemoNumber(activeGpId),
     ])
 
     await db.$transaction(async (tx) => {
@@ -961,7 +1038,7 @@ export async function issueNOC(
           issueDate: new Date(),
           expiryDate: expiryDate,
           signatoryName: user?.name ?? "Authorized Signatory",
-
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
         update: {
           certificateNo,
@@ -994,7 +1071,7 @@ export async function issueNOC(
   }
 }
 
-export async function getIssuedNOCs(): Promise<
+export async function getIssuedNOCs(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -1034,7 +1111,9 @@ export async function getIssuedNOCs(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const certificates = await db.landConversionCertificate.findMany({
+      where: withGpScope({}, activeGpId),
       include: {
         application: {
           include: {
@@ -1089,7 +1168,7 @@ export async function getIssuedNOCs(): Promise<
   }
 }
 
-export async function getComplianceItems(): Promise<
+export async function getComplianceItems(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -1101,7 +1180,9 @@ export async function getComplianceItems(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const certificates = await db.landConversionCertificate.findMany({
+      where: withGpScope({}, activeGpId),
       include: {
         application: true,
       },
@@ -1252,7 +1333,7 @@ function buildLandConversionPdfInputs(
   ]
 }
 
-async function loadLandConversionTemplate() {
+async function loadLandConversionTemplate(gpInfo?: Partial<GPInfo> | null) {
   const templateFilePath = path.join(
     process.cwd(),
     "public",
@@ -1260,7 +1341,7 @@ async function loadLandConversionTemplate() {
     "land-conversion-certificate.json",
   )
   const templateRaw = await fs.readFile(templateFilePath, "utf8")
-  return JSON.parse(templateRaw)
+  return loadJSONTemplate(templateRaw, gpInfo)
 }
 
 async function loadLogoBase64() {
@@ -1274,7 +1355,7 @@ async function loadLogoBase64() {
   }
 }
 
-export async function getIssuedCertificatesForPrint(): Promise<
+export async function getIssuedCertificatesForPrint(gpProfileId?: string): Promise<
   ActionResult<
     {
       id: string
@@ -1289,7 +1370,9 @@ export async function getIssuedCertificatesForPrint(): Promise<
   >
 > {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const certificates = await db.landConversionCertificate.findMany({
+      where: withGpScope({}, activeGpId),
       include: { application: true },
       orderBy: { createdAt: "desc" },
     })
@@ -1430,7 +1513,8 @@ export async function generateAndStoreCertificatePdf(
       lands,
     }
 
-    const template = await loadLandConversionTemplate()
+    const gpInfo = await getActiveGPProfile(cert.gpProfileId || app.gpProfileId)
+    const template = await loadLandConversionTemplate(gpInfo)
     const logoBase64 = await loadLogoBase64()
     const inputs = buildLandConversionPdfInputs(certificateData, logoBase64)
 
@@ -1546,7 +1630,7 @@ export async function getIssuedNOCByNo(certificateNo: string): Promise<
 
 // ─── DASHBOARD STATS ─────────────────────────────────────────────────────────
 
-export async function getLandConversionDashboardStats(): Promise<ActionResult<{
+export async function getLandConversionDashboardStats(gpProfileId?: string): Promise<ActionResult<{
   total: number;
   pendingVerification: number;
   pendingInspection: number;
@@ -1555,8 +1639,10 @@ export async function getLandConversionDashboardStats(): Promise<ActionResult<{
   rejected: number;
 }>> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const counts = await db.landConversionApplication.groupBy({
       by: ['status'],
+      where: withGpScope({}, activeGpId),
       _count: {
         id: true,
       },
@@ -1611,10 +1697,14 @@ export async function getLandConversionDashboardStats(): Promise<ActionResult<{
   }
 }
 
-export async function searchLandConversionByNo(applicationNo: string): Promise<ActionResult<LandConversionApplication>> {
+export async function searchLandConversionByNo(
+  applicationNo: string,
+  gpProfileId?: string
+): Promise<ActionResult<LandConversionApplication>> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const application = await db.landConversionApplication.findFirst({
-      where: { applicationNo }
+      where: withGpScope({ applicationNo }, activeGpId)
     });
     if (!application) return { success: false, error: "Application not found" };
     return { success: true, data: application };

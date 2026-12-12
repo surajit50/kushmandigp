@@ -9,8 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, FileText, User, Calendar, MapPin, Phone, Mail, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 export function BirthCertificateForm() {
+  const { gpInfo } = useActiveGP();
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchType, setSearchType] = useState("name");
@@ -42,7 +44,7 @@ export function BirthCertificateForm() {
           fatherName: "Rajesh Kumar",
           motherName: "Sunita Devi",
           dateOfBirth: "1995-03-15",
-          placeOfBirth: "Village Kushmandi",
+          placeOfBirth: `Village ${gpInfo.gpnameinshort}`,
           registrationNumber: "BC/2023/001",
           status: "Verified",
           issueDate: "2023-04-20"

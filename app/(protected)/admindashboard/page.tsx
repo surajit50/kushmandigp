@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import {
   Table,
@@ -13,7 +14,9 @@ import { ShowWarishDetails } from "@/components/ShowWarishDetails";
 
 async function getLatestWarishApplications() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const applications = await db.warishApplication.findMany({
+      where: withGpScope({}, gpProfileId),
       take: 5,
       orderBy: {
         createdAt: "desc",

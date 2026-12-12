@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { db } from "@/lib/db"
 import { familyMemberSchema } from "@/schema/family-lineage-certificate-schema"
 import type { ActionResult, FamilyMember } from "@/types"
+import { getActiveGpProfileId } from "@/lib/gp-context"
 
 export async function addFamilyMember(
   certificateId: string,
@@ -11,6 +12,7 @@ export async function addFamilyMember(
 ): Promise<ActionResult<FamilyMember>> {
   try {
     const validatedData = familyMemberSchema.parse(memberData)
+    const activeGpId = await getActiveGpProfileId()
 
     const familyMember = await db.familyMember.create({
       data: {
@@ -19,6 +21,7 @@ export async function addFamilyMember(
         relation: validatedData.relation!,
        
         parentId: validatedData.parentId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     })
 

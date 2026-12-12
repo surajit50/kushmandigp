@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { DeliveryTable } from "@/components/delivery-table";
 import { Metadata } from "next";
 
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 const Page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   // Get current date at start of day
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -17,12 +19,15 @@ const Page = async () => {
   endDate.setDate(endDate.getDate() + 7);
 
   const bookings = await db.booking.findMany({
-    where: {
-      bookingDate: {
-        gte: today,
-        lte: endDate, // Add end date filter
+    where: withGpScope(
+      {
+        bookingDate: {
+          gte: today,
+          lte: endDate, // Add end date filter
+        },
       },
-    },
+      gpProfileId,
+    ),
     orderBy: [
       { bookingDate: "asc" },
       { createdAt: "desc" },

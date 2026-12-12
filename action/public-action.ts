@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { FormDownload } from "@prisma/client";
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // Configure Cloudinary
 cloudinary.config({
@@ -18,9 +19,11 @@ interface AddFormResult {
   form?: FormDownload;
 }
 
-export async function getForms(): Promise<FormDownload[]> {
+export async function getForms(gpProfileId?: string): Promise<FormDownload[]> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const forms = await db.formDownload.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { name: "asc" },
     });
     return forms;
@@ -92,12 +95,17 @@ export async function addForm(formData: FormData): Promise<AddFormResult> {
     console.log("Cloudinary upload result:", uploadResult);
     const downloadUrl = uploadResult.secure_url;
 
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+
     const newForm = await db.formDownload.create({
       data: {
         name,
         category,
         downloadUrl,
         assetId: uploadResult.public_id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 

@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { TaxTable } from "./tax-table";
 
 async function getData() {
+  const gpProfileId = await getActiveGpProfileId();
   return await db.incomeTaxRegister.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { createdAt: "desc" },
     include: {
       PaymentDetails: {

@@ -1,11 +1,16 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { SecurityDepositsPage } from "./SecurityDepositsPage";
 
 export default async function Page() {
+  const gpProfileId = await getActiveGpProfileId();
   const deposits = await db.secrutityDeposit.findMany({
-    where: {
-      securityDepositAmt: { gt: 0 },
-    },
+    where: withGpScope(
+      {
+        securityDepositAmt: { gt: 0 },
+      },
+      gpProfileId,
+    ),
     include: {
       PaymentDetails: {
         include: {

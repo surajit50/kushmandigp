@@ -27,6 +27,7 @@ import {
   sendVerificationEmail,
   sendLoginAttemptAlertEmail,
 } from "@/lib/mail";
+import { getActiveGPProfile, verifyAndSyncLoginGp } from "@/lib/gp-context";
 
 import { getTwoFactorTokenEmail } from "@/data/two-factor-token";
 import { getTwoFactorConfirmByUserId } from "@/data/two-factor-confirm";
@@ -146,6 +147,7 @@ async function handleFailedLogin(
   const attempts = user.failedLoginAttempts + 1;
   const isLocking = attempts >= MAX_FAILED_ATTEMPTS;
   const location = await getLocationFromIP(ipAddress);
+  const gpInfo = await getActiveGPProfile(user?.gpProfileId);
 
   // Always send an alert on failure
   sendLoginAttemptAlertEmail(
@@ -155,7 +157,8 @@ async function handleFailedLogin(
     new Date(),
     location,
     userAgent,
-    isLocking // Pass true if the account is being locked
+    isLocking, // Pass true if the account is being locked
+    gpInfo.gpnameinshort
   ).catch(console.error);
 
   if (isLocking) {
@@ -230,7 +233,7 @@ export const login = async (
     return { error: "Invalid input fields." };
   }
 
-  const { email, password, code } = validatedFields.data;
+  const { email, password, code, gpProfileId } = validatedFields.data;
 
   // Get IP and user agent
   const ipAddress = await getClientIP();
@@ -275,14 +278,22 @@ export const login = async (
     return await handleFailedLogin(existingUser, ipAddress, userAgent);
   }
 
+  // Validate & sync selected Gram Panchayat
+  const gpCheck = await verifyAndSyncLoginGp(existingUser, gpProfileId);
+  if (!gpCheck.ok) {
+    return { error: gpCheck.error };
+  }
+
   // Email verification (only after correct password)
   if (!existingUser.emailVerified) {
     const verificationToken = await generateVerificationToken(
       existingUser.email
     );
+    const gpInfo = await getActiveGPProfile(existingUser.gpProfileId);
     await sendVerificationEmail(
       verificationToken.email,
-      verificationToken.token
+      verificationToken.token,
+      gpInfo.gpnameinshort
     );
     return {
       success:
@@ -319,9 +330,11 @@ export const login = async (
       });
     } else {
       const twoFactorToken = await generateTwoFactorToken(existingUser.email);
+      const gpInfo = await getActiveGPProfile(existingUser.gpProfileId);
       await sendTwoFactorTokenEmail(
         twoFactorToken.email,
-        twoFactorToken.token
+        twoFactorToken.token,
+        gpInfo.gpnameinshort
       );
       return { twoFactor: true };
     }
@@ -381,5 +394,10 @@ export const resendTwoFactorCode = async (email: string) => {
     throw new Error("Two-factor not enabled");
   }
   const twoFactorToken = await generateTwoFactorToken(existingUser.email);
-  await sendTwoFactorTokenEmail(twoFactorToken.email, twoFactorToken.token);
+  const gpInfo = await getActiveGPProfile(existingUser.gpProfileId);
+  await sendTwoFactorTokenEmail(
+    twoFactorToken.email,
+    twoFactorToken.token,
+    gpInfo.gpnameinshort
+  );
 };

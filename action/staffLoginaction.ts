@@ -8,6 +8,7 @@ import { AuthError } from "next-auth";
 import { getUserEmail } from "@/data/user";
 import { generateTwoFactorToken, generateVerificationToken } from "@/lib/token";
 import { sendTwoFactorTokenEmail, sendVerificationEmail } from "@/lib/mail";
+import { getActiveGPProfile, verifyAndSyncLoginGp } from "@/lib/gp-context";
 import { getTwoFactorTokenEmail } from "@/data/two-factor-token";
 import { getTwoFactorConfirmByUserId } from "@/data/two-factor-confirm";
 import { db } from "@/lib/db";
@@ -19,7 +20,7 @@ export const staffLoginaction = async (values: z.infer<typeof LoginSchema>) => {
     return { error: "Invalid fields !" };
   }
 
-  const { email, password, code } = validateField.data;
+  const { email, password, code, gpProfileId } = validateField.data;
 
   const exitingUser = await getUserEmail(email);
 
@@ -32,12 +33,19 @@ export const staffLoginaction = async (values: z.infer<typeof LoginSchema>) => {
       exitingUser.email
     );
 
+    const gpInfo = await getActiveGPProfile(exitingUser.gpProfileId);
     await sendVerificationEmail(
       verificationtoken.email,
-      verificationtoken.token
+      verificationtoken.token,
+      gpInfo.gpnameinshort
     );
 
     return { success: "Confirm Email sent" };
+  }
+
+  const gpCheck = await verifyAndSyncLoginGp(exitingUser, gpProfileId);
+  if (!gpCheck.ok) {
+    return { error: gpCheck.error };
   }
 
   if (exitingUser.isTwoFactorEnabled && exitingUser.email) {
@@ -79,7 +87,12 @@ export const staffLoginaction = async (values: z.infer<typeof LoginSchema>) => {
       });
     } else {
       const twoFactorToken = await generateTwoFactorToken(exitingUser.email);
-      await sendTwoFactorTokenEmail(twoFactorToken.email, twoFactorToken.token);
+      const gpInfo = await getActiveGPProfile(exitingUser.gpProfileId);
+      await sendTwoFactorTokenEmail(
+        twoFactorToken.email,
+        twoFactorToken.token,
+        gpInfo.gpnameinshort
+      );
 
       return { twoFactor: "true" };
     }

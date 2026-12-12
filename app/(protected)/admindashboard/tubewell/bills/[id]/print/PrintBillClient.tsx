@@ -5,6 +5,7 @@ import { Printer, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { TubewelBill } from "@/components/PrintTemplet/tubewel-bill";
+import { resolveGPInfo } from "@/constants/gpinfor";
 
 interface PrintBillClientProps {
   bill: any;
@@ -12,6 +13,7 @@ interface PrintBillClientProps {
 }
 
 export function PrintBillClient({ bill, gpProfile }: PrintBillClientProps) {
+  const gp = resolveGPInfo(gpProfile);
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
       minimumFractionDigits: 2,
@@ -167,11 +169,10 @@ export function PrintBillClient({ bill, gpProfile }: PrintBillClientProps) {
               {/* Header matching image */}
               <div className="text-center space-y-1 mb-6">
                 <h1 className="text-2xl font-bold underline decoration-1 underline-offset-4 tracking-wide">
-                  No {gpProfile?.gpcode || "3"}{" "}
-                  {gpProfile?.gpname || "Dhalpar Gram Panchayat"}
+                  {gp.gpname}
                 </h1>
                 <p className="text-base font-semibold">
-                  {gpProfile?.gpaddress || "Trimohini, Dakshin Dinajpur"}
+                  {gp.gpaddress}
                 </p>
                 <h2 className="text-lg font-bold">Tube Well Muster Roll</h2>
                 <p className="text-md font-medium italic underline decoration-1">
@@ -368,20 +369,20 @@ export function PrintBillClient({ bill, gpProfile }: PrintBillClientProps) {
                 <div className="flex flex-col items-center">
                   <div className="w-32 h-16 border-b border-black mb-1"></div>
                   <p className="font-bold uppercase">Prodhan</p>
-                  <p>{gpProfile?.gpname || "No. 3 Kushmandi G.P."}</p>
-                  <p>{gpProfile?.blockname || "Hili Block"}, D/Dinajpur</p>
+                  <p>{gp.gpname}</p>
+                  <p>{gp.blockname}, {gp.district}</p>
                 </div>
                 <div className="flex flex-col items-center">
                   <div className="w-32 h-16 border-b border-black mb-1"></div>
                   <p className="font-bold uppercase">Executive Assistant</p>
-                  <p>{gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat"}</p>
-                  <p>P.O.- Trimohini, Dakshin Dinajpur</p>
+                  <p>{gp.gpname}</p>
+                  <p>{gp.postOffice ? `P.O.- ${gp.postOffice}, ` : ""}{gp.district}</p>
                 </div>
                 <div className="flex flex-col items-center">
                   <div className="w-32 h-16 border-b border-black mb-1"></div>
                   <p className="font-bold uppercase">Nirman Sahayak</p>
-                  <p>{gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat"}</p>
-                  <p>Trimohini, D/Dinajpur</p>
+                  <p>{gp.gpname}</p>
+                  <p>{gp.gpaddress}</p>
                 </div>
               </div>
             </div>

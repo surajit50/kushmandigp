@@ -5,6 +5,7 @@ import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import * as XLSX from "xlsx";
 import { format } from "date-fns";
+import { resolveGPInfo } from "@/constants/gpinfor";
 
 export interface CertificatePDFInput {
   id: string;
@@ -267,7 +268,9 @@ export function exportBurialCremationReportToPDF(params: {
   headers: string[];
   rows: Array<Array<string | number>>;
   fileName: string;
+  gpName?: string;
 }) {
+  const gpName = (params.gpName || resolveGPInfo().gpname).toUpperCase();
   const doc = new jsPDF({
     orientation: params.headers.length > 6 ? "landscape" : "portrait",
     unit: "pt",
@@ -277,7 +280,7 @@ export function exportBurialCremationReportToPDF(params: {
   const pageWidth = doc.internal.pageSize.getWidth();
   doc.setFont("times", "bold");
   doc.setFontSize(14);
-  doc.text("NO. 3 Kushmandi GRAM PANCHAYAT", pageWidth / 2, 34, { align: "center" });
+  doc.text(gpName, pageWidth / 2, 34, { align: "center" });
   doc.setFontSize(11);
   doc.text(params.title, pageWidth / 2, 52, { align: "center" });
 

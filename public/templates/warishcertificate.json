@@ -4,7 +4,7 @@
       {
         "name": "field1",
         "type": "text",
-        "content": "No 4 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 20,
           "y": 12
@@ -29,7 +29,7 @@
       {
         "name": "field2",
         "type": "text",
-        "content": "Hili Development Block, Dakshin Dinajpur",
+        "content": "{{blockname}} Block, {{district}}",
         "position": {
           "x": 20,
           "y": 20.06
@@ -155,7 +155,7 @@
       {
         "name": "body1",
         "type": "text",
-        "content": "This is to certify that Chhanoyar Mondal, son of Maniraj Mondal, residing at Kismatdapat Village, under Hili Police Station of Dakshin Dinajpur District, West Bengal State, expired on 01-Feb-2018, leaving behind the following persons as his/her legal heirs",
+        "content": "This is to certify that Chhanoyar Mondal, son of Maniraj Mondal, residing at {{gpnameinshort}} Village, under {{blockname}} Police Station of {{district}} District, West Bengal State, expired on 01-Feb-2018, leaving behind the following persons as his/her legal heirs",
         "position": {
           "x": 21.45,
           "y": 43.44
@@ -347,7 +347,7 @@
       {
         "name": "field14",
         "type": "text",
-        "content": "No 4 Kushmandi Gram Panchayat\t\nHili Block, Dakshin Dinajpur\t",
+        "content": "{{gpnameUpper}}\t\n{{blockname}} Block, {{district}}\t",
         "position": {
           "x": 120.94,
           "y": 118.47
@@ -509,7 +509,7 @@
       {
         "name": "field21",
         "type": "text",
-        "content": "https://www.Kushmandigp.in",
+        "content": "{{domainUrl}}",
         "position": {
           "x": 20,
           "y": 128.29

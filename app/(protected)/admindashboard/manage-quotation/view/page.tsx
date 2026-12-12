@@ -23,6 +23,7 @@ import { getQuotations } from "@/action/procurement-quotation";
 import { format } from "date-fns";
 import { generateNiqPdf } from "@/utils/procurement-pdf-generator";
 import { useToast } from "@/components/ui/use-toast";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Quotation {
   id: string;
@@ -43,6 +44,7 @@ export default function ViewQuotationsPage() {
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const { toast } = useToast();
+  const { gpInfo } = useActiveGP();
 
   const fetchQuotations = useCallback(async () => {
     try {
@@ -69,8 +71,8 @@ export default function ViewQuotationsPage() {
       try {
         setDownloadingId(q.id);
         const pdf = await generateNiqPdf({
-          gpName: "No. 3 Kushmandi Gram Panchayat",
-          gpAddress: "P.O. Kushmandi, Dist. Dakshin Dinajpur",
+          gpName: gpInfo.gpname,
+          gpAddress: gpInfo.gpaddress,
           nitNo: q.nitNo,
           nitDate: format(q.nitDate, "dd/MM/yyyy"),
           workName: q.workName,

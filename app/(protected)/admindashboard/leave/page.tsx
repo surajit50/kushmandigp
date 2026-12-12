@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LeaveAdminClient } from "./LeaveAdminClient";
@@ -16,9 +17,11 @@ const AdminLeavePage = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId();
+
   // Fetch all pending leave applications with user details
   const pendingLeaves = await db.leave.findMany({
-    where: { status: "pending" },
+    where: withGpScope({ status: "pending" }, gpProfileId),
     include: {
       User: {
         select: {
@@ -32,11 +35,14 @@ const AdminLeavePage = async () => {
 
   // Fetch recently processed leaves
   const processedLeaves = await db.leave.findMany({
-    where: {
-      status: {
-        in: ["approved", "rejected"],
+    where: withGpScope(
+      {
+        status: {
+          in: ["approved", "rejected"],
+        },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       User: {
         select: {

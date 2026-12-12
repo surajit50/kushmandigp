@@ -5,15 +5,20 @@ import { actionplanschema } from "@/schema/actionplan";
 import * as z from "zod";
 import { vendorSchema } from "@/schema/venderschema";
 import { Prisma } from "@prisma/client";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 type VendorSchemaType = z.infer<typeof vendorSchema>;
 
-export async function fetchallApproveActionPlanDetails() {
+export async function fetchallApproveActionPlanDetails(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const schme = await db.approvedActionPlanDetails.findMany({
-      where: {
-        isPublish: false,
-      },
+      where: withGpScope(
+        {
+          isPublish: false,
+        },
+        activeGpId
+      ),
       orderBy: {
         createdAt: 'desc'
       }
@@ -34,10 +39,15 @@ export async function createschme(values: z.infer<typeof actionplanschema>) {
       throw new Error(`Validation failed: ${validated.error.message}`);
     }
 
-    // Check for duplicate activityCode with transaction
+    const activeGpId = await getActiveGpProfileId();
+
+    // Check for duplicate activityCode within GP
     const existing = await db.$transaction(async (tx) => {
-      return await tx.approvedActionPlanDetails.findUnique({
-        where: { activityCode: validated.data.activityCode },
+      return await tx.approvedActionPlanDetails.findFirst({
+        where: withGpScope(
+          { activityCode: validated.data.activityCode },
+          activeGpId
+        ),
       });
     });
 
@@ -82,6 +92,7 @@ export async function createschme(values: z.infer<typeof actionplanschema>) {
           totalUnit: validated.data.totalUnit,
           implementedBy: validated.data.implementedBy,
           remarks: validated.data.remarks,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     });
@@ -170,10 +181,13 @@ export const createbulkschme = async (
 };
 
 // Get upload statistics
-export async function getUploadStats() {
+export async function getUploadStats(gpProfileId?: string) {
   try {
-    const total = await db.approvedActionPlanDetails.count();
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    const where = withGpScope({}, activeGpId);
+    const total = await db.approvedActionPlanDetails.count({ where });
     const recent = await db.approvedActionPlanDetails.findMany({
+      where,
       take: 5,
       orderBy: { createdAt: 'desc' },
       select: {
@@ -217,14 +231,18 @@ export async function vendorSchemaAction(values: VendorSchemaType) {
   } = validatedFields.data;
 
   try {
+    const activeGpId = await getActiveGpProfileId();
     const existingVendor = await db.agencyDetails.findFirst({
-      where: { 
-        OR: [
-          { name },
-          { email },
-          { pan }
-        ]
-      },
+      where: withGpScope(
+        { 
+          OR: [
+            { name },
+            { email },
+            { pan }
+          ]
+        },
+        activeGpId
+      ),
     });
 
     if (existingVendor) {
@@ -244,6 +262,7 @@ export async function vendorSchemaAction(values: VendorSchemaType) {
         contactDetails: postalAddress,
         agencyType,
         proprietorName,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 

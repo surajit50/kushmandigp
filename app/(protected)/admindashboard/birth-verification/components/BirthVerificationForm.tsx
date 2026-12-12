@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import { villagenameOption } from "@/constants";
 import { birthVerificationReportSchema, type BirthVerificationReportFormData } from "@/schema/birth-verification-report";
 import { createBirthVerificationReport, updateBirthVerificationReport, getNextGpMemoNo } from "@/action/birth-verification-report";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface BirthVerificationFormProps {
   initialData?: any;
@@ -83,6 +84,7 @@ const getVillageFromAddress = (addressStr: string): string => {
 };
 
 export default function BirthVerificationForm({ initialData, onSuccess, onCancel }: BirthVerificationFormProps) {
+  const { gpInfo } = useActiveGP();
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
 
@@ -94,7 +96,7 @@ export default function BirthVerificationForm({ initialData, onSuccess, onCancel
       gpMemoNo: initialData?.gpMemoNo || "",
       gpMemoDate: initialData?.gpMemoDate ? new Date(initialData.gpMemoDate) : new Date(),
       toAuthority: initialData?.toAuthority || "The District Informatics Officer (DIO)",
-      toZone: initialData?.toZone || "Hili Zone, Dakshin Dinajpur",
+      toZone: initialData?.toZone || `${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
       subject: initialData?.subject || "Verification Report on Birth Certificate",
       certificateHolder: initialData?.certificateHolder || "",
       motherName: initialData?.motherName || "",
@@ -103,11 +105,19 @@ export default function BirthVerificationForm({ initialData, onSuccess, onCancel
       dateOfBirth: initialData?.dateOfBirth ? new Date(initialData.dateOfBirth) : undefined,
       registrationNo: initialData?.registrationNo || "",
       dateOfRegistration: initialData?.dateOfRegistration ? new Date(initialData.dateOfRegistration) : undefined,
-      placeOfRegistration: initialData?.placeOfRegistration || "No. 3 Kushmandi Gram Panchayat",
+      placeOfRegistration: initialData?.placeOfRegistration || gpInfo.gpname,
       verificationResult: initialData?.verificationResult || "GENUINE",
       remarks: initialData?.remarks || "",
     },
   });
+
+  useEffect(() => {
+    if (!initialData && gpInfo.gpname) {
+      if (!form.getValues("placeOfRegistration")) {
+        form.setValue("placeOfRegistration", gpInfo.gpname);
+      }
+    }
+  }, [initialData, gpInfo.gpname, form]);
 
   const [loadingMemo, setLoadingMemo] = useState(false);
 
@@ -681,8 +691,8 @@ export default function BirthVerificationForm({ initialData, onSuccess, onCancel
                           <Select
                             value={getVillageFromAddress(field.value)}
                             onValueChange={(value) => {
-                              const po = value === "Purbba Gobindapur" ? "Fatepur" : "Trimohini";
-                              const formatted = `Vill- ${value}, P.O.- ${po}, Dakshin Dinajpur`;
+                              const po = value === "Purbba Gobindapur" ? "Fatepur" : (gpInfo.postOffice || "Post Office");
+                              const formatted = `Vill- ${value}, P.O.- ${po}${gpInfo.district ? `, ${gpInfo.district}` : ""}`;
                               field.onChange(formatted);
                             }}
                           >
@@ -758,7 +768,7 @@ export default function BirthVerificationForm({ initialData, onSuccess, onCancel
                           <FormControl>
                             <div className="relative">
                               <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                              <Input className="pl-10 rounded-xl bg-slate-50/50 border-slate-200/80 focus:bg-white focus:border-orange-500 focus:ring-orange-500/20 hover:border-orange-300/50 transition-all shadow-sm h-11" placeholder="e.g. No. 3 Kushmandi Gram Panchayat" {...field} />
+                              <Input className="pl-10 rounded-xl bg-slate-50/50 border-slate-200/80 focus:bg-white focus:border-orange-500 focus:ring-orange-500/20 hover:border-orange-300/50 transition-all shadow-sm h-11" placeholder="e.g. Gram Panchayat Name" {...field} />
                             </div>
                           </FormControl>
                           <FormMessage className="text-xs" />

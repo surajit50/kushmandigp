@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/tooltip";
 import { Printer, Loader2, FileSignature } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { domain_url } from "@/constants";
+import { getPortalDomainUrl } from "@/constants";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 const templatePath = "/templates/linkagecertificate.json";
 
@@ -252,12 +254,23 @@ const generateTableData = (
 type Props = {
   applicationDetails: any; // Using any for Linkage application to avoid complex imports, adjust if needed
   mode?: "downloadOnly" | "uploadAndDownload";
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 export default function LinkageCertificatePDF({
   applicationDetails,
   mode = "downloadOnly",
+  gpProfile,
 }: Props) {
+  const { gpInfo: activeGp } = useActiveGP(
+    gpProfile ?? applicationDetails?.certificate?.gpProfile ?? applicationDetails?.gpProfile
+  );
+  const gpInfo =
+    gpProfile || applicationDetails?.certificate?.gpProfile || applicationDetails?.gpProfile
+      ? resolveGPInfo(
+          gpProfile ?? applicationDetails?.certificate?.gpProfile ?? applicationDetails?.gpProfile
+        )
+      : activeGp;
   const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
 
@@ -295,7 +308,8 @@ export default function LinkageCertificatePDF({
       }. The beneficiary particulars verified from records are listed below for official reference.`;
 
     // Load and convert logo to base64
-    const logoBase64 = await getBase64FromUrl("/images/logo.png");
+    const logoBase64 = await getBase64FromUrl(gpInfo.logoUrl || "/images/logo.png");
+    const portalUrl = getPortalDomainUrl(gpInfo).replace(/\/$/, "");
     
     // Attempt to use certificate memoNo / reference if it exists, else fallback to application config
     const refNo = applicationDetails.certificate?.certificateNo || applicationDetails.applicationNo || "";
@@ -313,13 +327,13 @@ export default function LinkageCertificatePDF({
         body1,
         cert_title: `${applicationDetails.certificate?.certificateType || "Family Linkage"} Certificate`,
         note_text:
-          "Note: This certificate remains valid subject to verification with the official portal records and the office register of the Gram Panchayat.",
-        field20: `${domain_url}/services/e-governance/verification/linkage?id=${applicationDetails.id}`,
+          `Note: This certificate remains valid subject to verification with the official portal records and the office register of ${gpInfo.gpname}.`,
+        field20: `${portalUrl}/services/e-governance/verification/linkage?id=${applicationDetails.id}`,
         digitally_signed: digitallySignedText,
       },
     ];
 
-    const pdf = await generatePDF(templatePath, inputs);
+    const pdf = await generatePDF(templatePath, inputs, gpInfo);
     return new Blob([pdf as any], { type: "application/pdf" });
   };
 
@@ -331,7 +345,7 @@ export default function LinkageCertificatePDF({
     try {
       const blob = await buildPDF(
         withSignature
-          ? `Digitally Signed By The Pradhan\nOffice: Gram Panchayat\nDate: ${formatDate(new Date())}`
+          ? `Digitally Signed By The Pradhan\nOffice: ${gpInfo.gpname}\nDate: ${formatDate(new Date())}`
           : "",
       );
 

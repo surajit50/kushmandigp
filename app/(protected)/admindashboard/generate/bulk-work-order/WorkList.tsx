@@ -28,6 +28,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { generateworkorderPDFAll } from "@/components/PrintTemplet/all-work-order";
 import { formatDate } from "@/utils/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface WorkListProps {
   works: Workorderdetails[];
@@ -40,6 +41,7 @@ function getFinancialYear(date: Date): string {
 }
 
 export function WorkList({ works }: WorkListProps) {
+  const { gpInfo } = useActiveGP();
   const [selectedWorks, setSelectedWorks] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -148,7 +150,7 @@ export function WorkList({ works }: WorkListProps) {
       });
 
       const data = await res.json();
-      await generateworkorderPDFAll(data);
+      await generateworkorderPDFAll(data, gpInfo);
     } catch {
       alert("PDF Failed");
     } finally {

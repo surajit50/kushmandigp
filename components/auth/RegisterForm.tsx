@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import CardWrapper from "./card-wrapper";
 import ErrorForm from "../ErrorForm";
 import SuccessForm from "../SuccessForm";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,12 +19,34 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { RegisterSchema } from "@/schema";
 import { register } from "@/action/register";
-import { Loader2, Check, X, Eye, EyeOff } from "lucide-react";
+import { Loader2, Check, X, Eye, EyeOff, Building2, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { GPSelectorField } from "./GPSelectorField";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import type { GPInfo } from "@/constants/gpinfor";
 
-const RegisterForm = () => {
+interface RegisterFormProps {
+  gpProfiles?: GPInfo[];
+  defaultGpId?: string | null;
+  onGpSelected?: (gp: GPInfo | null) => void;
+}
+
+const RegisterForm = ({
+  gpProfiles: initialGpProfiles,
+  defaultGpId,
+  onGpSelected,
+}: RegisterFormProps = {}) => {
   const router = useRouter();
+  const { gpProfiles: fetchedGpProfiles, activeGpId, switchGp } = useActiveGP();
+  const availableGps =
+    initialGpProfiles && initialGpProfiles.length > 0
+      ? initialGpProfiles
+      : fetchedGpProfiles;
+  const resolvedDefaultGpId = defaultGpId || activeGpId || availableGps[0]?.id || "";
+  const [gpMode, setGpMode] = useState<"existing" | "new">(
+    availableGps.length > 0 ? "existing" : "new"
+  );
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
@@ -42,9 +63,52 @@ const RegisterForm = () => {
       confirmPassword: "",
       name: "",
       mobileNumber: "",
+      gpProfileId: resolvedDefaultGpId || undefined,
+      gpName: "",
+      gpCode: "",
+      blockName: "",
+      district: "",
     },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    if (availableGps.length === 0) {
+      setGpMode("new");
+      return;
+    }
+    const currentId = form.getValues("gpProfileId");
+    if (!currentId && resolvedDefaultGpId && gpMode === "existing") {
+      form.setValue("gpProfileId", resolvedDefaultGpId, { shouldValidate: true });
+    }
+  }, [availableGps.length, resolvedDefaultGpId, gpMode, form]);
+
+  const handleModeSwitch = (mode: "existing" | "new") => {
+    setGpMode(mode);
+    if (mode === "new") {
+      form.setValue("gpProfileId", null, { shouldValidate: true });
+      onGpSelected?.(null);
+    } else {
+      const nextId = resolvedDefaultGpId || availableGps[0]?.id || "";
+      form.setValue("gpProfileId", nextId || undefined, { shouldValidate: true });
+      form.setValue("gpName", "");
+      form.setValue("gpCode", "");
+      form.setValue("blockName", "");
+      form.setValue("district", "");
+      const matched = availableGps.find((g) => g.id === nextId) || null;
+      onGpSelected?.(matched);
+    }
+  };
+
+  const handleExistingGpSelect = (gpId: string) => {
+    form.setValue("gpProfileId", gpId, { shouldValidate: true });
+    form.setValue("gpName", "");
+    const matched = availableGps.find((g) => g.id === gpId) || null;
+    onGpSelected?.(matched);
+    if (gpId) {
+      switchGp(gpId).catch(() => {});
+    }
+  };
 
   const onSubmit = async (values: z.infer<typeof RegisterSchema>) => {
     setError("");
@@ -96,6 +160,121 @@ const RegisterForm = () => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="space-y-4">
+            {/* Gram Panchayat Name Selection / New GP Entry */}
+            <div className="rounded-lg border border-orange-100 bg-orange-50/40 p-3 space-y-3">
+              {availableGps.length > 0 && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-orange-800 uppercase tracking-wide flex items-center gap-1">
+                    <Building2 className="h-3.5 w-3.5" />
+                    GP Login Portal
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleModeSwitch(gpMode === "existing" ? "new" : "existing")
+                    }
+                    className="text-xs font-medium text-orange-700 hover:text-orange-900 inline-flex items-center gap-1 underline underline-offset-2"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    {gpMode === "existing"
+                      ? "Enter new GP name"
+                      : "Select existing GP"}
+                  </button>
+                </div>
+              )}
+
+              {gpMode === "existing" && availableGps.length > 0 ? (
+                <FormField
+                  control={form.control}
+                  name="gpProfileId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <GPSelectorField
+                          gpProfiles={availableGps}
+                          value={field.value || resolvedDefaultGpId}
+                          onChange={handleExistingGpSelect}
+                          disabled={isPending}
+                          label="Gram Panchayat Name"
+                          placeholder="Select your Gram Panchayat Name"
+                        />
+                      </FormControl>
+                      <FormMessage className="text-red-500 text-sm" />
+                    </FormItem>
+                  )}
+                />
+              ) : (
+                <div className="space-y-3">
+                  <FormField
+                    control={form.control}
+                    name="gpName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                          <Building2 className="h-4 w-4 text-orange-500" />
+                          Gram Panchayat Name
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g. No. 4 Kushmandi Gram Panchayat"
+                            type="text"
+                            className="bg-white border rounded-lg focus:ring-2 focus:ring-orange-500"
+                            disabled={isPending}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className="text-red-500 text-sm" />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField
+                      control={form.control}
+                      name="gpCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-medium text-gray-700">
+                            GP Code (Optional)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g. KMGP"
+                              type="text"
+                              className="bg-white border rounded-lg text-sm uppercase"
+                              disabled={isPending}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-red-500 text-xs" />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="blockName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-medium text-gray-700">
+                            Block Name (Optional)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g. Kushmandi"
+                              type="text"
+                              className="bg-white border rounded-lg text-sm"
+                              disabled={isPending}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-red-500 text-xs" />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Name Field */}
             <FormField
               control={form.control}
@@ -392,15 +571,26 @@ const RegisterForm = () => {
               )}
             </Button>
 
-            <p className="text-center text-sm text-gray-600">
-              Already have an account?{" "}
-              <a
-                href="/auth/login"
-                className="text-orange-600 hover:text-orange-700 font-medium"
-              >
-                Sign in
-              </a>
-            </p>
+            <div className="text-center text-sm text-gray-600 space-y-1.5">
+              <p>
+                Already have an account?{" "}
+                <a
+                  href="/auth/login"
+                  className="text-orange-600 hover:text-orange-700 font-medium"
+                >
+                  Sign in with GP Name
+                </a>
+              </p>
+              <p className="text-xs text-gray-500">
+                <a href="/auth/adminlogin" className="hover:underline">
+                  Admin Login
+                </a>{" "}
+                ·{" "}
+                <a href="/auth/stafflogin" className="hover:underline">
+                  Staff Login
+                </a>
+              </p>
+            </div>
           </div>
         </form>
       </Form>

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import AdminPhotoVerificationClient from "./AdminPhotoVerificationClient";
 import {  Prisma } from "@prisma/client";
 
@@ -7,8 +8,10 @@ export default async function Page({
 }: {
   searchParams: { year?: string };
 }) {
+  const gpProfileId = await getActiveGpProfileId();
   // Get available years from NitDetails for the filter
   const yearRange = await db.nitDetails.aggregate({
+    where: withGpScope({}, gpProfileId),
     _min: { memoDate: true },
     _max: { memoDate: true },
   });
@@ -67,7 +70,7 @@ export default async function Page({
     }
 
     photos = await db.workPhoto.findMany({
-      where,
+      where: withGpScope(where, gpProfileId),
       orderBy: { uploadedAt: "desc" },
       include: {
         WorksDetail: {

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 import {
   domicileCertificateEnquirySchema,
   updateDomicileCertificateEnquirySchema,
@@ -33,6 +34,7 @@ export async function createDomicileCertificateEnquiry(
     }
 
     const validatedData = domicileCertificateEnquirySchema.parse(formData);
+    const gpProfileId = await getActiveGpProfileId(session?.user?.gpProfileId);
 
     const result = await db.$transaction(async (tx) => {
       const enquiry = await tx.domicileCertificateEnquiry.create({
@@ -52,6 +54,7 @@ export async function createDomicileCertificateEnquiry(
           finalRemarks: validatedData.finalRemarks,
           status: isDraft ? "DRAFT" : "PENDING",
           createdByUser: { connect: { id: userId } },
+          ...(gpProfileId ? { gpProfile: { connect: { id: gpProfileId } } } : {}),
         },
       });
 
@@ -134,10 +137,12 @@ export async function getDomicileCertificateEnquiry(
 }
 
 export async function getDomicileCertificateEnquiries(
-  filters?: EnquiryFilters
+  filters?: EnquiryFilters & { gpProfileId?: string }
 ): Promise<ServerActionResult<any[]>> {
   try {
+    const activeGpId = await getActiveGpProfileId(filters?.gpProfileId);
     const whereClause: any = {};
+    if (activeGpId) whereClause.gpProfileId = activeGpId;
 
     if (filters?.status) whereClause.status = filters.status;
     

@@ -1,5 +1,6 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, FileText } from "lucide-react";
@@ -8,7 +9,9 @@ import { deleteNitAction } from "@/action/bookNitNuber";
 
 async function getNITs() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     return await db.nitDetails.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { createdAt: "desc" },
       include: {
         WorksDetail: {

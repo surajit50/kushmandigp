@@ -11,10 +11,13 @@ import MenuList from "../MenuList";
 import DigitalClock from "../DigitalClock";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { GPSwitcher } from "../gp-switcher";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const Header = () => {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const { gpInfo } = useActiveGP();
 
   useEffect(() => {
     setMounted(true);
@@ -30,7 +33,7 @@ const Header = () => {
         {/* Top Navbar */}
         <div className="flex justify-between items-center py-1.5 border-b">
           <div className="flex items-center space-x-2">
-
+            <GPSwitcher compact />
           </div>
           <div className="flex items-center space-x-2">
             {mounted && (
@@ -68,10 +71,10 @@ const Header = () => {
             aria-label="Home"
           >
             <Image
-              src="/images/logo.png"
+              src={gpInfo.logoUrl || "/images/logo.png"}
               width={70}
               height={25}
-              alt="Kushmandi Gram Panchayat Logo"
+              alt={`${gpInfo.gpname} Logo`}
               sizes="(max-width: 768px) 50px, 70px"
               priority
               style={{ width: "auto", height: "auto" }}

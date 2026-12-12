@@ -1,5 +1,6 @@
 // app/(protected)/admindashboard/tubewell/bills/create/page.tsx
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import BillGenerationForm from "./bill-generation-form";
 import { notFound } from "next/navigation";
 
@@ -8,22 +9,28 @@ interface PageProps {
 }
 
 export default async function GenerateBillPage({ searchParams }: PageProps) {
-  const { orderId: initialOrderId } = await searchParams;
+  const [{ orderId: initialOrderId }, gpProfileId] = await Promise.all([
+    searchParams,
+    getActiveGpProfileId(),
+  ]);
 
   // Fetch all active mistris
   const mistris = await db.mistri.findMany({
-    where: { isActive: true },
+    where: withGpScope({ isActive: true }, gpProfileId),
     orderBy: { name: "asc" },
   });
 
   // Fetch all work orders that do not yet have a bill (more robust check)
   const completedWorkOrders = await db.tubewellWorkOrder.findMany({
-    where: {
-      status: "COMPLETED",
-      bill: {
-        is: null,
+    where: withGpScope(
+      {
+        status: "COMPLETED",
+        bill: {
+          is: null,
+        },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       mistri: true,
       materials: {

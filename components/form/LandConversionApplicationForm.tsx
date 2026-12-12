@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -28,10 +29,10 @@ const defaultValues: LandConversionApplicationInput = {
   applicantPhone: "",
   applicantEmail: "",
   village: "",
-  postOffice: "Trimohini",
-  ps: "Hili",
+  postOffice: "",
+  ps: "",
   state: "West Bengal",
-  district: "Dakshin Dinajpur",
+  district: "",
   address: "",
   gender: "male",
   fatherName: "",
@@ -54,6 +55,7 @@ export default function LandConversionApplicationForm({
   isAdminOrSuperAdmin = false,
 }: LandConversionApplicationFormProps) {
   const { toast } = useToast();
+  const { gpInfo } = useActiveGP();
   const [isPending, startTransition] = useTransition();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdApplicationId, setCreatedApplicationId] = useState<
@@ -72,6 +74,21 @@ export default function LandConversionApplicationForm({
   });
 
   const { handleSubmit, reset } = form;
+
+  useEffect(() => {
+    if (!form.getValues("postOffice") && gpInfo.postOffice) {
+      form.setValue("postOffice", gpInfo.postOffice);
+    }
+    if (!form.getValues("ps") && gpInfo.policeStation) {
+      form.setValue("ps", gpInfo.policeStation);
+    }
+    if (!form.getValues("district") && gpInfo.district) {
+      form.setValue("district", gpInfo.district);
+    }
+    if (!form.getValues("state") && gpInfo.state) {
+      form.setValue("state", gpInfo.state);
+    }
+  }, [gpInfo, form]);
 
   // --- Handlers ---
 

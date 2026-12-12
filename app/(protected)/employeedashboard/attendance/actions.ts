@@ -2,6 +2,7 @@
 
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 import { AttendanceStatus } from "@prisma/client";
 
 export async function createAttendance(formData: FormData) {
@@ -20,6 +21,8 @@ export async function createAttendance(formData: FormData) {
   const date = new Date(dateStr);
   const checkIn = checkInStr ? new Date(`${dateStr}T${checkInStr}:00`) : undefined;
   const checkOut = checkOutStr ? new Date(`${dateStr}T${checkOutStr}:00`) : undefined;
+
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
 
   await db.attendance.upsert({
     where: {
@@ -41,6 +44,7 @@ export async function createAttendance(formData: FormData) {
       checkIn,
       checkOut,
       notes,
+      ...(gpProfileId ? { gpProfileId } : {}),
     },
   });
 }

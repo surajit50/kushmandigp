@@ -26,6 +26,7 @@ import {
 } from "@/action/form36-actions";
 import { Loader2, Save, RotateCcw, HelpCircle } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -80,6 +81,7 @@ const fmt = (n: number) =>
 // ---------------------------------------------------------------------------
 
 export default function Form36Client() {
+  const { gpInfo } = useActiveGP();
   const [selectedYear, setSelectedYear] = useState(YEARS[1]);
   const [rows, setRows] = useState<RowData[]>([]);
   const [openingBalance, setOpeningBalance] = useState<OpeningBalance>({
@@ -398,7 +400,7 @@ export default function Form36Client() {
                     <span>
                       Final Estimate Budget for the year of {selectedYear} of
                     </span>
-                    <span>No 3 Dhalpara GP</span>
+                    <span>{gpInfo.gpname}</span>
                     <span>Gram Panchayat</span>
                   </div>
                 </TableHead>

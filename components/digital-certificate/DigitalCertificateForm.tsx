@@ -37,6 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import {
   FileText,
   Baby,
@@ -118,15 +119,18 @@ export default function DigitalCertificateForm({
     childAadhaar: { isUploading: false },
   });
 
+  const { gpInfo } = useActiveGP();
+
   const form = useForm<DigitalCertificateApplicationFormData>({
     resolver: zodResolver(digitalCertificateApplicationSchema),
     defaultValues: {
+      gpProfileId: gpInfo.id ?? undefined,
       certificateType: "BIRTH",
       applicantName: "",
       relationshipWithPerson: "",
       fatherOrHusbandName: "",
       postalAddress:
-        "Vill- , P.O.- , P.S.-  , Block:-  Dist.- Dakshin Dinajpur, PIN- 733126",
+        `Vill- , P.O.- , P.S.- ${gpInfo.policeStation || gpInfo.blockname}, Block:- ${gpInfo.blockname}, Dist.- ${gpInfo.district || ""}, PIN- ${gpInfo.pincode || ""}`,
       mobileNumber: "",
       personName: "",
       fatherName: "",
@@ -168,7 +172,7 @@ export default function DigitalCertificateForm({
       docChildAadhaar: false,
       docChildAadhaarUrl: "",
       docChildAadhaarPublicId: "",
-      declarationPlace: "Kushmandi",
+      declarationPlace: gpInfo.gpnameinshort,
       declarationDate: new Date(),
       applicantSignatureName: "",
       declarationAgreed: false,
@@ -1335,7 +1339,7 @@ export default function DigitalCertificateForm({
                     I hereby declare that the information furnished above is true and correct to the best of my knowledge and belief. I understand that if any information is found to be false or incorrect, my application may be rejected and I may face legal consequences.
                   </p>
                   <p>
-                    I therefore request the Sub-Registrar of Births & Deaths, No. 3 Kushmandi Gram Panchayat, to kindly verify the records maintained in your office and issue the Digital Birth / Death Certificate as per my application.
+                    I therefore request the Sub-Registrar of Births & Deaths, {gpInfo.gpname}, to kindly verify the records maintained in your office and issue the Digital Birth / Death Certificate as per my application.
                   </p>
                 </div>
 
@@ -1358,7 +1362,7 @@ export default function DigitalCertificateForm({
                     <Label htmlFor="declarationPlace" className="text-xs">Place of Application</Label>
                     <Input
                       id="declarationPlace"
-                      defaultValue="Kushmandi"
+                      placeholder={gpInfo.gpnameinshort}
                       {...form.register("declarationPlace")}
                     />
                   </div>
@@ -1392,7 +1396,7 @@ export default function DigitalCertificateForm({
           <div>
             <h1 className="text-xl font-bold text-primary">Digital Certificate Application</h1>
             <p className="text-xs text-muted-foreground">
-              No. 3 Kushmandi Gram Panchayat • Sub-Registrar, Births & Deaths
+              {gpInfo.gpname} • Sub-Registrar, Births & Deaths
             </p>
           </div>
         </div>

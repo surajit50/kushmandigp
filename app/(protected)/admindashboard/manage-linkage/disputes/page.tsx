@@ -3,10 +3,13 @@
  import { Label } from "@/components/ui/label";
  import { Button } from "@/components/ui/button";
  import { db } from "@/lib/db";
+ import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
  import { createDispute } from "@/action/linkage-actions";
  
  export default async function DisputesPage() {
+   const gpProfileId = await getActiveGpProfileId();
    const certs = await db.linkageCertificate.findMany({
+     where: withGpScope({}, gpProfileId),
      orderBy: { createdAt: "desc" },
    });
  

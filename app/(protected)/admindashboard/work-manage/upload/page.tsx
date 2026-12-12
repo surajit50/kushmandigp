@@ -177,10 +177,10 @@ const downloadSampleTemplate = () => {
   const sampleData = [
     [
       '2026-27', 'Theme 3 - Child Friendly Village', 'ACT-001', 'Maintenance of Classroom & AWC',
-      'Repair of Anganwadi Centre AWC under Kushmandi Gram Panchayat', 'All', 'Maintenance of community system',
-      'Kismat Dapt', '700000', '30 days', '16th CFC', '700000',
+      'Repair of Anganwadi Centre AWC under Gram Panchayat', 'All', 'Maintenance of community system',
+      'Sample Sansad', '700000', '30 days', '16th CFC', '700000',
       '0', '0', 'Untied', 'ZillaParishad', 'Infrastructure',
-      'Renovation', 'Building', 'Kismat Dapt', 'SDG-4',
+      'Renovation', 'Building', 'Sample Sansad', 'SDG-4',
       '32', '36', '64', 'Rooms', '1', 'GP', 'Urgent repair needed'
     ]
   ];

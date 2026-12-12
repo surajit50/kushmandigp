@@ -224,9 +224,9 @@ interface FormData {
 // Dummy data generator
 const generateDummyData = (): FormData => ({
   basicInfo: {
-    name: "Hili Block",
-    subDivision: "Dakshin Dinajpur",
-    policeStations: [{ name: "Hili PS", contact: "03242-255100" }],
+    name: "Sample Block",
+    subDivision: "Sample District",
+    policeStations: [{ name: "Local PS", contact: "00000-000000" }],
     gramPanchayats: 5,
     postOffices: 4,
     banglaSahayataKendras: 3,

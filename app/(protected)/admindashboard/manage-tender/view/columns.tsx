@@ -4,7 +4,12 @@ import { formatDateTime } from "@/utils/utils";
 import { Prisma } from "@prisma/client";
 import { ColumnDef } from "@tanstack/react-table";
 import { FaEye } from "react-icons/fa";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+
+function MemoNumberCell({ value }: { value: unknown }) {
+  const { gpInfo } = useActiveGP();
+  return <>{`${value} /${gpInfo.gpcode}/`}</>;
+}
 // Define the type for the table data
 export type TenderColDefProps = Prisma.WorksDetailGetPayload<{
   include: {
@@ -22,7 +27,7 @@ export const tenderColDef: ColumnDef<TenderColDefProps>[] = [
   {
     accessorKey: "nitDetails.memoNumber",
     header: "Memo Number",
-    cell: (info) => `${info.getValue()} /${gpcode}/`, // Format the memo number
+    cell: (info) => <MemoNumberCell value={info.getValue()} />, // Format the memo number
   },
   {
     accessorKey: "nitDetails.memoDate",

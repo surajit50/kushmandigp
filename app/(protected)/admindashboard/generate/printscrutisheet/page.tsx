@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertCircle, Loader2, ChevronRight, ScanSearch, ClipboardList } from "lucide-react";
@@ -17,6 +18,7 @@ async function getWorkDetails(
   financialYear?: string
 ): Promise<scrutneesheettype[]> {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     let whereClause: any = {};
 
     if (financialYear) {
@@ -31,7 +33,7 @@ async function getWorkDetails(
     }
 
     const workdetails = await db.worksDetail.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,

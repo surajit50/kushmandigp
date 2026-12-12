@@ -1,10 +1,13 @@
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { getEligibleEarnestMoneyCandidates } from "@/lib/earnest-money"
 import { EmdTable } from "./emd-table"
 
 export default async function EarnestMoneyRegisterPage() {
+  const gpProfileId = await getActiveGpProfileId()
   const [emdList, { candidates, blockedOnlineWorksCount }] = await Promise.all([
     db.earnestMoneyRegister.findMany({
+      where: withGpScope({}, gpProfileId),
       include: {
         bidderName: {
           include: {

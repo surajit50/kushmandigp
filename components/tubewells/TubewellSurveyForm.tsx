@@ -33,8 +33,11 @@ import { TubewellSurveySchema, type TubewellSurveyInput } from "@/schema/tubewel
 import { createTubewell } from "@/action/tubewell";
 import { MouzaSelector } from "./MouzaSelector";
 import { LandmarkSuggestions } from "./LandmarkSuggestions";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 export function TubewellSurveyForm() {
+  const { gpInfo } = useActiveGP();
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "GP").trim();
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -179,7 +182,7 @@ export function TubewellSurveyForm() {
           <span>Quick Field Survey</span>
         </div>
         <span className="font-mono font-bold text-blue-700 dark:text-blue-300">
-          Auto ID on Save (e.g. DGP-TW/{new Date().getFullYear()}/...)
+          Auto ID on Save (e.g. {gpPrefix}-TW/{new Date().getFullYear()}/...)
         </span>
       </div>
 

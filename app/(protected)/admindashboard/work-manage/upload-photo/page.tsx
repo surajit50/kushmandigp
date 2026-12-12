@@ -1,39 +1,44 @@
 
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { WorkTable } from "./work-table";
 import type { WorkTableData } from "./columns";
 
 export default async function UploadWorkPhotosPage() {
   const user = await currentUser();
+  const gpProfileId = await getActiveGpProfileId();
   const loginAgencyId = user?.agencyDetailsId;
 
   const works = await db.worksDetail.findMany({
-    where: {
-      workStatus: {
-        notIn: ["approved", "billpaid"],
-      },
-      tenderStatus: {
-        not: "Cancelled",
-      },
-      ...(loginAgencyId
-        ? {
-          AwardofContract: {
-            is: {
-              workorderdetails: {
-                some: {
-                  Bidagency: {
-                    is: {
-                      agencyDetailsId: loginAgencyId,
+    where: withGpScope(
+      {
+        workStatus: {
+          notIn: ["approved", "billpaid"],
+        },
+        tenderStatus: {
+          not: "Cancelled",
+        },
+        ...(loginAgencyId
+          ? {
+            AwardofContract: {
+              is: {
+                workorderdetails: {
+                  some: {
+                    Bidagency: {
+                      is: {
+                        agencyDetailsId: loginAgencyId,
+                      },
                     },
                   },
                 },
               },
             },
-          },
-        }
-        : {}),
-    },
+          }
+          : {}),
+      },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

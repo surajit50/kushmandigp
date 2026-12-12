@@ -9,6 +9,15 @@ import { LoginAttemptAlertEmail } from "@/components/emails/LoginAttemptAlertEma
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const ROOT_URL = process.env.HOST_NAME_ROOT;
+const DEFAULT_EMAIL_ADDRESS =
+  process.env.RESEND_FROM_EMAIL || "noreply@Kushmandigp.in";
+const DEFAULT_SECURITY_EMAIL_ADDRESS =
+  process.env.RESEND_SECURITY_EMAIL || "admin@Kushmandigp.in";
+
+function formatSender(gpName?: string | null, address: string = DEFAULT_EMAIL_ADDRESS) {
+  const displayName = (gpName || process.env.NEXT_PUBLIC_DEFAULT_GP_SHORT_NAME || "Gram Panchayat Portal").trim();
+  return `${displayName} <${address}>`;
+}
 
 import { toast } from "@/components/ui/use-toast";
 
@@ -88,18 +97,26 @@ export const validateEmailWithMessage = (email: string): string | null => {
   return null;
 };
 
-export const sendVerificationEmail = async (email: string, token: string) => {
+export const sendVerificationEmail = async (
+  email: string,
+  token: string,
+  gpName?: string
+) => {
   const confirmLinkAddress = `${ROOT_URL}/auth/new-verify?token=${token}`;
 
   await resend.emails.send({
-    from: "Kushmandigp <noreply@Kushmandigp.in>",
+    from: formatSender(gpName),
     to: email,
     subject: "Confirm your email address",
     react: VerificationEmail({ confirmLink: confirmLinkAddress }),
   });
 };
 
-export const sendResetPasswordEmail = async (email: string, token: string) => {
+export const sendResetPasswordEmail = async (
+  email: string,
+  token: string,
+  gpName?: string
+) => {
   try {
     if (!ROOT_URL) {
       throw new Error("ROOT_URL environment variable is not defined");
@@ -111,7 +128,7 @@ export const sendResetPasswordEmail = async (email: string, token: string) => {
     const expirationTime = "1 hour";
 
     const emailData = {
-      from: "Kushmandigp <noreply@Kushmandigp.in>",
+      from: formatSender(gpName),
       to: email,
       subject: "Password Reset Request",
       html: `
@@ -136,9 +153,13 @@ export const sendResetPasswordEmail = async (email: string, token: string) => {
   }
 };
 
-export const sendTwoFactorTokenEmail = async (email: string, token: string) => {
+export const sendTwoFactorTokenEmail = async (
+  email: string,
+  token: string,
+  gpName?: string
+) => {
   await resend.emails.send({
-    from: "Kushmandigp <noreply@Kushmandigp.in>",
+    from: formatSender(gpName),
     to: email,
     subject: "2FA Code",
     react: <AuthenticatedTemp validationCode={token} />,
@@ -151,9 +172,10 @@ export const sentAwardedNotification = async (
   nitDate: Date,
   workslno: number,
   biddername: string,
+  gpName?: string,
 ) => {
   await resend.emails.send({
-    from: "Kushmandigp <noreply@Kushmandigp.in>",
+    from: formatSender(gpName),
     to: email,
     subject: "Work order Issued Confirmation",
     react: (
@@ -176,9 +198,10 @@ export const sentWorkOrderConfirmation = async (
   workDescription: string,
   estimatedAmount: string,
   completionPeriod: string,
+  gpName?: string,
 ) => {
   await resend.emails.send({
-    from: "Kushmandigp <noreply@Kushmandigp.in>",
+    from: formatSender(gpName),
     to: email,
     subject: "Work order Issued Confirmation",
     react: (
@@ -202,9 +225,10 @@ export const sentStartWorkNoticeEmail = async (
   workDescription: string,
   startDate: string,
   completionDate: string,
+  gpName?: string,
 ) => {
   await resend.emails.send({
-    from: "Kushmandigp <noreply@Kushmandigp.in>",
+    from: formatSender(gpName),
     to: email,
     subject: "Start Work Notice",
     react: (
@@ -224,6 +248,7 @@ export const sentWarishAssignNotification = async (
   staffName: string,
   ackonolegementNo: string,
   assignDate: Date,
+  gpName?: string,
 ) => {
   try {
     if (!process.env.RESEND_API_KEY) {
@@ -232,7 +257,7 @@ export const sentWarishAssignNotification = async (
 
     console.log("Sending email with Resend...");
     const response = await resend.emails.send({
-      from: "Kushmandigp <noreply@Kushmandigp.in>",
+      from: formatSender(gpName),
       to: email,
       subject: "Warish Assign Notification",
       react: (
@@ -261,6 +286,7 @@ export const sendLoginAttemptAlertEmail = async (
   location: string,
   userAgent: string | undefined,
   isAccountLocked: boolean, // Add this parameter
+  gpName?: string,
 ) => {
   try {
     const formattedTime = loginTime.toLocaleString();
@@ -269,7 +295,7 @@ export const sendLoginAttemptAlertEmail = async (
       : "Suspicious Login Attempt Detected";
 
     await resend.emails.send({
-      from: "Kushmandigp <admin@Kushmandigp.in>",
+      from: formatSender(gpName, DEFAULT_SECURITY_EMAIL_ADDRESS),
       to: email,
       subject: subject,
       react: LoginAttemptAlertEmail({

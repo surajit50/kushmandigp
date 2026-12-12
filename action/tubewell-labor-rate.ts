@@ -2,18 +2,24 @@
 
 import { db } from "@/lib/db";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function createTubewellLaborRate(data: {
     workType: string;
     rate: number;
     effectiveFrom?: Date;
     resolutionNumber?: string;
+    gpProfileId?: string;
 }) {
     try {
+        const activeGpId = await getActiveGpProfileId(data.gpProfileId);
         const rate = await db.tubewellLaborRate.create({
             data: {
-                ...data,
+                workType: data.workType,
+                rate: data.rate,
+                resolutionNumber: data.resolutionNumber,
                 effectiveFrom: data.effectiveFrom || new Date(),
+                ...(activeGpId ? { gpProfileId: activeGpId } : {}),
             }
         });
         
@@ -58,17 +64,25 @@ export async function deleteTubewellLaborRate(id: string) {
     }
 }
 
-export const getTubewellLaborRates = unstable_cache(
-    async () => db.tubewellLaborRate.findMany({ 
-        orderBy: { effectiveFrom: "desc" } 
+const fetchTubewellLaborRatesCached = unstable_cache(
+    async (gpProfileId: string | null) => db.tubewellLaborRate.findMany({
+        where: withGpScope({}, gpProfileId),
+        orderBy: { effectiveFrom: "desc" }
     }),
     ["tubewell-labor-rates"],
     { tags: ["tubewell-labor-rates"] }
 );
 
-export async function getActiveTubewellLaborRates() {
+export async function getTubewellLaborRates(gpProfileId?: string) {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    return fetchTubewellLaborRatesCached(activeGpId);
+}
+
+export async function getActiveTubewellLaborRates(gpProfileId?: string) {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     // Get the most recent active rate for each work type
     const allRates = await db.tubewellLaborRate.findMany({
+        where: withGpScope({}, activeGpId),
         orderBy: { effectiveFrom: "desc" },
     });
 

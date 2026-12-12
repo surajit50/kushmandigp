@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   quotationSchema,
   updateQuotationSchema,
@@ -19,6 +20,7 @@ export async function createQuotation(
 ): Promise<ApiResponse> {
   try {
     const validatedData = quotationSchema.parse(data);
+    const activeGpId = await getActiveGpProfileId();
 
     const quotation = await db.quotation.create({
       data: {
@@ -28,6 +30,7 @@ export async function createQuotation(
         openingDate: new Date(validatedData.openingDate),
         estimatedAmount: Number.parseFloat(validatedData.estimatedAmount),
         createdById: userId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
       include: {
         createdBy: true,
@@ -174,11 +177,17 @@ export async function publishQuotation(
   }
 }
 
-export async function getQuotations(filters?: QuotationFilters) {
+export async function getQuotations(
+  filters?: QuotationFilters & { gpProfileId?: string }
+) {
   try {
     const validatedFilters = quotationFiltersSchema.parse(filters || {});
+    const activeGpId = await getActiveGpProfileId(filters?.gpProfileId);
 
     const where: any = {};
+    if (activeGpId) {
+      where.gpProfileId = activeGpId;
+    }
 
     if (validatedFilters.status) {
       where.status = validatedFilters.status;

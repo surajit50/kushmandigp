@@ -114,7 +114,7 @@ export function AddPondDialog() {
                   <FormItem>
                     <FormLabel>Mouza Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Kushmandi" {...field} />
+                      <Input placeholder="e.g. Mouza Name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

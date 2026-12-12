@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 import {
   Table,
@@ -45,15 +46,19 @@ interface CancelTenderPageProps {
 
 const CancelTenderPage = async ({ searchParams }: CancelTenderPageProps) => {
   const { cancelledPage } = await searchParams;
+  const gpProfileId = await getActiveGpProfileId();
   const cancelledCurrentPage = Number(cancelledPage) || 1;
   const cancelledSkip = (cancelledCurrentPage - 1) * ITEMS_PER_PAGE;
 
   const activeTenders = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: {
-        notIn: ["Cancelled", "AOC"],
+    where: withGpScope(
+      {
+        tenderStatus: {
+          notIn: ["Cancelled", "AOC"],
+        },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,
@@ -65,7 +70,7 @@ const CancelTenderPage = async ({ searchParams }: CancelTenderPageProps) => {
 
   const [cancelledTenders, cancelledTotal] = await Promise.all([
     db.worksDetail.findMany({
-      where: { tenderStatus: "Cancelled" },
+      where: withGpScope({ tenderStatus: "Cancelled" }, gpProfileId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,
@@ -77,7 +82,7 @@ const CancelTenderPage = async ({ searchParams }: CancelTenderPageProps) => {
       take: ITEMS_PER_PAGE,
     }),
     db.worksDetail.count({
-      where: { tenderStatus: "Cancelled" },
+      where: withGpScope({ tenderStatus: "Cancelled" }, gpProfileId),
     }),
   ]);
 

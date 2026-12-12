@@ -13,7 +13,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Printer, FileText, ShieldCheck } from "lucide-react";
 import { formatDate, getFinancialYear } from "@/utils/utils";
 import { differenceInYears, differenceInMonths } from "date-fns";
-import { gpname, gpcode, blockname } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { POND_LEASE_TERMS } from "@/constants/pond-lease-terms";
 import {
   formatPondAreaAcre,
@@ -28,6 +28,7 @@ interface LeaseAgreementPrintProps {
 type LanguageMode = "bilingual" | "bengali" | "english";
 
 export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps) {
+  const { gpInfo } = useActiveGP();
   const [open, setOpen] = useState(false);
   const [langMode, setLangMode] = useState<LanguageMode>("bilingual");
   const printableRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,7 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
     displayLeasePeriod = `1 বছর (1 Year)`; // fallback
   }
 
-  const memoNumber = `GP/${gpcode || "DGP"}/POND-LEASE/${startFinancialYear}/${(lease?.id || "0000").slice(-4).toUpperCase()}`;
+  const memoNumber = `GP/${gpInfo.gpcode || "GP"}/POND-LEASE/${startFinancialYear}/${(lease?.id || "0000").slice(-4).toUpperCase()}`;
 
   const fullAddress = [
     lease?.leasePartyAddressLine1,
@@ -647,7 +648,7 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
           >
             {/* Subtle Watermark */}
             <div className="watermark-text">
-              {gpname}
+              {gpInfo.gpname}
             </div>
 
             <div className="content-layer">
@@ -656,16 +657,16 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "3px" }}>
                 </div>
                 <h1 className="gp-title-bn">
-                  ৩ নং ধালপাড়া গ্রাম পঞ্চায়েত কার্যালয়
+                  {gpInfo.gpname} কার্যালয়
                 </h1>
                 <h2 className="gp-title-en">
-                  Office of the {gpname}
+                  Office of the {gpInfo.gpname}
                 </h2>
                 <p className="gp-address-text">
-                  গ্রাম - কিসমতদাপাট, ডাকঘর - ত্রিমোহিনী, ব্লক ও থানা - {blockname || "হিলি"}, জেলা -[...]
+                  ব্লক - {gpInfo.blockname}, জেলা - {gpInfo.district}, {gpInfo.state}{gpInfo.pincode ? `, পিন - ${gpInfo.pincode}` : ""}
                 </p>
                 <p className="gp-address-sub">
-                  Vill-Kismatdapat, P.O.-Trimohini, Block &amp; P.S.-Hili, Dist-Dakshin Dinajpur, West Bengal, PIN-733145
+                  {gpInfo.gpaddress}
                 </p>
               </div>
 
@@ -705,10 +706,10 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
                     প্রথম পক্ষ (১ম পক্ষ / Lessor - ইজারা প্রদানকারী):
                   </div>
                   <div className="party-card-body">
-                    <strong>৩ নং ধালপাড়া গ্রাম পঞ্চায়েত</strong>, পক্ষে প্রধান / কার্যনির্বাহী [...]
+                    <strong>{gpInfo.gpname}</strong>, পক্ষে প্রধান / কার্যনির্বাহী আধিকারিক
                     {(langMode === "bilingual" || langMode === "english") && (
                       <div style={{ fontSize: "7.8pt", color: "#64748b", marginTop: "2px", fontStyle: "italic" }}>
-                        (Office of the No. 3 Kushmandi Gram Panchayat, represented by Pradhan / EA)
+                        (Office of the {gpInfo.gpname}, represented by Pradhan / EA)
                       </div>
                     )}
                   </div>
@@ -737,12 +738,12 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
               <div className="preamble-box">
                 {(langMode === "bilingual" || langMode === "bengali") && (
                   <p>
-                    অদ্য <strong>{agreementDate}</strong> তারিখে উভয় পক্ষের পারস্পরিক সম্মতিক্রমে ৩ নং ধ[...]
+                    অদ্য <strong>{agreementDate}</strong> তারিখে উভয় পক্ষের পারস্পরিক সম্মতিক্রমে <strong>{gpInfo.gpname}</strong> (১ম পক্ষ) এবং <strong>{lease?.leasePartyName}</strong> (২য় পক্ষ)-এর মধ্যে এই চুক্তিপত্র সম্পাদিত হইল।
                   </p>
                 )}
                 {(langMode === "bilingual" || langMode === "english") && (
                   <p style={langMode === "bilingual" ? { fontSize: "7.8pt", color: "#475569", marginTop: "3px", fontStyle: "italic" } : undefined}>
-                    This Deed of Lease Agreement is executed on this <strong>{agreementDate}</strong> between <strong>No. 3 Kushmandi Gram Panchayat</strong> (&apos;Lessor&apos; / First Party) and <strong>{lease?.leasePartyName}</strong> (&apos;Lessee&apos; / Second Party)
+                    This Deed of Lease Agreement is executed on this <strong>{agreementDate}</strong> between <strong>{gpInfo.gpname}</strong> (&apos;Lessor&apos; / First Party) and <strong>{lease?.leasePartyName}</strong> (&apos;Lessee&apos; / Second Party)
                   </p>
                 )}
               </div>
@@ -938,7 +939,7 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
 
                     </p>
                     <p className="sign-title-en">
-                      Pradhan / Executive Assistant, {gpname}
+                      Pradhan / Executive Assistant, {gpInfo.gpname}
                     </p>
                     <p className="sign-sub-note">
                       (স্বাক্ষর ও সরকারি সীলমোহর)

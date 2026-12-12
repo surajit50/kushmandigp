@@ -1,5 +1,6 @@
 import { getMistris } from "@/action/tubewell";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,11 @@ import { StatsCard } from "../_components/stats-card";
 export const dynamic = "force-dynamic";
 
 export default async function MistriPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const [mistris, activeMistrisCount] = await Promise.all([
     getMistris(),
     db.mistri.count({
-      where: { isActive: true },
+      where: withGpScope({ isActive: true }, gpProfileId),
     }),
   ]);
 

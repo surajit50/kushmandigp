@@ -83,7 +83,7 @@
         "height": 20,
         "fontSize": 10,
         "alignment": "center",
-        "text": "Kushmandi Gram Panchayat Water Services"
+        "text": "{{gpname}} Water Services"
       },
       "border": {
         "type": "rect",

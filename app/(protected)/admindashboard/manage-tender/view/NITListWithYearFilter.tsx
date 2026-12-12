@@ -25,7 +25,7 @@ import {
 import { NITCopy } from "@/components/PrintTemplet/PrintNIt-copy";
 
 import { formatDateTime } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 type Props = {
   nits: any[];
@@ -36,6 +36,7 @@ export default function NITListWithYearFilter({
   nits,
   onDeleteNit,
 }: Props) {
+  const { gpInfo } = useActiveGP();
 
   function getFinancialYear(date: string | number | Date) {
     const d = new Date(date);
@@ -192,7 +193,7 @@ export default function NITListWithYearFilter({
                       href={`/admindashboard/manage-tender/view/${nit.id}`}
                       className="text-orange-600 hover:underline font-medium"
                     >
-                      {nit.memoNumber}/{gpcode}/{nitYear}
+                      {nit.memoNumber}/{gpInfo.gpcode}/{nitYear}
                     </Link>
 
                   </TableCell>

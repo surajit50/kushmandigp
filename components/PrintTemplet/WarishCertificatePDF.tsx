@@ -14,7 +14,9 @@ import {
 } from "@/components/ui/tooltip";
 import { Printer, Loader2, FileSignature } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { domain_url } from "@/constants";
+import { getPortalDomainUrl } from "@/constants";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 const templatePath = "/templates/warishcertificate.json";
 
@@ -112,13 +114,17 @@ type Props = {
   applicationDetails: WarishApplicationProps;
   mode?: "downloadOnly" | "uploadAndDownload";
   onSuccess?: () => void;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 export default function WarishCertificatePDF({
   applicationDetails,
   mode = "downloadOnly",
   onSuccess,
+  gpProfile,
 }: Props) {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
   const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
 
@@ -145,13 +151,14 @@ export default function WarishCertificatePDF({
         : applicationDetails.fatherName
     } residing at ${applicationDetails.villageName} Village, ${
       applicationDetails.postOffice
-    } Post Office, Hili Police Station of Dakshin Dinajpur District, West Bengal State, expired on ${
+    } Post Office, ${gpInfo.policeStation || gpInfo.blockname} Police Station of ${gpInfo.district || "District"} District, ${gpInfo.state || "West Bengal"} State, expired on ${
       applicationDetails.dateOfDeath
         ? formatDate(applicationDetails.dateOfDeath)
         : ""
     }, leaving behind the following persons as his/her legal heirs`;
     // Load and convert logo to base64
-    const logoBase64 = await getBase64FromUrl("/images/logo.png");
+    const logoBase64 = await getBase64FromUrl(gpInfo.logoUrl || "/images/logo.png");
+    const portalUrl = getPortalDomainUrl(gpInfo).replace(/\/$/, "");
     const inputs = [
       {
         ref: applicationDetails.warishRefNo,
@@ -161,12 +168,12 @@ export default function WarishCertificatePDF({
         logo: logoBase64,
         table: tableData,
         body1,
-        field20: `${domain_url}/services/e-governance/verification?id=${applicationDetails.id}`,
+        field20: `${portalUrl}/services/e-governance/verification?id=${applicationDetails.id}`,
         digitally_signed: digitallySignedText,
       },
     ];
 
-    const pdf = await generatePDF(templatePath, inputs);
+    const pdf = await generatePDF(templatePath, inputs, gpInfo);
     return new Blob([pdf], { type: "application/pdf" });
   };
 

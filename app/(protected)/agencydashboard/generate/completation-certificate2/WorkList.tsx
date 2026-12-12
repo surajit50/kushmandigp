@@ -26,6 +26,7 @@ import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { fetchWorkData } from "@/action";
 import { generatePDFAll } from "@/components/PrintTemplet/all-con-certificat";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import * as XLSX from "xlsx";
@@ -43,6 +44,7 @@ function getFinancialYear(date: Date): string {
 }
 
 export function WorkList({ works }: WorkListProps) {
+  const { gpInfo } = useActiveGP();
   const [selectedWorks, setSelectedWorks] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -133,7 +135,7 @@ export function WorkList({ works }: WorkListProps) {
       const workData = await fetchWorkData(selectedWorks);
 
       // 2. Generate PDF on client side
-      await generatePDFAll(workData);
+      await generatePDFAll(workData, gpInfo);
     } catch (error) {
       console.error("PDF Generation Error:", error);
       alert("Failed to generate PDF. See console for details.");

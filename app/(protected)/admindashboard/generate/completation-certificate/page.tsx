@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { DataTable } from "@/components/data-table";
 import { columns } from "./columns";
 import { FinancialYearFilter } from "@/components/FinancialYearFilter";
@@ -12,6 +13,7 @@ interface CompletionCertificatePageProps {
 }
 
 async function getPaymentDetails(financialYear?: string) {
+  const gpProfileId = await getActiveGpProfileId();
   let whereClause: any = {
     paymentDetails: { some: {} },
   };
@@ -28,7 +30,7 @@ async function getPaymentDetails(financialYear?: string) {
   }
 
   return await db.worksDetail.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       nitDetails: true,
       biddingAgencies: true,

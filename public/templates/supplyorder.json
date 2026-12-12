@@ -4,7 +4,7 @@
       {
         "name": "field1",
         "type": "text",
-        "content": "No. 3 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 10,
           "y": 10
@@ -34,7 +34,7 @@
       {
         "name": "field2",
         "type": "text",
-        "content": "Vill.+ P.O.-Trimohini, Hili Development Block, Dakshin Dinajpur",
+        "content": "{{gpaddress}}",
         "position": {
           "x": 10,
           "y": 18.47
@@ -84,7 +84,7 @@
       {
         "name": "refno",
         "type": "text",
-        "content": "47/${gpcode}/2025",
+        "content": "47/{{gpcode}}/2025",
         "position": {
           "x": 38.32,
           "y": 25.01
@@ -250,7 +250,7 @@
       {
         "name": "agencyadd",
         "type": "text",
-        "content": "Chakdapat, Trimohini, Hili,\nDakshin Dinajpur - 8918854530",
+        "content": "{{gpnameinshort}}, {{gpaddress}} - 8918854530",
         "position": {
           "x": 10,
           "y": 58.62
@@ -400,7 +400,7 @@
       {
         "name": "nitno",
         "type": "text",
-        "content": "44/${gpcode}/2025 19/03/2025",
+        "content": "44/{{gpcode}}/2025 19/03/2025",
         "position": {
           "x": 73.44,
           "y": 75.93
@@ -550,7 +550,7 @@
       {
         "name": "field30",
         "type": "text",
-        "content": "No.3 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 134.91,
           "y": 213.9
@@ -655,7 +655,7 @@
       {
         "name": "field30 copy",
         "type": "text",
-        "content": "No.3 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 142.83,
           "y": 269.51
@@ -920,7 +920,7 @@
       {
         "name": "field33 copy 2",
         "type": "text",
-        "content": "Authority Compliance: All decisions of No. 3 Kushmandi Gram Panchayat regarding the supply shall be final and binding.",
+        "content": "Authority Compliance: All decisions of {{gpnameUpper}} regarding the supply shall be final and binding.",
         "position": {
           "x": 14,
           "y": 174.15
@@ -1051,7 +1051,7 @@
         },
         "width": 187.03,
         "height": 34.335840000000005,
-        "content": "[[\"1. The Executive Assistant, Kushmandi GP\"],[\"2. The Nirman Sahayak, Kushmandi GP\"],[\"3. The Secretary, Kushmandi GP\"],[\"4. The Member, Concerned Sansad, Kushmandi GP\"],[\"5. The Sanchalak, Shilpa-O- Parikathamo Upa Samity, Kushmandi GP\"],[\"6. The Sanchalak, Siksha-O- Janasasthya Upa Samity, Kushmandi GP\"],[\"7. Office Notice Board\"]]",
+        "content": "[[\"1. The Executive Assistant, {{gpshortname}} GP\"],[\"2. The Nirman Sahayak, {{gpshortname}} GP\"],[\"3. The Secretary, {{gpshortname}} GP\"],[\"4. The Member, Concerned Sansad, {{gpshortname}} GP\"],[\"5. The Sanchalak, Shilpa-O- Parikathamo Upa Samity, {{gpshortname}} GP\"],[\"6. The Sanchalak, Siksha-O- Janasasthya Upa Samity, {{gpshortname}} GP\"],[\"7. Office Notice Board\"]]",
         "showHead": false,
         "head": [
           "Name"

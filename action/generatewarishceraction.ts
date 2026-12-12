@@ -5,6 +5,7 @@ import fs from "fs/promises";
 import path from "path";
 import { generate } from "@pdfme/generator";
 import { loadJSONTemplate } from "@/lib/loadJSONTemplate";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export async function generateWarishCertificate(data: FormData) {
   try {
@@ -35,7 +36,8 @@ export async function generateWarishCertificate(data: FormData) {
       "warishcertificate.json"
     );
     const templateContent = await fs.readFile(templatePath, "utf-8");
-    const template = await loadJSONTemplate(templateContent);
+    const gpInfo = await getActiveGPProfile(warishData.gpProfileId);
+    const template = await loadJSONTemplate(templateContent, gpInfo);
 
     // Prepare the input data for pdfme
     const inputs = [

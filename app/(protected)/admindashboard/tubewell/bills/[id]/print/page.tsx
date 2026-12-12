@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import { notFound } from "next/navigation";
 import { PrintBillClient } from "./PrintBillClient";
 
@@ -27,7 +28,7 @@ export default async function PrintBillPage({ params }: PrintBillPageProps) {
         notFound();
     }
 
-    const gpProfile = await db.gPProfile.findFirst();
+    const gpProfile = await getActiveGPProfile(bill.gpProfileId);
 
     return <PrintBillClient bill={bill} gpProfile={gpProfile} />;
 }

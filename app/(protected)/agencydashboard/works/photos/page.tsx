@@ -1,20 +1,25 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import WorkSelector from "./work-selector";
 
 export default async function UploadWorkPhotosPage() {
   const user = await currentUser();
+  const gpProfileId = await getActiveGpProfileId(user?.gpProfileId);
   const loginAgencyId = user?.agencyDetailsId;
 
   const works = loginAgencyId
     ? await db.worksDetail.findMany({
-        where: {
-          AwardofContract: {
-            workorderdetails: {
-              some: { Bidagency: { agencyDetailsId: loginAgencyId } },
+        where: withGpScope(
+          {
+            AwardofContract: {
+              workorderdetails: {
+                some: { Bidagency: { agencyDetailsId: loginAgencyId } },
+              },
             },
           },
-        },
+          gpProfileId,
+        ),
         include: {
           nitDetails: true,
           ApprovedActionPlanDetails: true,

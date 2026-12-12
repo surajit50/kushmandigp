@@ -11,7 +11,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Menu, ChevronRight } from "lucide-react";
-import { gpnameinshort } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 // Assuming this is the structure of your menu items
 const Panchayatwebsidemenu = [
@@ -35,6 +35,7 @@ const Panchayatwebsidemenu = [
 
 const MenuList = () => {
   const [open, setOpen] = useState(false);
+  const { gpInfo } = useActiveGP();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -48,7 +49,7 @@ const MenuList = () => {
         <div className="flex flex-col h-full">
           <div className="p-4 bg-orange-600 text-white">
             <h2 className="text-xl font-bold">
-              {gpnameinshort} Gram Panchayat
+              {gpInfo.gpnameinshort} Gram Panchayat
             </h2>
           </div>
           <nav className="flex-1 overflow-y-auto p-4">

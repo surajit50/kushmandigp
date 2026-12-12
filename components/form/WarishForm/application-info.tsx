@@ -29,12 +29,15 @@ import type { WarishFormValuesType } from "@/schema/warishSchema";
 import { BilingualLabel } from "./bilingual-label";
 import { villagenameOption } from "@/constants";
 import { formatDate } from "@/utils/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface ApplicationInfoProps {
   form: UseFormReturn<WarishFormValuesType>;
 }
 
 export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
+  const { gpInfo } = useActiveGP();
+  const defaultPostOffice = gpInfo.postOffice || gpInfo.gpnameinshort || "Trimohini";
   const materialdece = form.watch("maritialStatus");
   const relationValue = form.watch("relationwithdeceased");
 
@@ -474,7 +477,7 @@ export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
                   if (value === "Purbba Gobindapur") {
                     form.setValue("postOffice", "Fatepur");
                   } else {
-                    form.setValue("postOffice", "Trimohini");
+                    form.setValue("postOffice", defaultPostOffice);
                   }
                 }}
               >
@@ -513,6 +516,9 @@ export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
                   <SelectValue placeholder="Auto-filled based on village / গ্রাম অনুযায়ী স্বয়ংক্রিয়ভাবে পূরণ করা হবে" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border border-gray-200 shadow-lg">
+                  {gpInfo.postOffice && (
+                    <SelectItem value={gpInfo.postOffice}>{gpInfo.postOffice}</SelectItem>
+                  )}
                   <SelectItem value="Trimohini">Trimohini</SelectItem>
                   <SelectItem value="Fatepur">Fatepur</SelectItem>
                 </SelectContent>

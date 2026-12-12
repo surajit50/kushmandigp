@@ -13,6 +13,7 @@ import {
   eduInstitutionSchema,
 } from "@/schema/villageschema"
 import { z } from "zod"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 type CoreVillageData = {
   lgdcode: number
@@ -109,19 +110,24 @@ export async function createVillageInfoWithRelations(
     parsedTabData = tabParseResult.data
     console.log(`Tab data for ${tabKey} validated successfully.`)
 
+    const activeGpId = await getActiveGpProfileId()
+
     // Use transaction to ensure data consistency
     const result = await db.$transaction(async (tx): Promise<ServerActionResult<any>> => {
       console.log("Starting database transaction...")
 
-      // 1. Find or create Year
+      // 1. Find or create Year scoped by GP
       console.log("Finding/creating year:", validatedCoreData.year)
       let yearRecord = await tx.yeardatas.findFirst({
-        where: { yeardata: validatedCoreData.year },
+        where: withGpScope({ yeardata: validatedCoreData.year }, activeGpId),
       })
       if (!yearRecord) {
         console.log("Creating new year record...")
         yearRecord = await tx.yeardatas.create({
-          data: { yeardata: validatedCoreData.year },
+          data: {
+            yeardata: validatedCoreData.year,
+            ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+          },
         })
         console.log("Year created:", yearRecord.id)
       } else {
@@ -158,6 +164,7 @@ export async function createVillageInfoWithRelations(
             name: validatedCoreData.name,
             yeardatasId: yearRecord.id,
             isDraft: isDraft,
+            ...(activeGpId ? { gpProfileId: activeGpId } : {}),
           },
           include: {
             villagePopulation: true,
@@ -417,11 +424,16 @@ export async function createVillageInfoWithRelations(
   }
 }
 
-export async function getVillageInfoByYear(lgdcode: number, year: string) {
+export async function getVillageInfoByYear(
+  lgdcode: number,
+  year: string,
+  gpProfileId?: string
+) {
   try {
     console.log("Fetching village info:", { lgdcode, year })
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const yearRecord = await db.yeardatas.findFirst({
-      where: { yeardata: year },
+      where: withGpScope({ yeardata: year }, activeGpId),
     })
     if (!yearRecord) {
       console.log("Year record not found:", year)
@@ -429,10 +441,13 @@ export async function getVillageInfoByYear(lgdcode: number, year: string) {
     }
 
     const villageInfo = await db.villageInfo.findFirst({
-      where: {
-        lgdcode,
-        yeardatasId: yearRecord.id,
-      },
+      where: withGpScope(
+        {
+          lgdcode,
+          yeardatasId: yearRecord.id,
+        },
+        activeGpId
+      ),
       include: {
         villagePopulation: true,
         VillageEducation: true,

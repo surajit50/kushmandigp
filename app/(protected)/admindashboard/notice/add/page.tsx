@@ -1,21 +1,26 @@
 import StartWorkForm from "@/components/form/start-work-form";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export default async function NoticePage() {
+  const gpProfileId = await getActiveGpProfileId();
   const works = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "AOC",
-      workStatus: { not: "billpaid" },
-      AwardofContract: {
-        workorderdetails: {
-          some: {
-            Bidagency: {
-              isNot: null,
+    where: withGpScope(
+      {
+        tenderStatus: "AOC",
+        workStatus: { not: "billpaid" },
+        AwardofContract: {
+          workorderdetails: {
+            some: {
+              Bidagency: {
+                isNot: null,
+              },
             },
           },
         },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       nitDetails: {
         select: {

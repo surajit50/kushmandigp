@@ -1,6 +1,5 @@
 import { UserRole } from "@prisma/client";
 import NextAuth, { type DefaultSession } from "next-auth";
-import NextAuth from "next-auth";
 
 import type { User } from "next-auth";
 import "next-auth/jwt";
@@ -11,6 +10,9 @@ export type ExtendedUser = DefaultSession["user"] & {
   isOAuth: boolean;
   agencyDetailsId: string | null;
   agencyCategory?: string;
+  gpProfileId?: string | null;
+  activeGpProfileId?: string | null;
+  gpCode?: string | null;
 };
 
 declare module "next-auth" {
@@ -27,6 +29,9 @@ declare module "next-auth/jwt" {
     role: UserRole;
     agencyDetailsId: string | null;
     agencyCategory?: string;
+    gpProfileId?: string | null;
+    activeGpProfileId?: string | null;
+    gpCode?: string | null;
   }
 }
 
@@ -40,6 +45,9 @@ declare module "next-auth" {
       role: UserRole;
       agencyDetailsId: string | null;
       agencyCategory?: string;
+      gpProfileId?: string | null;
+      activeGpProfileId?: string | null;
+      gpCode?: string | null;
     };
   }
 }

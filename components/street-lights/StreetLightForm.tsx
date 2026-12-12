@@ -356,7 +356,7 @@ export function StreetLightForm({
               <Input
                 id="roadName"
                 {...register("roadName")}
-                placeholder="e.g. Lalpur-Kushmandi Road"
+                placeholder="e.g. Main Village Road"
               />
             </div>
             <div className="space-y-1.5">

@@ -1,13 +1,18 @@
 import React from "react";
 import DigitalCertificateForm from "@/components/digital-certificate/DigitalCertificateForm";
 import { FileBadge2 } from "lucide-react";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Apply for Digital Birth & Death Certificate | Kushmandi GP",
-  description: "Official online application for issue of Digital Birth / Death Certificate in No. 3 Kushmandi Gram Panchayat.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Apply for Digital Birth & Death Certificate | ${gp.gpnameinshort} GP`,
+    description: `Official online application for issue of Digital Birth / Death Certificate in ${gp.gpname}.`,
+  };
+}
 
-export default function DigitalCertificateApplyPage() {
+export default async function DigitalCertificateApplyPage() {
+  const gp = await getActiveGPProfile();
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/20 py-6 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto  space-y-6">
@@ -20,7 +25,7 @@ export default function DigitalCertificateApplyPage() {
             </h1>
           </div>
           <p className="text-base font-medium text-foreground">
-            No. 3 Kushmandi Gram Panchayat, Block – Hili, Dakshin Dinajpur
+            {gp.gpname}, Block – {gp.blockname}, {gp.district}
           </p>
           <p className="text-xs text-muted-foreground max-w-xl mx-auto">
             Submit your application for verification of records and issuance of official Digital Birth or Death Certificate. You will be able to print your official application form immediately.
@@ -37,7 +42,7 @@ export default function DigitalCertificateApplyPage() {
 
         {/* Footer info */}
         <footer className="text-center text-xs text-muted-foreground pt-4 space-y-1">
-          <p>Office of the Sub-Registrar of Births & Deaths &bull; No. 3 Kushmandi Gram Panchayat</p>
+          <p>Office of the Sub-Registrar of Births & Deaths &bull; {gp.gpname}</p>
           <p>Ensure all registration details provided match your existing hospital or GP records for faster verification.</p>
         </footer>
       </div>

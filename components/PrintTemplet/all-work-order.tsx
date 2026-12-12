@@ -1,7 +1,8 @@
 "use client";
 
 import { generate } from "@pdfme/generator";
-import type { Template } from "@pdfme/common";
+import { loadJSONTemplate } from "@/lib/loadJSONTemplate";
+import type { GPInfo } from "@/constants/gpinfor";
 import {
   text,
   image,
@@ -13,21 +14,30 @@ import {
 } from "@pdfme/schemas";
 
 // Client-side PDF generation
-export async function generateworkorderPDFAll(inputs: any[]) {
+export async function generateworkorderPDFAll(
+  inputs: any[],
+  gpProfile?: Partial<GPInfo> | null
+) {
   try {
-    // 1. Fetch the template from public directory
-    const templateResponse = await fetch(
-      "/templates/workordercertificate.json"
-    );
-    if (!templateResponse.ok) {
-      throw new Error(
-        `Failed to load template: ${templateResponse.statusText}`
-      );
+    let resolvedGp = gpProfile ?? null;
+    if (!resolvedGp && typeof window !== "undefined") {
+      try {
+        const res = await fetch("/api/gp-profiles", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          resolvedGp = data?.activeGp ?? null;
+        }
+      } catch {
+        // fallback to defaults in loadJSONTemplate
+      }
     }
 
-    const template: Template = await templateResponse.json();
+    const template = await loadJSONTemplate(
+      "/templates/workordercertificate.json",
+      resolvedGp
+    );
 
-    // 2. Generate PDF
+    // Generate PDF
     const pdf = await generate({
       template,
       inputs,
@@ -42,18 +52,18 @@ export async function generateworkorderPDFAll(inputs: any[]) {
       },
     });
 
-    // 3. Create a download link
+    // Create a download link
     const blob = new Blob([pdf], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
 
-    // 4. Create and click a download link
+    // Create and click a download link
     const link = document.createElement("a");
     link.href = url;
     link.download = `work-order-certificates-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
 
-    // 5. Clean up
+    // Clean up
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 

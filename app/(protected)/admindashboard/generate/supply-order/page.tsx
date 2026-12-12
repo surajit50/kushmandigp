@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import React from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { columns } from "./columns";
@@ -13,7 +14,10 @@ interface SupplyOrderPageProps {
 }
 
 const SupplyOrderPage = async ({ searchParams }: SupplyOrderPageProps) => {
-  const { financialYear } = await searchParams;
+  const [{ financialYear }, gpProfileId] = await Promise.all([
+    searchParams,
+    getActiveGpProfileId(),
+  ]);
 
   let whereClause: any = {
     Bidagency: {
@@ -45,7 +49,7 @@ const SupplyOrderPage = async ({ searchParams }: SupplyOrderPageProps) => {
   }
 
   const workOrders = await db.workorderdetails.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       awardofcontractdetails: true,
       Bidagency: {

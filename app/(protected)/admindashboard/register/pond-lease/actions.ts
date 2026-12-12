@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 import { addYears, addMonths } from "date-fns";
 import {
@@ -18,13 +19,17 @@ import {
 
 export async function getPonds() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const ponds = await db.pond.findMany({
-      where: {
-        status: "AVAILABLE",
-        NOT: {
-          pondType: "PUBLIC",
+      where: withGpScope(
+        {
+          status: "AVAILABLE",
+          NOT: {
+            pondType: "PUBLIC",
+          },
         },
-      },
+        gpProfileId,
+      ),
       orderBy: { createdAt: "desc" },
     });
     return ponds;
@@ -36,8 +41,9 @@ export async function getPonds() {
 
 export async function getPublicPonds() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const ponds = await db.pond.findMany({
-      where: { pondType: "PUBLIC" },
+      where: withGpScope({ pondType: "PUBLIC" }, gpProfileId),
       orderBy: { name: "asc" },
       include: {
         publicPayments: {
@@ -109,6 +115,8 @@ export async function createPondLease(data: PondLeaseFormValues) {
     ...dbData
   } = validated;
 
+  const gpProfileId = await getActiveGpProfileId(pond.gpProfileId);
+
   const lease = await db.$transaction(async (tx) => {
     const createdLease = await tx.pondLease.create({
       data: {
@@ -118,6 +126,7 @@ export async function createPondLease(data: PondLeaseFormValues) {
         paidAmount: 0,
         pendingAmount: totalAmount,
         status: "ACTIVE",
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 
@@ -208,9 +217,13 @@ export async function addPondLeasePayment(
 
       /* Create payment */
 
+      const paymentGpId = await getActiveGpProfileId(lease.gpProfileId);
       const payment =
         await tx.pondLeasePayment.create({
-          data: validated,
+          data: {
+            ...validated,
+            ...(paymentGpId ? { gpProfileId: paymentGpId } : {}),
+          },
         });
 
       const newPaidAmount =
@@ -431,8 +444,12 @@ export async function addPondPublicPayment(
     throw new Error("Selected pond is not a public pond.");
   }
 
+  const paymentGpId = await getActiveGpProfileId(pond.gpProfileId);
   const payment = await db.pondPublicPayment.create({
-    data: validated,
+    data: {
+      ...validated,
+      ...(paymentGpId ? { gpProfileId: paymentGpId } : {}),
+    },
   });
 
   revalidatePath("/admindashboard/register/pond-lease");

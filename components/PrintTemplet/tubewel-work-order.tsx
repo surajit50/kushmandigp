@@ -6,6 +6,8 @@ import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer } from "lucide-react";
 import { TubewellWorkOrderWithRelations } from "@/types";
+import { resolveGPInfo } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Props {
   workOrder?: TubewellWorkOrderWithRelations;
@@ -20,6 +22,8 @@ export const TubewelWorkOrder = ({
   allMaterials,
   gpProfile,
 }: Props) => {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {
@@ -41,7 +45,7 @@ export const TubewelWorkOrder = ({
         doc.setFont("helvetica", "bold");
         doc.setFontSize(22);
         doc.text(
-          gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat",
+          gpInfo.gpname,
           pageWidth / 2,
           18,
           { align: "center" }
@@ -51,8 +55,7 @@ export const TubewelWorkOrder = ({
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
         doc.text(
-          gpProfile?.gpaddress ||
-          "PO: Trimohini, Block: Hilli, District: Dakshin Dinajpur",
+          gpInfo.gpaddress,
           pageWidth / 2,
           24,
           { align: "center" }
@@ -266,7 +269,7 @@ export const TubewelWorkOrder = ({
         doc.setFontSize(10);
         doc.text("Pradhan", pageWidth - 40, pradhanY + 5, { align: "center" });
         doc.text(
-          gpProfile?.gpname || "No. 3 Kushmandi Gram Panchayat",
+          gpInfo.gpname,
           pageWidth - 40,
           pradhanY + 10,
           { align: "center" }

@@ -8,12 +8,13 @@ import {
 } from "@/utils/financialYear";
 import { FinancialYearSelector } from "../_components/financial-year-selector";
 import { PrintButton } from "../_components/print-button";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export default async function EarnestMoneyReportPage({
   searchParams,
 }: AppPageProps) {
-  const resolved = await searchParams;
+  const [resolved, gp] = await Promise.all([searchParams, getActiveGPProfile()]);
+  const gpcode = gp.gpcode;
 
   const financialYear =
     (resolved?.financialYear as string) || getCurrentFinancialYear();

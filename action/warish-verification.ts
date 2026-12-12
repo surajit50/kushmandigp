@@ -3,16 +3,22 @@
 import { WarishApplication, WarishDetail } from "@prisma/client";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-
-
-export async function verifyWarishApplication(refNo: string) {
+export async function verifyWarishApplication(
+  refNo: string,
+  gpProfileId?: string
+) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     // Find the application by reference number
     const application = await db.warishApplication.findFirst({
-      where: {
-        warishRefNo: refNo,
-      },
+      where: withGpScope(
+        {
+          warishRefNo: refNo,
+        },
+        activeGpId
+      ),
     });
 
     console.log("Application found:", application);

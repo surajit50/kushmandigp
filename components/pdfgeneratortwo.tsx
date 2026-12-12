@@ -1,4 +1,5 @@
 import { loadJSONTemplate } from "@/lib/loadJSONTemplate";
+import type { GPInfo } from "@/constants/gpinfor";
 import { generate } from "@pdfme/generator";
 import {
   text,
@@ -10,21 +11,34 @@ import {
   barcodes,
 } from "@pdfme/schemas";
 
-export async function generatePDF(templatePath: string, inputs: any[]) {
+async function resolveBrowserActiveGP(
+  gpProfile?: Partial<GPInfo> | null
+): Promise<Partial<GPInfo> | null> {
+  if (gpProfile) return gpProfile;
+  if (typeof window === "undefined") return null;
   try {
-    // Ensure the template path is valid and log for debugging
+    const res = await fetch("/api/gp-profiles", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.activeGp ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generatePDF(
+  templatePath: string,
+  inputs: any[],
+  gpProfile?: Partial<GPInfo> | null
+) {
+  try {
     if (!templatePath) {
       throw new Error("Template path is required");
     }
 
-    console.log(`Loading template from: ${templatePath}`);
+    const resolvedGp = await resolveBrowserActiveGP(gpProfile);
+    const template = await loadJSONTemplate(templatePath, resolvedGp);
 
-    // Load the JSON template from the path
-    const template = await loadJSONTemplate(templatePath);
-
-    console.log("Template loaded successfully");
-
-    // Generate the PDF using the provided template and inputs
     const pdf = await generate({
       template,
       inputs,

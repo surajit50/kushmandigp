@@ -1,5 +1,6 @@
 import { getBills } from "@/action/tubewell";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Plus, Receipt } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,16 @@ import { StatsCard } from "../_components/stats-card";
 export const dynamic = "force-dynamic";
 
 export default async function BillsPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const [bills, stats, pendingCount] = await Promise.all([
     getBills(),
     db.tubewellBill.aggregate({
+      where: withGpScope({}, gpProfileId),
       _sum: { netAmount: true },
       _count: { id: true },
     }),
     db.tubewellBill.count({
-      where: { status: "GENERATED" },
+      where: withGpScope({ status: "GENERATED" }, gpProfileId),
     }),
   ]);
 

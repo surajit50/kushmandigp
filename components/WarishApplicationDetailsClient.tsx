@@ -21,6 +21,7 @@ import { Badge } from "./ui/badge";
 import { cn } from "@/lib/utils";
 import { CopyApplicationId } from "./copy-application-id";
 import { processWarishDetails } from "@/utils/warishUtils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface WarishApplicationDetailsClientProps {
   application: any; // Using any for simplicity as it includes documents
@@ -35,6 +36,7 @@ export default function WarishApplicationDetailsClient({
   initialMemoNumber,
   onClose,
 }: WarishApplicationDetailsClientProps) {
+  const { gpInfo } = useActiveGP();
   const rootWarishDetails = processWarishDetails(application);
 
   return (
@@ -184,8 +186,14 @@ function ApplicationOverview({
                 label="Post Office / ডাকঘর"
                 value={application.postOffice}
               />
-              <InfoItem label="Police Station / থানা" value="Hili" />
-              <InfoItem label="District / জেলা" value="Dakshin Dinajpur" />
+              <InfoItem
+                label="Police Station / থানা"
+                value={gpInfo.policeStation || gpInfo.blockname || "N/A"}
+              />
+              <InfoItem
+                label="District / জেলা"
+                value={gpInfo.district || "N/A"}
+              />
             </InfoGrid>
           </SectionWrapper>
         </div>

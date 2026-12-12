@@ -1,15 +1,17 @@
 import { Suspense } from "react"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import AdminCorrectionRequestsClientPage from "./client-page"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import type { CorrectionRequest, CorrectionRequestTargetType } from "./types"
 
 async function AdminCorrectionRequestsContent() {
+  const gpProfileId = await getActiveGpProfileId()
   // Get all requests with different statuses
   const [pendingRequests, approvedRequests, rejectedRequests, stats] = await Promise.all([
     db.warishModificationRequest.findMany({
-      where: { status: "pending" },
+      where: withGpScope({ status: "pending" }, gpProfileId),
       orderBy: { requestedDate: "desc" },
       include: {
         warishApplication: {
@@ -22,7 +24,7 @@ async function AdminCorrectionRequestsContent() {
       },
     }),
     db.warishModificationRequest.findMany({
-      where: { status: "approved" },
+      where: withGpScope({ status: "approved" }, gpProfileId),
       orderBy: { reviewedDate: "desc" },
       take: 20,
       include: {
@@ -36,7 +38,7 @@ async function AdminCorrectionRequestsContent() {
       },
     }),
     db.warishModificationRequest.findMany({
-      where: { status: "rejected" },
+      where: withGpScope({ status: "rejected" }, gpProfileId),
       orderBy: { reviewedDate: "desc" },
       take: 20,
       include: {
@@ -51,6 +53,7 @@ async function AdminCorrectionRequestsContent() {
     }),
     db.warishModificationRequest.groupBy({
       by: ["status"],
+      where: withGpScope({}, gpProfileId),
       _count: {
         status: true,
       },

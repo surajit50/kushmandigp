@@ -22,7 +22,7 @@ import { WorkOrderStatus } from "@/components/work-order-status";
 import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
-import { gpcode, gpnameinshort } from "@/constants/gpinfor";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 
 export default async function AwardOfContractPage({
   searchParams,
@@ -30,17 +30,23 @@ export default async function AwardOfContractPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const resolved = await searchParams;
+  const gp = await getActiveGPProfile();
+  const gpcode = gp.gpcode;
+  const gpnameinshort = gp.gpnameinshort;
 
   const allWorkOrders = await db.workorderdetails.findMany({
-    where: {
-      Bidagency: {
-        WorksDetail: {
-          workStatus: {
-            in: ["workorder", "yettostart"],
+    where: withGpScope(
+      {
+        Bidagency: {
+          WorksDetail: {
+            workStatus: {
+              in: ["workorder", "yettostart"],
+            },
           },
         },
       },
-    },
+      gp.id,
+    ),
     include: {
       awardofcontractdetails: true,
       Bidagency: {

@@ -6,6 +6,7 @@ import {
   sentStartWorkNoticeEmail,
 } from "@/lib/mail";
 import { db } from "@/lib/db";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export async function sendNoticeEmail(
   noticeId: string,
@@ -27,6 +28,7 @@ export async function sendNoticeEmail(
     }
 
     const email = notice.agency.email;
+    const gpInfo = await getActiveGPProfile(notice.gpProfileId);
 
     switch (type) {
       case "award":
@@ -35,7 +37,8 @@ export async function sendNoticeEmail(
           data.nitNumber,
           new Date(data.nitDate),
           data.workslno,
-          notice.agency.name
+          notice.agency.name,
+          gpInfo.gpnameinshort
         );
         break;
       case "confirmation":
@@ -47,7 +50,8 @@ export async function sendNoticeEmail(
           data.nitNumber,
           data.workDescription,
           data.estimatedAmount,
-          data.completionPeriod
+          data.completionPeriod,
+          gpInfo.gpnameinshort
         );
         break;
       case "startWork":
@@ -57,7 +61,8 @@ export async function sendNoticeEmail(
           data.workOrderNumber,
           data.workDescription,
           data.startDate,
-          data.completionDate
+          data.completionDate,
+          gpInfo.gpnameinshort
         );
         break;
       default:

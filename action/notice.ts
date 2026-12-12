@@ -11,6 +11,7 @@ import { NoticeTypes, NoticeStatus } from "@prisma/client"
 import { currentUser } from "@/lib/auth"
 import { Buffer } from "buffer"
 import { deleteFromCloudinary, uploadToCloudinary } from "@/lib/cloudinary"
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -21,7 +22,7 @@ cloudinary.config({
 export async function createStartWorkNotice(formData: FormData) {
   try {
     const user = await currentUser();
-    if (!user || user.role !== "admin") {
+    if (!user || !["admin", "superadmin"].includes(user.role)) {
       return { success: false, error: "Unauthorized" };
     }
 
@@ -59,7 +60,12 @@ export async function createStartWorkNotice(formData: FormData) {
       return { success: false, error: "Work not found" };
     }
 
-    const reference = `SW/${work.nitDetails.memoNumber}/${work.workslno}/${new Date().getFullYear()}`;
+    const activeGpId = work.gpProfileId || (await getActiveGpProfileId(user.gpProfileId));
+    const gpInfo = await getActiveGPProfile(activeGpId);
+    const gpPrefix = gpInfo.gpshortname || gpInfo.gpcode;
+    const reference = gpPrefix
+      ? `SW/${gpPrefix}/${work.nitDetails.memoNumber}/${work.workslno}/${new Date().getFullYear()}`
+      : `SW/${work.nitDetails.memoNumber}/${work.workslno}/${new Date().getFullYear()}`;
 
     const workOrderBlobs = formData.getAll("workOrderFiles").filter((v): v is File => v instanceof File);
     const officialLetterBlobs = formData.getAll("officialLetterFiles").filter((v): v is File => v instanceof File);
@@ -126,6 +132,7 @@ export async function createStartWorkNotice(formData: FormData) {
         type: "Agency",
         reference: reference,
         agencyId: agencyId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         files: {
           create: uploadedPapers.map((paper) => ({
             name: paper.name,
@@ -154,6 +161,7 @@ export async function createStartWorkNotice(formData: FormData) {
           imageUrl: uploadedPhotos[i].url,
           publicId: uploadedPhotos[i].publicId,
           isVerified: false,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     }
@@ -249,6 +257,10 @@ export async function createNotice(formData: FormData) {
       }
     }
 
+    const activeGpId = await getActiveGpProfileId(
+      (formData.get("gpProfileId") as string | null) || undefined
+    );
+
     const notice = await db.notice.create({
       data: {
         title: validatedFields.title,
@@ -257,6 +269,7 @@ export async function createNotice(formData: FormData) {
         type: validatedFields.type,
         reference: validatedFields.reference,
         agencyId: (validatedFields.type as string) === "Agency" ? (validatedFields.agencyId || null) : null,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         files: {
           create: validatedFields.files.map((file) => ({
             name: file.name,
@@ -286,7 +299,7 @@ export async function createNotice(formData: FormData) {
 export async function updateNoticeStatus(id: string, status: NoticeStatus) {
   try {
     const user = await currentUser();
-    if (!user || user.role !== "admin") return { success: false, error: "Unauthorized" };
+    if (!user || !["admin", "superadmin"].includes(user.role)) return { success: false, error: "Unauthorized" };
 
     await db.notice.update({
       where: { id },
@@ -307,21 +320,25 @@ export async function getUnreadAgencyNotices() {
     if (!user || !user.id || user.role !== "agency") return { success: false, data: [] };
 
     const agencyId = user.agencyDetailsId;
+    const activeGpId = await getActiveGpProfileId(user.gpProfileId);
 
     const unreadNotices = await db.notice.findMany({
-      where: {
-        type: "Agency",
-        status: "OPEN",
-        OR: [
-          { agencyId: null },
-          { agencyId: agencyId || undefined },
-        ],
-        acknowledgments: {
-          none: {
-            userId: user.id,
+      where: withGpScope(
+        {
+          type: "Agency",
+          status: "OPEN",
+          OR: [
+            { agencyId: null },
+            { agencyId: agencyId || undefined },
+          ],
+          acknowledgments: {
+            none: {
+              userId: user.id,
+            },
           },
         },
-      },
+        activeGpId
+      ),
       include: {
         files: true,
       },
@@ -363,12 +380,19 @@ export async function acknowledgeNotice(noticeId: string) {
   }
 }
 
-export async function getNotices(type?: NoticeTypes, page = 1, limit = 10) {
+export async function getNotices(
+  type?: NoticeTypes,
+  page = 1,
+  limit = 10,
+  gpProfileId?: string
+) {
   try {
     const skip = (page - 1) * limit
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     
     // Default to excluding 'Agency' notices if no specific type is requested
-    const where = type ? { type } : { type: { not: "Agency" as NoticeTypes } }
+    const baseWhere = type ? { type } : { type: { not: "Agency" as NoticeTypes } }
+    const where = withGpScope(baseWhere, activeGpId)
 
     const [notices, total] = await Promise.all([
       db.notice.findMany({

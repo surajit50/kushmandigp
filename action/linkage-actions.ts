@@ -3,6 +3,7 @@
  import { revalidatePath } from "next/cache";
  import { db } from "@/lib/db";
  import { currentUser, createNotification } from "@/lib/auth";
+ import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
  import { ZodError } from "zod";
  import {
    LinkageApplicationStatus,
@@ -58,7 +59,8 @@ async function createBeneficiariesRecursively(
   tx: any,
   parentId: string | undefined,
   nodes: BeneficiaryTreeInput[],
-  target: { type: 'application' | 'certificate', id: string }
+  target: { type: 'application' | 'certificate', id: string },
+  gpProfileId?: string | null
 ) {
   for (const node of nodes) {
     const data: any = {
@@ -68,6 +70,7 @@ async function createBeneficiariesRecursively(
       gender: node.gender,
       livingStatus: node.livingStatus,
       parentId,
+      ...(gpProfileId ? { gpProfileId } : {}),
     };
 
     if (target.type === 'application') {
@@ -82,7 +85,7 @@ async function createBeneficiariesRecursively(
     );
 
     if (node.children && node.children.length > 0) {
-      await createBeneficiariesRecursively(tx, created.id, node.children, target);
+      await createBeneficiariesRecursively(tx, created.id, node.children, target, gpProfileId);
     }
   }
 }
@@ -90,7 +93,8 @@ async function createBeneficiariesRecursively(
 async function copyApplicationBeneficiariesToCertificate(
   tx: any,
   applicationId: string,
-  certificateId: string
+  certificateId: string,
+  gpProfileId?: string | null
 ) {
   const appBeneficiaries = await tx.linkageApplicationBeneficiary.findMany({
     where: { applicationId },
@@ -134,17 +138,25 @@ async function copyApplicationBeneficiariesToCertificate(
   await createFromParent(null);
 }
 
-async function generateLinkageApplicationNo(): Promise<string> {
+async function generateLinkageApplicationNo(
+  gpProfileId?: string | null
+): Promise<string> {
   const currentDate = new Date();
   const currentYear = currentDate.getFullYear();
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  const gpInfo = await getActiveGPProfile(activeGpId);
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "").trim().replace(/[^A-Za-z0-9_-]/g, "");
 
   const latestApplication = await db.linkageApplication.findFirst({
-    where: {
-      createdAt: {
-        gte: new Date(currentYear, 0, 1),
-        lt: new Date(currentYear + 1, 0, 1),
+    where: withGpScope(
+      {
+        createdAt: {
+          gte: new Date(currentYear, 0, 1),
+          lt: new Date(currentYear + 1, 0, 1),
+        },
       },
-    },
+      activeGpId
+    ),
     orderBy: {
       createdAt: "desc",
     },
@@ -161,25 +173,31 @@ async function generateLinkageApplicationNo(): Promise<string> {
         sequenceNumber = parseInt(matchOld[1], 10) + 1;
       } else {
         const count = await db.linkageApplication.count({
-          where: {
-            createdAt: {
-              gte: new Date(currentYear, 0, 1),
-              lt: new Date(currentYear + 1, 0, 1),
+          where: withGpScope(
+            {
+              createdAt: {
+                gte: new Date(currentYear, 0, 1),
+                lt: new Date(currentYear + 1, 0, 1),
+              },
             },
-          },
+            activeGpId
+          ),
         });
         sequenceNumber = count + 1;
       }
     }
   }
 
-  return `ACK/LNK/${currentYear}/${sequenceNumber.toString().padStart(4, "0")}`;
+  return gpPrefix
+    ? `ACK/${gpPrefix}/LNK/${currentYear}/${sequenceNumber.toString().padStart(4, "0")}`
+    : `ACK/LNK/${currentYear}/${sequenceNumber.toString().padStart(4, "0")}`;
 }
 
 export async function createLinkageApplication(rawInput: any): Promise<ActionResult> {
   const user = await currentUser();
   if (!user?.id) throw new Error("User not authenticated");
   const userId = user.id;
+  const activeGpId = await getActiveGpProfileId(user.gpProfileId);
 
   try {
     const validated = CreateLinkageApplicationSchema.parse(rawInput);
@@ -187,27 +205,30 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
 
     // Check duplicate entry except REJECTED status
     const existingApplication = await db.linkageApplication.findFirst({
-      where: {
-        AND: [
-          {
-            applicantName: {
-              equals: input.applicantName.trim(),
-              mode: "insensitive" as const,
+      where: withGpScope(
+        {
+          AND: [
+            {
+              applicantName: {
+                equals: input.applicantName.trim(),
+                mode: "insensitive" as const,
+              },
             },
-          },
-          ...(input.linkedEntityName ? [{
-            linkedEntityName: {
-              equals: input.linkedEntityName.trim(),
-              mode: "insensitive" as const,
+            ...(input.linkedEntityName ? [{
+              linkedEntityName: {
+                equals: input.linkedEntityName.trim(),
+                mode: "insensitive" as const,
+              },
+            }] : []),
+            {
+              status: {
+                not: LinkageApplicationStatus.REJECTED,
+              },
             },
-          }] : []),
-          {
-            status: {
-              not: LinkageApplicationStatus.REJECTED,
-            },
-          },
-        ],
-      },
+          ],
+        },
+        activeGpId
+      ),
     });
 
     if (existingApplication) {
@@ -218,7 +239,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
     }
 
     return await db.$transaction(async (tx) => {
-      const applicationNo = input.applicationNo || await generateLinkageApplicationNo();
+      const applicationNo = input.applicationNo || await generateLinkageApplicationNo(activeGpId);
 
       const exists = await tx.linkageApplication.findUnique({
         where: { applicationNo },
@@ -247,6 +268,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
         documents: input.documents || [],
         status: LinkageApplicationStatus.VALIDATION_PENDING,
         submittedAt: new Date(),
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       };
 
       const app = await tx.linkageApplication.create({
@@ -254,7 +276,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
       });
 
       if (input.beneficiariesTree && input.beneficiariesTree.length > 0) {
-        await createBeneficiariesRecursively(tx, undefined, input.beneficiariesTree, { type: 'application', id: app.id });
+        await createBeneficiariesRecursively(tx, undefined, input.beneficiariesTree, { type: 'application', id: app.id }, activeGpId);
       } else if (input.beneficiaries && input.beneficiaries.length > 0) {
         const hasNestedChildren = input.beneficiaries.some(
           (b: BeneficiaryInput) => Array.isArray(b.children) && b.children.length > 0
@@ -262,7 +284,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
 
         if (hasNestedChildren) {
           const nodes = mapBeneficiaryInputToTreeNodes(input.beneficiaries);
-          await createBeneficiariesRecursively(tx, undefined, nodes, { type: 'application', id: app.id });
+          await createBeneficiariesRecursively(tx, undefined, nodes, { type: 'application', id: app.id }, activeGpId);
         } else {
           for (const b of input.beneficiaries) {
             await tx.linkageApplicationBeneficiary.create({
@@ -273,6 +295,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
                 livingStatus: b.livingStatus,
                 parentId: b.parentId || undefined,
                 applicationId: app.id,
+                ...(activeGpId ? { gpProfileId: activeGpId } : {}),
               },
             });
           }
@@ -307,9 +330,14 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
  
  export async function listLinkageApplications(params?: {
    status?: LinkageApplicationStatus;
+   gpProfileId?: string;
  }): Promise<ActionResult> {
    try {
-     const where = params?.status ? { status: params.status } : {};
+     const activeGpId = await getActiveGpProfileId(params?.gpProfileId);
+     const where = withGpScope(
+       params?.status ? { status: params.status } : {},
+       activeGpId
+     );
      const items = await db.linkageApplication.findMany({
        where,
        orderBy: { createdAt: "desc" },
@@ -463,6 +491,12 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
          throw new Error("Certificate number already exists");
        }
 
+       const linkedApp = await tx.linkageApplication.findUnique({
+         where: { id: input.applicationId },
+         select: { gpProfileId: true },
+       });
+       const activeGpId = linkedApp?.gpProfileId || (await getActiveGpProfileId());
+
        const cert = await tx.linkageCertificate.create({
          data: {
            applicationId: input.applicationId,
@@ -475,11 +509,12 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
            conditions: input.conditions || [],
            signedBy: input.signedBy,
            signedDesignation: input.signedDesignation,
+           ...(activeGpId ? { gpProfileId: activeGpId } : {}),
          },
        });
 
       if (input.beneficiariesTree && input.beneficiariesTree.length > 0) {
-        await createBeneficiariesRecursively(tx, undefined, input.beneficiariesTree, { type: 'certificate', id: cert.id });
+        await createBeneficiariesRecursively(tx, undefined, input.beneficiariesTree, { type: 'certificate', id: cert.id }, activeGpId);
       } else if (input.beneficiaries && input.beneficiaries.length > 0) {
         const hasNestedChildren = input.beneficiaries.some(
           (b: BeneficiaryInput) => Array.isArray(b.children) && b.children.length > 0
@@ -487,7 +522,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
 
         if (hasNestedChildren) {
           const nodes = mapBeneficiaryInputToTreeNodes(input.beneficiaries);
-          await createBeneficiariesRecursively(tx, undefined, nodes, { type: 'certificate', id: cert.id });
+          await createBeneficiariesRecursively(tx, undefined, nodes, { type: 'certificate', id: cert.id }, activeGpId);
         } else {
           for (const b of input.beneficiaries) {
             await tx.linkageBeneficiary.create({
@@ -498,6 +533,7 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
                 livingStatus: b.livingStatus,
                 parentId: b.parentId || undefined,
                 certificateId: cert.id,
+                ...(activeGpId ? { gpProfileId: activeGpId } : {}),
               },
             });
           }
@@ -507,7 +543,8 @@ export async function createLinkageApplication(rawInput: any): Promise<ActionRes
         await copyApplicationBeneficiariesToCertificate(
           tx,
           input.applicationId,
-          cert.id
+          cert.id,
+          activeGpId
         );
        }
 

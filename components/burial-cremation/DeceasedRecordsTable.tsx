@@ -181,7 +181,7 @@ export function DeceasedRecordsTable({
   const [approvalRemarks, setApprovalRemarks] = useState("");
 
   const [issueModal, setIssueModal] = useState<DeceasedRecordItem | null>(null);
-  const [issuePlace, setIssuePlace] = useState("Kushmandi");
+  const [issuePlace, setIssuePlace] = useState("");
   const [authorityName, setAuthorityName] = useState(defaultAuthorityName);
   const [authorityDesignation, setAuthorityDesignation] = useState(
     "Pradhan / Authorized Officer"

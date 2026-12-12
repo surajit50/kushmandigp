@@ -714,6 +714,11 @@ export const agencyMenuItems: MenuItemProps[] = [
 export const superAdminMenuItems: MenuItemProps[] = [
   createMenuItem("Super Admin Dashboard", ["superadmin"], `${BASE_URLS.superadmin}/home`, MdDashboard, COLORS.blue),
 
+  createMenuItem("Gram Panchayats", ["superadmin"], undefined, MdHolidayVillage, COLORS.teal, [
+    createMenuItem("Manage Gram Panchayats", ["superadmin"], `${BASE_URLS.superadmin}/gram-panchayats`, FaChevronCircleRight, COLORS.teal),
+    createMenuItem("Switch Active GP", ["superadmin"], `${BASE_URLS.superadmin}/switch-gp`, FaChevronCircleRight, COLORS.blue),
+  ]),
+
   createMenuItem("Profile & Account", ["superadmin"], undefined, MdAccountCircle, COLORS.purple, [
     createMenuItem("View Profile", ["superadmin"], `${BASE_URLS.superadmin}/profile`, FaChevronCircleRight, COLORS.indigo),
     createMenuItem("Change Password", ["superadmin"], `${BASE_URLS.superadmin}/profile/change-password`, FaChevronCircleRight, COLORS.red),

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   Table,
   TableBody,
@@ -21,7 +22,10 @@ export default async function GovernmentSchemesPage() {
   let schemes: GovernmentScheme[] = [];
 
   try {
-    schemes = await db.governmentScheme.findMany();
+    const gpProfileId = await getActiveGpProfileId();
+    schemes = await db.governmentScheme.findMany({
+      where: withGpScope({}, gpProfileId),
+    });
   } catch (error) {
     console.error("Failed to fetch government schemes:", error);
   }

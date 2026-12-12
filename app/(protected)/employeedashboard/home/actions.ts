@@ -2,6 +2,7 @@
 
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function toggleAttendance() {
@@ -29,6 +30,7 @@ export async function toggleAttendance() {
   const now = new Date();
 
   if (!existingAttendance) {
+    const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
     // Check-in
     await db.attendance.create({
       data: {
@@ -36,6 +38,7 @@ export async function toggleAttendance() {
         date: todayStart,
         checkIn: now,
         status: "PRESENT",
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
   } else if (!existingAttendance.checkOut) {

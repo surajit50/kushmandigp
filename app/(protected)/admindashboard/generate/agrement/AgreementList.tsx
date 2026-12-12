@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Agreement } from "@/types/agreement";
 import { AgrementCertificate } from "@/components/PrintTemplet/Agrement-certificate";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,8 +37,8 @@ function getNitMeta(agreement: Agreement) {
   };
 }
 
-function getNitLabel(memoNumber: number, memoDate: Date) {
-  return `${memoNumber}/${gpcode}/${memoDate.getFullYear()}`;
+function getNitLabel(memoNumber: number, memoDate: Date, code: string) {
+  return `${memoNumber}/${code}/${memoDate.getFullYear()}`;
 }
 
 interface AgreementListProps {
@@ -47,6 +47,8 @@ interface AgreementListProps {
 
 export function AgreementList({ agreements }: AgreementListProps) {
   const [query, setQuery] = useState("");
+  const { gpInfo } = useActiveGP();
+  const activeGpCode = gpInfo.gpcode || "GP";
 
   const groups = useMemo<NitGroup[]>(() => {
     const map = new Map<string, NitGroup>();
@@ -74,7 +76,8 @@ export function AgreementList({ agreements }: AgreementListProps) {
       .map((group) => {
         const nitMatch = getNitLabel(
           group.memoNumber,
-          group.memoDate
+          group.memoDate,
+          activeGpCode
         )
           .toLowerCase()
           .includes(q);

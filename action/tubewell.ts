@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { getActiveTubewellLaborRates } from "./tubewell-labor-rate";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ==========================================
 // HELPERS
@@ -33,9 +34,17 @@ export async function createMistri(data: {
   bankName?: string;
   accountNumber?: string;
   ifscCode?: string;
+  gpProfileId?: string;
 }) {
   try {
-    const newMistri = await db.mistri.create({ data });
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+    const { gpProfileId: _gp, ...mistriData } = data;
+    const newMistri = await db.mistri.create({
+      data: {
+        ...mistriData,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
+    });
     revalidateTag("mistris", "max");
     revalidatePath("/admindashboard/tubewell/mistri");
     return newMistri;
@@ -68,15 +77,20 @@ export async function updateMistri(
   }
 }
 
-export const getMistris = unstable_cache(
-  async () =>
+const getCachedMistris = unstable_cache(
+  async (gpProfileId: string | null) =>
     db.mistri.findMany({
-      where: { isActive: true },
+      where: withGpScope({ isActive: true }, gpProfileId),
       orderBy: { name: "asc" },
     }),
   ["mistris"],
   { tags: ["mistris"] }
 );
+
+export async function getMistris(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return getCachedMistris(activeGpId);
+}
 
 // ==========================================
 // MATERIAL & STOCK ACTIONS
@@ -88,11 +102,15 @@ export async function createTubewellMaterial(data: {
   unit: string;
   rate: number;
   stock?: number;
+  gpProfileId?: string;
 }) {
   try {
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+    const { gpProfileId: _gp, ...materialData } = data;
     const material = await db.tubewellMaterial.create({
       data: {
-        ...data,
+        ...materialData,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         stockLogs: data.stock
           ? {
               create: {
@@ -100,6 +118,7 @@ export async function createTubewellMaterial(data: {
                 quantity: data.stock,
                 rate: data.rate,
                 remarks: "Initial Stock",
+                ...(activeGpId ? { gpProfileId: activeGpId } : {}),
               },
             }
           : undefined,
@@ -154,16 +173,18 @@ export async function addStockToMaterial(
   }
 }
 
-export async function getTubewellMaterials() {
+export async function getTubewellMaterials(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   return db.tubewellMaterial.findMany({
-    where: { isActive: true },
+    where: withGpScope({ isActive: true }, activeGpId),
     orderBy: { name: "asc" },
   });
 }
 
-export async function getStockLogs(materialId?: string) {
+export async function getStockLogs(materialId?: string, gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   return db.tubewellStockLog.findMany({
-    where: materialId ? { materialId } : undefined,
+    where: withGpScope(materialId ? { materialId } : {}, activeGpId),
     include: { material: true },
     orderBy: { createdAt: "desc" },
   });
@@ -181,8 +202,12 @@ export interface MouzaTubewellSummary {
   abandoned: number;
 }
 
-export async function getMouzaWiseTubewellSummary(): Promise<MouzaTubewellSummary[]> {
+export async function getMouzaWiseTubewellSummary(
+  gpProfileId?: string
+): Promise<MouzaTubewellSummary[]> {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   const tubewells = await db.tubewell.findMany({
+    where: withGpScope({}, activeGpId),
     select: {
       mouza: true,
       condition: true,
@@ -227,9 +252,17 @@ export async function submitRepairRequest(data: {
   problemDetails?: string;
   mouza: string;
   tubewellId?: string;
+  gpProfileId?: string;
 }) {
   try {
-    const request = await db.tubewellRepairRequest.create({ data });
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+    const { gpProfileId: _gp, ...reqData } = data;
+    const request = await db.tubewellRepairRequest.create({
+      data: {
+        ...reqData,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
+    });
     revalidateTag("repair-requests", "max");
     revalidatePath("/admindashboard/tubewell/requests");
     return request;
@@ -257,20 +290,30 @@ export async function updateRepairRequestStatus(
   }
 }
 
-export const getRepairRequests = unstable_cache(
-  async () =>
+const getCachedRepairRequests = unstable_cache(
+  async (gpProfileId: string | null) =>
     db.tubewellRepairRequest.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { createdAt: "desc" },
     }),
   ["repair-requests"],
   { tags: ["repair-requests"] }
 );
 
-export async function getApprovedRepairRequests() {
+export async function getRepairRequests(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return getCachedRepairRequests(activeGpId);
+}
+
+export async function getApprovedRepairRequests(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   return db.tubewellRepairRequest.findMany({
-    where: {
-      status: "APPROVED",
-    },
+    where: withGpScope(
+      {
+        status: "APPROVED",
+      },
+      activeGpId
+    ),
     orderBy: { createdAt: "desc" },
   });
 }
@@ -283,20 +326,32 @@ export async function createWorkOrder(data: {
   requestId?: string;
   mistriId: string;
   materials: { materialId: string; quantity: number; rate: number }[];
+  gpProfileId?: string;
 }) {
   if (!data.materials || data.materials.length === 0) {
     throw new Error("Add at least one material before issuing work order.");
   }
 
   const year = getYear();
+  const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+  const gpInfo = await getActiveGPProfile(activeGpId);
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "GP").trim().replace(/[^A-Za-z0-9_-]/g, "");
 
   const lastOrder = await db.tubewellWorkOrder.findFirst({
-    where: { orderNumber: { startsWith: `DGP-TW/WO/${year}/` } },
+    where: withGpScope(
+      {
+        OR: [
+          { orderNumber: { startsWith: `${gpPrefix}-TW/WO/${year}/` } },
+          { orderNumber: { startsWith: `DGP-TW/WO/${year}/` } },
+        ],
+      },
+      activeGpId
+    ),
     orderBy: { orderNumber: "desc" },
     select: { orderNumber: true },
   });
 
-  const orderNumber = `DGP-TW/WO/${year}/${String(nextSerial(lastOrder?.orderNumber)).padStart(3, "0")}`;
+  const orderNumber = `${gpPrefix}-TW/WO/${year}/${String(nextSerial(lastOrder?.orderNumber)).padStart(3, "0")}`;
 
   const order = await db.$transaction(
     async (tx) => {
@@ -313,6 +368,7 @@ export async function createWorkOrder(data: {
           orderNumber,
           requestId: data.requestId ?? null,
           mistriId: data.mistriId,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
 
@@ -322,6 +378,7 @@ export async function createWorkOrder(data: {
           materialId: m.materialId,
           quantity: m.quantity,
           rate: m.rate,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         })),
       });
 
@@ -338,6 +395,7 @@ export async function createWorkOrder(data: {
                   rate: m.rate,
                   remarks: `Issued for Work Order ${orderNumber}`,
                   referenceId: order.id,
+                  ...(activeGpId ? { gpProfileId: activeGpId } : {}),
                 },
               },
             },
@@ -571,9 +629,10 @@ export async function updateWorkOrderStatus(
   }
 }
 
-export const getWorkOrders = unstable_cache(
-  async () =>
+const getCachedWorkOrders = unstable_cache(
+  async (gpProfileId: string | null) =>
     db.tubewellWorkOrder.findMany({
+      where: withGpScope({}, gpProfileId),
       include: {
         mistri: true,
         request: true,
@@ -585,17 +644,36 @@ export const getWorkOrders = unstable_cache(
   { tags: ["work-orders"] }
 );
 
+export async function getWorkOrders(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return getCachedWorkOrders(activeGpId);
+}
+
 // ==========================================
 // BILLING (MUSTOR) ACTIONS
 // ==========================================
 
-export async function generateBill(workOrderIds: string | string[]) {
+export async function generateBill(
+  workOrderIds: string | string[],
+  gpProfileId?: string
+) {
   const ids = Array.isArray(workOrderIds) ? workOrderIds : [workOrderIds];
   const year = getYear();
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  const gpInfo = await getActiveGPProfile(activeGpId);
+  const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "GP").trim().replace(/[^A-Za-z0-9_-]/g, "");
 
   const [lastBill, orders] = await Promise.all([
     db.tubewellBill.findFirst({
-      where: { billNumber: { startsWith: `DGP-TW/BILL/${year}/` } },
+      where: withGpScope(
+        {
+          OR: [
+            { billNumber: { startsWith: `${gpPrefix}-TW/BILL/${year}/` } },
+            { billNumber: { startsWith: `DGP-TW/BILL/${year}/` } },
+          ],
+        },
+        activeGpId
+      ),
       orderBy: { billNumber: "desc" },
       select: { billNumber: true },
     }),
@@ -608,7 +686,7 @@ export async function generateBill(workOrderIds: string | string[]) {
     }),
   ]);
 
-  const billNumber = `DGP-TW/BILL/${year}/${String(nextSerial(lastBill?.billNumber)).padStart(3, "0")}`;
+  const billNumber = `${gpPrefix}-TW/BILL/${year}/${String(nextSerial(lastBill?.billNumber)).padStart(3, "0")}`;
 
   let totalMaterialCost = 0;
   let totalLaborCost = 0;
@@ -624,6 +702,7 @@ export async function generateBill(workOrderIds: string | string[]) {
       totalLaborCost,
       netAmount: totalMaterialCost + totalLaborCost,
       workOrders: { connect: ids.map((id) => ({ id })) },
+      ...(activeGpId ? { gpProfile: { connect: { id: activeGpId } } } : {}),
     },
   });
 
@@ -632,9 +711,10 @@ export async function generateBill(workOrderIds: string | string[]) {
   return result;
 }
 
-export const getBills = unstable_cache(
-  async () =>
+const getCachedBills = unstable_cache(
+  async (gpProfileId: string | null) =>
     db.tubewellBill.findMany({
+      where: withGpScope({}, gpProfileId),
       include: {
         workOrders: {
           select: {
@@ -649,6 +729,11 @@ export const getBills = unstable_cache(
   ["bills"],
   { tags: ["bills"] }
 );
+
+export async function getBills(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return getCachedBills(activeGpId);
+}
 
 export async function updateBillStatus(
   id: string,
@@ -680,7 +765,12 @@ export async function addMasterRollEntry(
     items: { workType: string; quantity: number }[];
   }
 ) {
-  const activeRates = await getActiveTubewellLaborRates();
+  const workOrder = await db.tubewellWorkOrder.findUnique({
+    where: { id: workOrderId },
+    select: { gpProfileId: true },
+  });
+  const activeGpId = workOrder?.gpProfileId || (await getActiveGpProfileId());
+  const activeRates = await getActiveTubewellLaborRates(activeGpId || undefined);
 
   let total = 0;
   const itemsToCreate = data.items.map((item) => {
@@ -696,6 +786,7 @@ export async function addMasterRollEntry(
       nameOfPlace: data.nameOfPlace,
       villageSansad: data.villageSansad,
       total,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       items: { create: itemsToCreate },
     },
   });
@@ -875,24 +966,37 @@ export async function createTubewell(data: {
   remarks?: string;
   imageUrl?: string;
   imagePublicId?: string;
+  gpProfileId?: string;
 }) {
   try {
     const year = getYear();
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+    const gpInfo = await getActiveGPProfile(activeGpId);
+    const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "GP").trim().replace(/[^A-Za-z0-9_-]/g, "");
     let tubewellNo = data.tubewellNo;
     if (!tubewellNo) {
       const last = await db.tubewell.findFirst({
-        where: { tubewellNo: { startsWith: `DGP-TW/${year}/` } },
+        where: withGpScope(
+          {
+            OR: [
+              { tubewellNo: { startsWith: `${gpPrefix}-TW/${year}/` } },
+              { tubewellNo: { startsWith: `DGP-TW/${year}/` } },
+            ],
+          },
+          activeGpId
+        ),
         orderBy: { tubewellNo: "desc" },
         select: { tubewellNo: true },
       });
-      tubewellNo = `DGP-TW/${year}/${String(nextSerial(last?.tubewellNo)).padStart(3, "0")}`;
+      tubewellNo = `${gpPrefix}-TW/${year}/${String(nextSerial(last?.tubewellNo)).padStart(3, "0")}`;
     }
 
-    const { mouzaId, ...rest } = data;
+    const { mouzaId, gpProfileId: _gp, ...rest } = data;
     const tubewell = await db.tubewell.create({
       data: {
         ...rest,
         ...(mouzaId && mouzaId.trim() !== "" ? { mouzaId } : {}),
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         tubewellNo,
       },
     });
@@ -959,16 +1063,18 @@ export async function deleteTubewell(id: string) {
 }
 
 const getCachedTubewells = unstable_cache(
-  async () =>
+  async (gpProfileId: string | null) =>
     db.tubewell.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { createdAt: "desc" },
     }),
   ["tubewells"],
   { tags: ["tubewells"] }
 );
 
-export async function getTubewells() {
-  return getCachedTubewells();
+export async function getTubewells(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return getCachedTubewells(activeGpId);
 }
 
 export async function getTubewellById(id: string) {
@@ -979,7 +1085,8 @@ export async function getTubewellById(id: string) {
 // DASHBOARD STATS
 // ==========================================
 
-export async function getTubewellDashboardStats() {
+export async function getTubewellDashboardStats(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   const [
     totalTubewells,
     defectiveTubewells,
@@ -991,32 +1098,38 @@ export async function getTubewellDashboardStats() {
     totalBillsAmount,
     completedThisMonth,
   ] = await Promise.all([
-    db.tubewell.count(),
-    db.tubewell.count({ where: { condition: "DEFECTIVE" } }),
+    db.tubewell.count({ where: withGpScope({}, activeGpId) }),
+    db.tubewell.count({ where: withGpScope({ condition: "DEFECTIVE" }, activeGpId) }),
     db.tubewellRepairRequest.count({
-      where: {
-        status: { in: ["PENDING", "APPROVED", "WORK_ORDER_ISSUED"] },
-      },
+      where: withGpScope(
+        {
+          status: { in: ["PENDING", "APPROVED", "WORK_ORDER_ISSUED"] },
+        },
+        activeGpId
+      ),
     }),
     db.tubewellWorkOrder.count({
-      where: { status: { in: ["ISSUED", "IN_PROGRESS"] } },
+      where: withGpScope({ status: { in: ["ISSUED", "IN_PROGRESS"] } }, activeGpId),
     }),
-    db.tubewellMaterial.count({ where: { isActive: true } }),
+    db.tubewellMaterial.count({ where: withGpScope({ isActive: true }, activeGpId) }),
     db.tubewellMaterial.count({
-      where: { isActive: true, stock: { lte: 10 } },
+      where: withGpScope({ isActive: true, stock: { lte: 10 } }, activeGpId),
     }),
-    db.mistri.count({ where: { isActive: true } }),
+    db.mistri.count({ where: withGpScope({ isActive: true }, activeGpId) }),
     db.tubewellBill.aggregate({
-      where: { status: "PAID" },
+      where: withGpScope({ status: "PAID" }, activeGpId),
       _sum: { netAmount: true },
     }),
     db.tubewellWorkOrder.count({
-      where: {
-        status: "COMPLETED",
-        completionDate: {
-          gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+      where: withGpScope(
+        {
+          status: "COMPLETED",
+          completionDate: {
+            gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+          },
         },
-      },
+        activeGpId
+      ),
     }),
   ]);
 

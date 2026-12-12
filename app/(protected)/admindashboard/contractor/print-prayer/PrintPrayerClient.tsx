@@ -60,7 +60,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import PrintPrayerDocument from "./PrintPrayerDocument";
 
 /* ================= TYPES ================= */
@@ -172,6 +172,8 @@ export default function PrintPrayerClient({
   groupedByAgency,
   agencyNames,
 }: PrintPrayerClientProps) {
+  const { gpInfo } = useActiveGP();
+  const activeGpCode = gpInfo.gpcode || "GP";
   const [selectedPrayerType, setSelectedPrayerType] =
     useState<PrayerType>("BILL_PRAYER");
   const [selectedAgency, setSelectedAgency] = useState("");
@@ -705,7 +707,7 @@ export default function PrintPrayerClient({
                                     }
                                     nitNumber={`${
                                       work.nitDetails.memoNumber
-                                    }/DGP/${nitDate.getFullYear()}`}
+                                    }/${activeGpCode}/${nitDate.getFullYear()}`}
                                     nitDate={nitDate}
                                     workSlNo={work.workslno.toString()}
                                     contractorName={agency.name}
@@ -714,7 +716,7 @@ export default function PrintPrayerClient({
                                     }
                                     workOrderNumber={`${
                                       work.AwardofContract?.workodermenonumber
-                                    }/${gpcode}/${woDate.getFullYear()}`}
+                                    }/${activeGpCode}/${woDate.getFullYear()}`}
                                     workOrderDate={woDate}
                                   />
                                 ) : (

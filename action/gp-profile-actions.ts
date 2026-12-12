@@ -1,6 +1,7 @@
 "use server";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 const DEFAULT_UPA_SAMITIS = [
   "Artha O Parikalpana",
@@ -21,9 +22,12 @@ const DEFAULT_GP_STAFF = [
 
 // --- 1. GP Member Stats Actions ---
 
-export async function getGpMemberStats() {
+export async function getGpMemberStats(gpProfileId?: string | null) {
   try {
-    let stats = await db.gpMemberStats.findFirst();
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
+    let stats = await db.gpMemberStats.findFirst({
+      where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
+    });
     if (!stats) {
       stats = await db.gpMemberStats.create({
         data: {
@@ -31,6 +35,7 @@ export async function getGpMemberStats() {
           femaleElected: 0,
           maleExOfficio: 0,
           femaleExOfficio: 0,
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         },
       });
     }
@@ -50,14 +55,20 @@ export async function getGpMemberStats() {
   }
 }
 
-export async function saveGpMemberStats(data: {
-  maleElected: number;
-  femaleElected: number;
-  maleExOfficio: number;
-  femaleExOfficio: number;
-}) {
+export async function saveGpMemberStats(
+  data: {
+    maleElected: number;
+    femaleElected: number;
+    maleExOfficio: number;
+    femaleExOfficio: number;
+  },
+  gpProfileId?: string | null
+) {
   try {
-    const existing = await db.gpMemberStats.findFirst();
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
+    const existing = await db.gpMemberStats.findFirst({
+      where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
+    });
     let stats;
     if (existing) {
       stats = await db.gpMemberStats.update({
@@ -76,6 +87,7 @@ export async function saveGpMemberStats(data: {
           femaleElected: data.femaleElected ?? 0,
           maleExOfficio: data.maleExOfficio ?? 0,
           femaleExOfficio: data.femaleExOfficio ?? 0,
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         },
       });
     }
@@ -93,14 +105,15 @@ export async function saveGpMemberStats(data: {
 
 // --- 2. Upa-Samiti Actions ---
 
-export async function getGpUpaSamitis() {
+export async function getGpUpaSamitis(gpProfileId?: string | null) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     let list = await db.gpUpaSamiti.findMany({
+      where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
       orderBy: { orderIndex: "asc" },
     });
 
     if (list.length === 0) {
-      // Seed default list
       const seedData = DEFAULT_UPA_SAMITIS.map((name, index) => ({
         name,
         directMembers: 0,
@@ -108,10 +121,12 @@ export async function getGpUpaSamitis() {
         sanchalakName: "",
         meetingsHeld: 0,
         orderIndex: index,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       }));
 
       await db.gpUpaSamiti.createMany({ data: seedData });
       list = await db.gpUpaSamiti.findMany({
+        where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
         orderBy: { orderIndex: "asc" },
       });
     }
@@ -135,9 +150,11 @@ export async function saveGpUpaSamitis(
     designatedMembers?: number;
     sanchalakName?: string;
     meetingsHeld?: number;
-  }>
+  }>,
+  gpProfileId?: string | null
 ) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.id) {
@@ -154,7 +171,10 @@ export async function saveGpUpaSamitis(
         });
       } else {
         const existingByName = await db.gpUpaSamiti.findFirst({
-          where: { name: item.name },
+          where: {
+            name: item.name,
+            ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
+          },
         });
 
         if (existingByName) {
@@ -177,6 +197,7 @@ export async function saveGpUpaSamitis(
               sanchalakName: item.sanchalakName ?? "",
               meetingsHeld: item.meetingsHeld ?? 0,
               orderIndex: i,
+              ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
             },
           });
         }
@@ -196,24 +217,27 @@ export async function saveGpUpaSamitis(
 
 // --- 3. GP Staff Actions ---
 
-export async function getGpStaffList() {
+export async function getGpStaffList(gpProfileId?: string | null) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     let list = await db.gpStaff.findMany({
+      where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
       orderBy: { orderIndex: "asc" },
     });
 
     if (list.length === 0) {
-      // Seed default staff designations
       const seedData = DEFAULT_GP_STAFF.map((designation, index) => ({
         designation,
         maleName: "",
         femaleName: "",
         salary: "",
         orderIndex: index,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       }));
 
       await db.gpStaff.createMany({ data: seedData });
       list = await db.gpStaff.findMany({
+        where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
         orderBy: { orderIndex: "asc" },
       });
     }
@@ -236,9 +260,11 @@ export async function saveGpStaffList(
     maleName?: string;
     femaleName?: string;
     salary?: string;
-  }>
+  }>,
+  gpProfileId?: string | null
 ) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.id) {
@@ -254,7 +280,10 @@ export async function saveGpStaffList(
         });
       } else {
         const existingByDesig = await db.gpStaff.findFirst({
-          where: { designation: item.designation },
+          where: {
+            designation: item.designation,
+            ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
+          },
         });
 
         if (existingByDesig) {
@@ -275,6 +304,7 @@ export async function saveGpStaffList(
               femaleName: item.femaleName ?? "",
               salary: item.salary ?? "",
               orderIndex: i,
+              ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
             },
           });
         }
@@ -294,12 +324,13 @@ export async function saveGpStaffList(
 
 // --- 4. Master Helper to Fetch Saved GP Profile Details ---
 
-export async function getOrSeedDefaultGpDetails() {
+export async function getOrSeedDefaultGpDetails(gpProfileId?: string | null) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     const [memberRes, samitiRes, staffRes] = await Promise.all([
-      getGpMemberStats(),
-      getGpUpaSamitis(),
-      getGpStaffList(),
+      getGpMemberStats(resolvedGpId),
+      getGpUpaSamitis(resolvedGpId),
+      getGpStaffList(resolvedGpId),
     ]);
 
     const gpMembersCount = {

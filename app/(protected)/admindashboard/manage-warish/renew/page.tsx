@@ -1,5 +1,6 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { columns, WarishApplication } from "./warish-columns";
 import { DataTable } from "@/components/data-table";
@@ -15,18 +16,24 @@ const WarishRenewPage = async ({
   const currentYear = today.getFullYear().toString();
   
   // Await searchParams as required in Next.js 15+
-  const params = await searchParams;
+  const [params, gpProfileId] = await Promise.all([
+    searchParams,
+    getActiveGpProfileId(),
+  ]);
   const selectedYear = params.year || "all";
 
   // Fetch unique years for the filter dropdown
   const distinctYears = await db.warishApplication.findMany({
-    where: {
-      warishApplicationStatus: "approved",
-      OR: [
-        { renewdate: { lte: today } },
-        { approvalYear: { not: currentYear } },
-      ],
-    },
+    where: withGpScope(
+      {
+        warishApplicationStatus: "approved",
+        OR: [
+          { renewdate: { lte: today } },
+          { approvalYear: { not: currentYear } },
+        ],
+      },
+      gpProfileId,
+    ),
     select: { approvalYear: true },
     distinct: ["approvalYear"],
   });
@@ -36,13 +43,16 @@ const WarishRenewPage = async ({
     .filter((y): y is string => !!y)
     .sort((a, b) => b.localeCompare(a));
 
-  const whereClause: any = {
-    warishApplicationStatus: "approved",
-    OR: [
-      { renewdate: { lte: today } },
-      { approvalYear: { not: currentYear } },
-    ],
-  };
+  const whereClause: any = withGpScope(
+    {
+      warishApplicationStatus: "approved",
+      OR: [
+        { renewdate: { lte: today } },
+        { approvalYear: { not: currentYear } },
+      ],
+    },
+    gpProfileId,
+  );
 
   if (selectedYear !== "all") {
     whereClause.approvalYear = selectedYear;

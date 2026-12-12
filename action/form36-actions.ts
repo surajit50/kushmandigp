@@ -5,37 +5,51 @@ import { form36Schema } from "@/schema/form36";
 import { normalizeFundName } from "@/types/budget-row";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ---------------------------------------------------------------------------
 // Save
 // ---------------------------------------------------------------------------
 
-export async function saveForm36Budget(data: z.infer<typeof form36Schema>) {
+export async function saveForm36Budget(
+  data: z.infer<typeof form36Schema>,
+  gpProfileId?: string
+) {
   try {
     const validatedData = form36Schema.parse(data);
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
-    const result = await db.form36Budget.upsert({
-      where: {
-        financialYear_fundName: {
+    const existing = await db.form36Budget.findFirst({
+      where: withGpScope(
+        {
           financialYear: validatedData.financialYear,
           fundName: validatedData.fundName,
         },
-      },
-      update: {
-        precedingYearActual: validatedData.precedingYearActual,
-        currentYearEstimate: validatedData.currentYearEstimate,
-        nextYearEstimate: validatedData.nextYearEstimate,
-        remarks: validatedData.remarks,
-      },
-      create: {
-        financialYear: validatedData.financialYear,
-        fundName: validatedData.fundName,
-        precedingYearActual: validatedData.precedingYearActual,
-        currentYearEstimate: validatedData.currentYearEstimate,
-        nextYearEstimate: validatedData.nextYearEstimate,
-        remarks: validatedData.remarks,
-      },
+        activeGpId
+      ),
     });
+
+    const result = existing
+      ? await db.form36Budget.update({
+          where: { id: existing.id },
+          data: {
+            precedingYearActual: validatedData.precedingYearActual,
+            currentYearEstimate: validatedData.currentYearEstimate,
+            nextYearEstimate: validatedData.nextYearEstimate,
+            remarks: validatedData.remarks,
+          },
+        })
+      : await db.form36Budget.create({
+          data: {
+            financialYear: validatedData.financialYear,
+            fundName: validatedData.fundName,
+            precedingYearActual: validatedData.precedingYearActual,
+            currentYearEstimate: validatedData.currentYearEstimate,
+            nextYearEstimate: validatedData.nextYearEstimate,
+            remarks: validatedData.remarks,
+            ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+          },
+        });
 
     revalidatePath("/admindashboard/reports/form-36");
     return { success: true, data: result };
@@ -60,10 +74,14 @@ export async function saveForm36Budget(data: z.infer<typeof form36Schema>) {
 // Fetch
 // ---------------------------------------------------------------------------
 
-export async function getForm36Budget(financialYear: string) {
+export async function getForm36Budget(
+  financialYear: string,
+  gpProfileId?: string
+) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const data = await db.form36Budget.findMany({
-      where: { financialYear: financialYear.trim() },
+      where: withGpScope({ financialYear: financialYear.trim() }, activeGpId),
       // Order by creation so restored rows respect the STATUTORY_FUNDS structure
       orderBy: { createdAt: "asc" },
     });
@@ -82,20 +100,32 @@ export async function getForm36Budget(financialYear: string) {
 // Auto-fill
 // ---------------------------------------------------------------------------
 
-export async function getForm36AutoFillData(currentFinancialYear: string) {
+export async function getForm36AutoFillData(
+  currentFinancialYear: string,
+  gpProfileId?: string
+) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const startYear = parseInt(currentFinancialYear.split("-")[0]);
     const precedingYear = `${startYear - 1}-${startYear}`;
     const nextYear1 = `${startYear + 1}-${startYear + 2}`;
     const nextYear2 = `${startYear + 1}-${(startYear + 2).toString().slice(2)}`;
 
     const [ccerActuals, budgetCurrent, plans] = await Promise.all([
-      db.ccerActuals.findMany({ where: { financialYear: precedingYear } }),
+      db.ccerActuals.findMany({
+        where: withGpScope({ financialYear: precedingYear }, activeGpId),
+      }),
       db.budgetEntry.findMany({
-        where: { financialYear: currentFinancialYear, budgetType: "CURRENT_YEAR" },
+        where: withGpScope(
+          { financialYear: currentFinancialYear, budgetType: "CURRENT_YEAR" },
+          activeGpId
+        ),
       }),
       db.approvedActionPlanDetails.findMany({
-        where: { financialYear: { in: [nextYear1, nextYear2] } },
+        where: withGpScope(
+          { financialYear: { in: [nextYear1, nextYear2] } },
+          activeGpId
+        ),
       }),
     ]);
 

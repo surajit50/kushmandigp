@@ -21,16 +21,29 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
+import { useActiveGP } from "@/lib/hooks/use-active-gp"
+import type { GPInfo } from "@/constants/gpinfor"
+import { GPSelectorField } from "./GPSelectorField"
+
 const LoginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   captcha: z.string().length(6, { message: "CAPTCHA must be 6 characters" }),
   rememberMe: z.boolean().default(false),
   code: z.string().optional(),
+  gpProfileId: z.string().optional().nullable(),
 })
 
-export default function LoginFormAdmin() {
+interface LoginFormAdminProps {
+  initialGp?: Partial<GPInfo> | null
+  gpProfiles?: GPInfo[]
+}
+
+export default function LoginFormAdmin({ initialGp, gpProfiles: initialGpProfiles }: LoginFormAdminProps = {}) {
   const searchParams = useSearchParams()
+  const { gpInfo, gpProfiles: fetchedGpProfiles, switchGp } = useActiveGP(initialGp)
+  const availableGps =
+    initialGpProfiles && initialGpProfiles.length > 0 ? initialGpProfiles : fetchedGpProfiles
   const [error, setError] = useState<string | undefined>("")
   const [success, setSuccess] = useState<string | undefined>("")
   const [isPending, startTransition] = useTransition()
@@ -49,8 +62,15 @@ export default function LoginFormAdmin() {
       captcha: "",
       rememberMe: false,
       code: "",
+      gpProfileId: initialGp?.id || gpInfo.id || availableGps[0]?.id || undefined,
     },
   })
+
+  useEffect(() => {
+    if (!form.getValues("gpProfileId") && (gpInfo.id || availableGps[0]?.id)) {
+      form.setValue("gpProfileId", gpInfo.id || availableGps[0]?.id || undefined)
+    }
+  }, [gpInfo.id, availableGps, form])
 
   const generateCaptcha = () => {
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -101,6 +121,9 @@ export default function LoginFormAdmin() {
         <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-orange-600 bg-clip-text text-transparent">
           Admin Portal
         </CardTitle>
+        {availableGps.length > 0 && gpInfo.id && (
+          <p className="text-sm font-medium text-primary">{gpInfo.gpname}</p>
+        )}
         <p className="text-muted-foreground">Enter your credentials to continue</p>
       </CardHeader>
       
@@ -131,6 +154,19 @@ export default function LoginFormAdmin() {
               />
             ) : (
               <>
+                {availableGps.length > 0 && (
+                  <GPSelectorField
+                    gpProfiles={availableGps}
+                    value={form.watch("gpProfileId") || gpInfo.id || ""}
+                    onChange={(val) => {
+                      form.setValue("gpProfileId", val)
+                      switchGp(val).catch(() => {})
+                    }}
+                    disabled={isPending}
+                    label="Gram Panchayat Name"
+                    placeholder="Select Gram Panchayat"
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="email"
@@ -265,7 +301,7 @@ export default function LoginFormAdmin() {
         <p className="text-sm text-muted-foreground">
           User account?{' '}
           <a 
-            href="/login" 
+            href="/auth/login" 
             className="font-medium text-primary hover:underline underline-offset-4"
           >
             Switch to user login

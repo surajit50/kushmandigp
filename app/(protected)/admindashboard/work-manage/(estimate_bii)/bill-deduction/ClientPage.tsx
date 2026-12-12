@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import WorkSearchAndSelect from "@/components/WorkSearchAndSelect";
 import { numberToWords } from "@/lib/utils";
-import { gpaddress, gpname } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import {
   fetchWorks as fetchWorksApi,
   fetchBillAbstract as fetchBillAbstractApi,
@@ -58,6 +58,7 @@ interface Deductions {
 }
 
 export default function BillDeductionClientPage() {
+  const { gpInfo } = useActiveGP();
   const [works, setWorks] = useState<any[]>([]);
   const [selectedWorkId, setSelectedWorkId] = useState<string>("");
   const [billAbstract, setBillAbstract] = useState<BillAbstract | null>(null);
@@ -376,7 +377,7 @@ export default function BillDeductionClientPage() {
         : null;
       const nitDateYear = nitDateObj ? nitDateObj.getFullYear() : "";
       const nitNo =
-        nitNoRaw && nitDateYear ? `${nitNoRaw}/DGP/${nitDateYear}` : nitNoRaw;
+        nitNoRaw && nitDateYear ? `${nitNoRaw}/${gpInfo.gpcode}/${nitDateYear}` : nitNoRaw;
       const nitDate = nitDateObj ? nitDateObj.toLocaleDateString() : "";
 
       const workSlNo = work?.workslno?.toString() || "";
@@ -390,7 +391,7 @@ export default function BillDeductionClientPage() {
         : null;
       const woDateYear = woDateObj ? woDateObj.getFullYear() : "";
       const woMemoNo =
-        woNoRaw && woDateYear ? `${woNoRaw}/DGP/${woDateYear}` : woNoRaw; // PREVIOUSLY WO-xxx. Now custom format.
+        woNoRaw && woDateYear ? `${woNoRaw}/${gpInfo.gpcode}/${woDateYear}` : woNoRaw;
       const woDate = woDateObj ? woDateObj.toLocaleDateString() : "";
 
       const agreementNo = "";
@@ -436,8 +437,8 @@ export default function BillDeductionClientPage() {
       }
 
       const pdfData = {
-        gpName: gpname,
-        blockName: gpaddress,
+        gpName: gpInfo.gpname,
+        blockName: gpInfo.gpaddress,
         workName: workName,
         activityCode: activityCode,
         fund: fund,

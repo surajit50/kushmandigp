@@ -3,6 +3,7 @@
 
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function saveEnquiryReport(data: {
   warishApplicationId?: string;
@@ -28,6 +29,12 @@ export async function saveEnquiryReport(data: {
   }
 
   if (data.warishApplicationId) {
+    const warishApp = await db.warishApplication.findUnique({
+      where: { id: data.warishApplicationId },
+      select: { gpProfileId: true },
+    });
+    const gpProfileId =
+      warishApp?.gpProfileId || (await getActiveGpProfileId(user.gpProfileId));
     // Upsert linked to WarishApplication
     return await db.enquiryReport.upsert({
       where: {
@@ -67,9 +74,11 @@ export async function saveEnquiryReport(data: {
         policeStation: data.policeStation,
         gramPanchayat: data.gramPanchayat,
         docsDetails: data.docsDetails,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
   } else {
+    const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
     // Create new standalone report
     return await db.enquiryReport.create({
       data: {
@@ -88,6 +97,7 @@ export async function saveEnquiryReport(data: {
         policeStation: data.policeStation,
         gramPanchayat: data.gramPanchayat,
         docsDetails: data.docsDetails,
+        ...(gpProfileId ? { gpProfileId } : {}),
       }
     });
   }
@@ -121,13 +131,16 @@ export async function getEnquiryReportById(id: string) {
   return report;
 }
 
-export async function getAllSavedEnquiryReports() {
+export async function getAllSavedEnquiryReports(gpProfileId?: string) {
   const user = await currentUser();
   if (!user || !user.id) {
     throw new Error("Unauthorized");
   }
 
+  const activeGpId = await getActiveGpProfileId(gpProfileId || user.gpProfileId);
+
   const reports = await db.enquiryReport.findMany({
+    where: withGpScope({}, activeGpId),
     include: {
       warishApplication: {
         select: {

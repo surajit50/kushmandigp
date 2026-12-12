@@ -9,6 +9,7 @@ export const LoginSchema = z.object({
     message: "Password is required",
   }),
   code: z.optional(z.string()),
+  gpProfileId: z.optional(z.string().nullable()),
 });
 
 export const ResetSchema = z.object({
@@ -67,10 +68,19 @@ export const RegisterSchema = z
     name: z.string().min(1, {
       message: "Name is required",
     }),
+    gpProfileId: z.string().optional().nullable(),
+    gpName: z.string().trim().optional(),
+    gpCode: z.string().trim().optional(),
+    blockName: z.string().trim().optional(),
+    district: z.string().trim().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
+  })
+  .refine((data) => Boolean(data.gpProfileId?.trim() || (data.gpName && data.gpName.trim().length >= 2)), {
+    message: "Please select a Gram Panchayat or enter a GP name",
+    path: ["gpName"],
   });
 
 export const CreateUserSchema = z.object({
@@ -89,6 +99,7 @@ export const CreateUserSchema = z.object({
   }),
   designation: z.optional(z.nativeEnum(Designation)),
   agencyDetailsId: z.optional(z.string()),
+  gpProfileId: z.optional(z.string().nullable()),
 }).refine((data) => {
   if (data.role === "staff" && !data.designation) {
     return false;
@@ -103,7 +114,8 @@ export const SettingsSchema = z
   .object({
     name: z.optional(z.string()),
     isTwoFactorEnabled: z.optional(z.boolean()),
-    role: z.enum([UserRole.admin, UserRole.user, UserRole.staff]),
+    role: z.enum([UserRole.admin, UserRole.user, UserRole.staff, UserRole.superadmin]),
+    gpProfileId: z.optional(z.string().nullable()),
     email: z.optional(z.string().email()),
     password: z.optional(z.string().min(6)),
     newPassword: z.optional(z.string().min(6)),
@@ -152,6 +164,7 @@ export const userProfileUpdateSchema = z.object({
       message: "Name is required",
     })
     .optional(),
+  gpProfileId: z.string().optional().nullable(),
 });
 
 export const SearchSchema = z.object({

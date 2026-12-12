@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Plus, Wrench } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,10 @@ import { StatsCard } from "../_components/stats-card";
 export const dynamic = "force-dynamic";
 
 export default async function RequestsPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const [requests, stats] = await Promise.all([
     db.tubewellRepairRequest.findMany({
+      where: withGpScope({}, gpProfileId),
       include: {
         tubewell: {
           select: {
@@ -26,6 +29,7 @@ export default async function RequestsPage() {
     }),
     db.tubewellRepairRequest.groupBy({
       by: ["status"],
+      where: withGpScope({}, gpProfileId),
       _count: { id: true },
     }),
   ]);

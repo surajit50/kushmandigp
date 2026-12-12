@@ -9,6 +9,7 @@ import {
 } from "@/action/userinfo";
 import { Designation } from "@prisma/client";
 import { useState, useTransition, useEffect } from "react";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +87,12 @@ type UserType = {
   isTwoFactorEnabled: boolean;
   role: UserRole;
   designation: Designation | null;
+  gpProfileId?: string | null;
+  gpProfile?: {
+    id: string;
+    gpname: string;
+    gpcode: string;
+  } | null;
   slno: number;
   avatar: string;
 };
@@ -105,6 +112,7 @@ export default function UserManagementClient({
   const [selectedRole, setSelectedRole] = useState<UserRole>("user");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const { gpInfo, gpProfiles } = useActiveGP();
 
   // Determine available tabs and creation roles based on current user
   const availableRoles =
@@ -122,8 +130,15 @@ export default function UserManagementClient({
       password: "",
       role: "user",
       mobileNumber: "",
+      gpProfileId: gpInfo.id || undefined,
     },
   });
+
+  useEffect(() => {
+    if (!form.getValues("gpProfileId") && gpInfo.id) {
+      form.setValue("gpProfileId", gpInfo.id);
+    }
+  }, [gpInfo.id, form]);
 
   const onSubmit = (values: z.infer<typeof CreateUserSchema>) => {
     startTransition(async () => {
@@ -452,6 +467,36 @@ export default function UserManagementClient({
                               {Object.values(Designation).map((d) => (
                                 <SelectItem key={d} value={d}>
                                   {d.replace(/_/g, " ")}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  {currentUserRole === "superadmin" && gpProfiles.length > 0 && (
+                    <FormField
+                      control={form.control}
+                      name="gpProfileId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Gram Panchayat</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value || gpInfo.id || ""}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Assign Gram Panchayat" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {gpProfiles.map((gp) => (
+                                <SelectItem key={gp.id} value={gp.id || ""}>
+                                  {gp.gpname} ({gp.gpcode})
                                 </SelectItem>
                               ))}
                             </SelectContent>

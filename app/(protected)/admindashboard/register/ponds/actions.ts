@@ -2,13 +2,16 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 import { PondSchema, PondFormValues } from "./schema";
 import { buildPondDbData } from "@/lib/utils/pond-lease";
 
 export async function getPonds() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const ponds = await db.pond.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { createdAt: "desc" },
       include: {
         leases: {
@@ -24,10 +27,14 @@ export async function getPonds() {
 }
 
 export async function createPond(values: PondFormValues) {
+  const gpProfileId = await getActiveGpProfileId();
   const validated = PondSchema.parse(values);
   
   await db.pond.create({
-    data: buildPondDbData(validated),
+    data: {
+      ...buildPondDbData(validated),
+      ...(gpProfileId ? { gpProfileId } : {}),
+    },
   });
 
   revalidatePath("/admindashboard/register/ponds");

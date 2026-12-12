@@ -1,12 +1,16 @@
-import ErrorWrapper from '@/components/auth/ErrorWrapper'
-import React from 'react'
+import ErrorWrapper from "@/components/auth/ErrorWrapper";
+import { getActiveGPProfile } from "@/lib/gp-context";
+import React from "react";
 
-const ErrorPage = () => {
+export const dynamic = "force-dynamic";
+
+const ErrorPage = async () => {
+  const activeGp = await getActiveGPProfile();
   return (
     <div>
-        <ErrorWrapper></ErrorWrapper>
+      <ErrorWrapper gpShortName={activeGp.gpnameinshort} />
     </div>
-  )
-}
+  );
+};
 
-export default ErrorPage
+export default ErrorPage;

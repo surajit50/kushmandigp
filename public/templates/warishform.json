@@ -5,7 +5,10 @@
         "name": "field1",
         "type": "text",
         "content": "Warish Application Form",
-        "position": { "x": 10, "y": 10.94 },
+        "position": {
+          "x": 10,
+          "y": 10.94
+        },
         "width": 189.99,
         "height": 7.34,
         "rotate": 0,
@@ -22,13 +25,20 @@
         "required": false,
         "readOnly": true,
         "fontName": "NotoSerifJP-Regular",
-        "dynamicFontSize": { "min": 4, "max": 72, "fit": "vertical" }
+        "dynamicFontSize": {
+          "min": 4,
+          "max": 72,
+          "fit": "vertical"
+        }
       },
       {
         "name": "field2",
         "type": "text",
         "content": "1. Reporting Information",
-        "position": { "x": 10.71, "y": 20.63 },
+        "position": {
+          "x": 10.71,
+          "y": 20.63
+        },
         "width": 60.61,
         "height": 7.61,
         "rotate": 0,
@@ -45,13 +55,20 @@
         "required": false,
         "readOnly": true,
         "fontName": "NotoSerifJP-Regular",
-        "dynamicFontSize": { "min": 4, "max": 72, "fit": "vertical" }
+        "dynamicFontSize": {
+          "min": 4,
+          "max": 72,
+          "fit": "vertical"
+        }
       },
       {
         "name": "field3",
         "type": "text",
         "content": "Reporting Date:",
-        "position": { "x": 10, "y": 29.72 },
+        "position": {
+          "x": 10,
+          "y": 29.72
+        },
         "width": 33.88,
         "height": 8.14,
         "rotate": 0,
@@ -73,7 +90,10 @@
         "name": "field4",
         "type": "text",
         "content": "2. Applicant Details",
-        "position": { "x": 10, "y": 38.67 },
+        "position": {
+          "x": 10,
+          "y": 38.67
+        },
         "width": 60.87,
         "height": 6.28,
         "rotate": 0,
@@ -95,7 +115,10 @@
         "name": "field5",
         "type": "text",
         "content": "Applicant Name:",
-        "position": { "x": 10.11, "y": 47.69 },
+        "position": {
+          "x": 10.11,
+          "y": 47.69
+        },
         "width": 40.76,
         "height": 8.14,
         "rotate": 0,
@@ -117,7 +140,10 @@
         "name": "field6",
         "type": "text",
         "content": "Mobile No :",
-        "position": { "x": 10, "y": 56.29 },
+        "position": {
+          "x": 10,
+          "y": 56.29
+        },
         "width": 25.15,
         "height": 7.88,
         "rotate": 0,
@@ -139,7 +165,10 @@
         "name": "field7",
         "type": "text",
         "content": "Relation with Deceased",
-        "position": { "x": 99.11, "y": 56.4 },
+        "position": {
+          "x": 99.11,
+          "y": 56.4
+        },
         "width": 49.75,
         "height": 7.61,
         "rotate": 0,
@@ -161,7 +190,10 @@
         "name": "field8",
         "type": "text",
         "content": "3. Deceased Details",
-        "position": { "x": 10, "y": 64.52 },
+        "position": {
+          "x": 10,
+          "y": 64.52
+        },
         "width": 61.14,
         "height": 8.41,
         "rotate": 0,
@@ -183,7 +215,10 @@
         "name": "field9",
         "type": "text",
         "content": "Name of Deceased",
-        "position": { "x": 10, "y": 72.94 },
+        "position": {
+          "x": 10,
+          "y": 72.94
+        },
         "width": 45,
         "height": 7.62,
         "rotate": 0,
@@ -205,7 +240,10 @@
         "name": "field10",
         "type": "text",
         "content": "Date of Death",
-        "position": { "x": 10.41, "y": 80.76 },
+        "position": {
+          "x": 10.41,
+          "y": 80.76
+        },
         "width": 32.56,
         "height": 8.14,
         "rotate": 0,
@@ -227,7 +265,10 @@
         "name": "field11",
         "type": "text",
         "content": "Gender of Deceased",
-        "position": { "x": 99.71, "y": 80.46 },
+        "position": {
+          "x": 99.71,
+          "y": 80.46
+        },
         "width": 45,
         "height": 8.41,
         "rotate": 0,
@@ -249,7 +290,10 @@
         "name": "field12",
         "type": "text",
         "content": "Marital Status of Deceased",
-        "position": { "x": 10, "y": 89.78 },
+        "position": {
+          "x": 10,
+          "y": 89.78
+        },
         "width": 60.87,
         "height": 7.61,
         "rotate": 0,
@@ -271,7 +315,10 @@
         "name": "field13",
         "type": "text",
         "content": "Father’s Name",
-        "position": { "x": 10, "y": 97.6 },
+        "position": {
+          "x": 10,
+          "y": 97.6
+        },
         "width": 35.47,
         "height": 7.09,
         "rotate": 0,
@@ -293,7 +340,10 @@
         "name": "field14",
         "type": "text",
         "content": "Spouse’s Name (if applicable)",
-        "position": { "x": 10, "y": 105.71 },
+        "position": {
+          "x": 10,
+          "y": 105.71
+        },
         "width": 70.92,
         "height": 7.61,
         "rotate": 0,
@@ -315,7 +365,10 @@
         "name": "field15",
         "type": "text",
         "content": "Village Name",
-        "position": { "x": 10.41, "y": 114.73 },
+        "position": {
+          "x": 10.41,
+          "y": 114.73
+        },
         "width": 32.03,
         "height": 7.09,
         "rotate": 0,
@@ -337,7 +390,10 @@
         "name": "field16",
         "type": "text",
         "content": "Post Office",
-        "position": { "x": 99.71, "y": 114.13 },
+        "position": {
+          "x": 99.71,
+          "y": 114.13
+        },
         "width": 25.95,
         "height": 7.88,
         "rotate": 0,
@@ -359,7 +415,10 @@
         "name": "field17",
         "type": "text",
         "content": "Police Station",
-        "position": { "x": 10.11, "y": 122.55 },
+        "position": {
+          "x": 10.11,
+          "y": 122.55
+        },
         "width": 33.09,
         "height": 7.09,
         "rotate": 0,
@@ -381,7 +440,10 @@
         "name": "field18",
         "type": "text",
         "content": "District",
-        "position": { "x": 99.41, "y": 122.25 },
+        "position": {
+          "x": 99.41,
+          "y": 122.25
+        },
         "width": 45,
         "height": 7.62,
         "rotate": 0,
@@ -403,7 +465,10 @@
         "name": "field19",
         "type": "text",
         "content": "4. Warish (Heir) Details",
-        "position": { "x": 10.11, "y": 130.97 },
+        "position": {
+          "x": 10.11,
+          "y": 130.97
+        },
         "width": 56.64,
         "height": 7.61,
         "rotate": 0,
@@ -424,7 +489,10 @@
       {
         "name": "warishdetails",
         "type": "table",
-        "position": { "x": 10, "y": 139.94 },
+        "position": {
+          "x": 10,
+          "y": 139.94
+        },
         "width": 189.69,
         "height": 19.9952,
         "content": "[[\"1\",\"New York\",\"Female\",\"Daughter-In-Law\",\"Unmarried\",\"Prasanta Shil\"]]",
@@ -438,10 +506,17 @@
           "Husband's Name (if applicable)"
         ],
         "headWidthPercentages": [
-          6.674806592334861, 26.018156268121675, 11.076064895355573,
-          20.388611023248462, 15.059768569771732, 20.782592651167697
+          6.674806592334861,
+          26.018156268121675,
+          11.076064895355573,
+          20.388611023248462,
+          15.059768569771732,
+          20.782592651167697
         ],
-        "tableStyles": { "borderWidth": 0.1, "borderColor": "#000000" },
+        "tableStyles": {
+          "borderWidth": 0.1,
+          "borderColor": "#000000"
+        },
         "headStyles": {
           "fontName": "NotoSerifJP-Regular",
           "fontSize": 12,
@@ -458,7 +533,12 @@
             "bottom": 0.1,
             "left": 0.1
           },
-          "padding": { "top": 2, "right": 2, "bottom": 2, "left": 2 }
+          "padding": {
+            "top": 2,
+            "right": 2,
+            "bottom": 2,
+            "left": 2
+          }
         },
         "bodyStyles": {
           "fontName": "NotoSerifJP-Regular",
@@ -477,9 +557,18 @@
             "bottom": 0.1,
             "left": 0.1
           },
-          "padding": { "top": 2, "right": 2, "bottom": 2, "left": 2 }
+          "padding": {
+            "top": 2,
+            "right": 2,
+            "bottom": 2,
+            "left": 2
+          }
         },
-        "columnStyles": { "alignment": { "0": "left" } },
+        "columnStyles": {
+          "alignment": {
+            "0": "left"
+          }
+        },
         "required": false,
         "readOnly": false
       },
@@ -487,7 +576,10 @@
         "name": "field21",
         "type": "text",
         "content": "Applicant’s Signature",
-        "position": { "x": 154.63, "y": 173.21 },
+        "position": {
+          "x": 154.63,
+          "y": 173.21
+        },
         "width": 45,
         "height": 5.76,
         "rotate": 0,
@@ -509,7 +601,10 @@
         "name": "field22",
         "type": "text",
         "content": "***Attachment-",
-        "position": { "x": 10, "y": 174.09 },
+        "position": {
+          "x": 10,
+          "y": 174.09
+        },
         "width": 45,
         "height": 6.29,
         "rotate": 0,
@@ -531,7 +626,10 @@
         "name": "field23",
         "type": "text",
         "content": "1. Death certificate of the deceased  2. Tax Received (updated) 3. Epic(Voter Card)/Aadhaar of the applicant  3.photo ID proof of every legal heir/heiress",
-        "position": { "x": 10, "y": 180.92 },
+        "position": {
+          "x": 10,
+          "y": 180.92
+        },
         "width": 189.33,
         "height": 7.88,
         "rotate": 0,
@@ -553,7 +651,10 @@
         "name": "field24",
         "type": "text",
         "content": "1.\n\n2.\n\n3.",
-        "position": { "x": 10, "y": 195.51 },
+        "position": {
+          "x": 10,
+          "y": 195.51
+        },
         "width": 6.63,
         "height": 22.43,
         "rotate": 0,
@@ -575,7 +676,10 @@
         "name": "field25",
         "type": "text",
         "content": "Signature of Witness (with attached ID proof)",
-        "position": { "x": 10.26, "y": 188.92 },
+        "position": {
+          "x": 10.26,
+          "y": 188.92
+        },
         "width": 88.39,
         "height": 7.62,
         "rotate": 0,
@@ -597,7 +701,10 @@
         "name": "field26",
         "type": "text",
         "content": "Signature concern gram Member",
-        "position": { "x": 98.88, "y": 188.65 },
+        "position": {
+          "x": 98.88,
+          "y": 188.65
+        },
         "width": 100.3,
         "height": 7.88,
         "rotate": 0,
@@ -619,7 +726,10 @@
         "name": "reportingdate",
         "type": "text",
         "content": "20/12/2024",
-        "position": { "x": 44, "y": 28.44 },
+        "position": {
+          "x": 44,
+          "y": 28.44
+        },
         "width": 59.82,
         "height": 10,
         "rotate": 0,
@@ -639,7 +749,10 @@
         "name": "applicantname",
         "type": "text",
         "content": "Radha Raman Adhikary",
-        "position": { "x": 50.99, "y": 46.86 },
+        "position": {
+          "x": 50.99,
+          "y": 46.86
+        },
         "width": 148.98,
         "height": 9.2,
         "rotate": 0,
@@ -661,7 +774,10 @@
         "name": "mobilenumber",
         "type": "text",
         "content": "8942805098",
-        "position": { "x": 35.37, "y": 56.71 },
+        "position": {
+          "x": 35.37,
+          "y": 56.71
+        },
         "width": 63.52,
         "height": 7.35,
         "rotate": 0,
@@ -683,7 +799,10 @@
         "name": "relwithapp",
         "type": "text",
         "content": "Father",
-        "position": { "x": 149.32, "y": 56.4 },
+        "position": {
+          "x": 149.32,
+          "y": 56.4
+        },
         "width": 50.02,
         "height": 7.62,
         "rotate": 0,
@@ -703,7 +822,10 @@
         "name": "nameofdeceased",
         "type": "text",
         "content": "Majibar Rahaman Mandal",
-        "position": { "x": 56.11, "y": 73.24 },
+        "position": {
+          "x": 56.11,
+          "y": 73.24
+        },
         "width": 143.89,
         "height": 6.56,
         "rotate": 0,
@@ -723,7 +845,10 @@
         "name": "dateofdeath",
         "type": "text",
         "content": "19-02-1993",
-        "position": { "x": 44.69, "y": 80.76 },
+        "position": {
+          "x": 44.69,
+          "y": 80.76
+        },
         "width": 54.26,
         "height": 8.14,
         "rotate": 0,
@@ -743,7 +868,10 @@
         "name": "genderofdeased",
         "type": "text",
         "content": "Female",
-        "position": { "x": 147.82, "y": 81.06 },
+        "position": {
+          "x": 147.82,
+          "y": 81.06
+        },
         "width": 51.35,
         "height": 7.88,
         "rotate": 0,
@@ -763,7 +891,10 @@
         "name": "materialstatus",
         "type": "text",
         "content": "Married",
-        "position": { "x": 71.75, "y": 89.18 },
+        "position": {
+          "x": 71.75,
+          "y": 89.18
+        },
         "width": 128.25,
         "height": 7.88,
         "rotate": 0,
@@ -783,7 +914,10 @@
         "name": "fathername",
         "type": "text",
         "content": "Abubakkar Rahaman Mondal",
-        "position": { "x": 46.79, "y": 97.29 },
+        "position": {
+          "x": 46.79,
+          "y": 97.29
+        },
         "width": 152.95,
         "height": 7.62,
         "rotate": 0,
@@ -803,7 +937,10 @@
         "name": "spousename",
         "type": "text",
         "content": "Supriya Bibi",
-        "position": { "x": 76.86, "y": 105.71 },
+        "position": {
+          "x": 76.86,
+          "y": 105.71
+        },
         "width": 122.52,
         "height": 8.14,
         "rotate": 0,
@@ -822,8 +959,11 @@
       {
         "name": "villagename",
         "type": "text",
-        "content": "Kismatdapat",
-        "position": { "x": 43.18, "y": 114.13 },
+        "content": "{{gpnameinshort}}",
+        "position": {
+          "x": 43.18,
+          "y": 114.13
+        },
         "width": 55.84,
         "height": 7.88,
         "rotate": 0,
@@ -842,8 +982,11 @@
       {
         "name": "postoffice",
         "type": "text",
-        "content": "Trimohini",
-        "position": { "x": 127.07, "y": 114.13 },
+        "content": "{{postOffice}}",
+        "position": {
+          "x": 127.07,
+          "y": 114.13
+        },
         "width": 71.98,
         "height": 7.88,
         "rotate": 0,
@@ -862,8 +1005,11 @@
       {
         "name": "field39",
         "type": "text",
-        "content": "Hili",
-        "position": { "x": 42.58, "y": 121.95 },
+        "content": "{{blockname}}",
+        "position": {
+          "x": 42.58,
+          "y": 121.95
+        },
         "width": 56.37,
         "height": 7.88,
         "rotate": 0,
@@ -884,8 +1030,11 @@
       {
         "name": "field40",
         "type": "text",
-        "content": "Dakshin Dinajpur",
-        "position": { "x": 120.76, "y": 122.25 },
+        "content": "{{district}}",
+        "position": {
+          "x": 120.76,
+          "y": 122.25
+        },
         "width": 78.86,
         "height": 7.62,
         "rotate": 0,
@@ -907,7 +1056,10 @@
         "name": "field41",
         "type": "text",
         "content": "ACK NO: ACK/LH/2025/0001",
-        "position": { "x": 108.19, "y": 28.56 },
+        "position": {
+          "x": 108.19,
+          "y": 28.56
+        },
         "width": 91.81,
         "height": 10.05,
         "rotate": 0,
@@ -926,6 +1078,15 @@
       }
     ]
   ],
-  "basePdf": { "width": 210, "height": 297, "padding": [10, 10, 10, 10] },
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      10,
+      10,
+      10,
+      10
+    ]
+  },
   "pdfmeVersion": "5.3.13"
 }

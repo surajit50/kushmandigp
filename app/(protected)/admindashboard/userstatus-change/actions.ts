@@ -1,17 +1,22 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export const activateAllUsers = async () => {
   "use server";
   try {
+    const gpProfileId = await getActiveGpProfileId();
     await db.user.updateMany({
-      where: {
-        role: {
-          in: ["user", "staff"],
+      where: withGpScope(
+        {
+          role: {
+            in: ["user", "staff"],
+          },
         },
-      },
+        gpProfileId,
+      ),
       data: {
         userStatus: "active",
       },
@@ -26,12 +31,16 @@ export const activateAllUsers = async () => {
 export const deactivateAllUsers = async () => {
   "use server";
   try {
+    const gpProfileId = await getActiveGpProfileId();
     await db.user.updateMany({
-      where: {
-        role: {
-          in: ["user", "staff"],
+      where: withGpScope(
+        {
+          role: {
+            in: ["user", "staff"],
+          },
         },
-      },
+        gpProfileId,
+      ),
       data: {
         userStatus: "inactive",
       },

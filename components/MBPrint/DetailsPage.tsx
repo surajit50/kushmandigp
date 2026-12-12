@@ -1,4 +1,4 @@
-import { gpcode } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { formatDate } from "@/utils/utils";
 import React from "react";
 import { MBPrintMetadata } from "./types";
@@ -6,6 +6,7 @@ import { MBPrintMetadata } from "./types";
 interface DetailsPageProps {
   workDetails: any;
   metadata?: MBPrintMetadata;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 const DetailRow = ({
@@ -71,6 +72,7 @@ const DetailRow = ({
 export const DetailsPage: React.FC<DetailsPageProps> = ({
   workDetails,
   metadata,
+  gpProfile,
 }) => {
   // Extract work details
   const w = workDetails?.ApprovedActionPlanDetails || {};
@@ -168,7 +170,7 @@ export const DetailsPage: React.FC<DetailsPageProps> = ({
               <DetailRow label="4. Fund" value={fund} />
               <DetailRow
                 label="5. Executive Agency"
-                value="Prodhan No.- 3 Kushmandi Gram Panchayat"
+                value={`Prodhan ${resolveGPInfo(gpProfile ?? workDetails?.gpProfile).gpname}`}
               />
               <DetailRow label="6. Concerned Upasamity" value="" />
               <DetailRow
@@ -199,14 +201,14 @@ export const DetailsPage: React.FC<DetailsPageProps> = ({
               <DetailRow
                 label="13. NIT No."
                 value={
-                  nit.memoNumber ? `${nit.memoNumber}/${gpcode}/${nitYear}` : ""
+                  nit.memoNumber ? `${nit.memoNumber}/${resolveGPInfo(gpProfile ?? workDetails?.gpProfile).gpcode}/${nitYear}` : ""
                 }
               />
               <DetailRow
                 label="14. NIT Memo No. with Date"
                 value={
                   nit.memoNumber
-                    ? `${nit.memoNumber}/${gpcode}/${nitYear} dt ${nitDate}`
+                    ? `${nit.memoNumber}/${resolveGPInfo(gpProfile ?? workDetails?.gpProfile).gpcode}/${nitYear} dt ${nitDate}`
                     : ""
                 }
               />
@@ -230,7 +232,7 @@ export const DetailsPage: React.FC<DetailsPageProps> = ({
                 label="22. Work Order/Supply Order Memo No. & Date"
                 value={
                   workOrderNo
-                    ? `${workOrderNo}/${gpcode}/${workOrderYear} dt ${workOrderDate}`
+                    ? `${workOrderNo}/${resolveGPInfo(gpProfile ?? workDetails?.gpProfile).gpcode}/${workOrderYear} dt ${workOrderDate}`
                     : ""
                 }
               />

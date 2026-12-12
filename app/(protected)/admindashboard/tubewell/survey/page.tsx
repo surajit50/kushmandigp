@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ChevronLeft, Smartphone } from "lucide-react";
 import { TubewellSurveyForm } from "@/components/tubewells/TubewellSurveyForm";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Tubewell Field Survey | Kushmandi GP",
-  description: "Mobile-optimized tubewell survey form for field data collection.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Tubewell Field Survey | ${gp.gpnameinshort} GP`,
+    description: "Mobile-optimized tubewell survey form for field data collection.",
+  };
+}
 
 export default function TubewellSurveyPage() {
   return (

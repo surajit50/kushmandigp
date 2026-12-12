@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 import { notFound } from "next/navigation";
 import { PrintWorkOrderClient } from "./PrintWorkOrderClient";
 
@@ -25,9 +26,9 @@ export default async function PrintWorkOrderPage({
     notFound();
   }
 
-  const gpProfile = await db.gPProfile.findFirst();
+  const gpProfile = await getActiveGPProfile(order.gpProfileId);
   const allMaterials = await db.tubewellMaterial.findMany({
-    where: { isActive: true },
+    where: withGpScope({ isActive: true }, gpProfile.id || order.gpProfileId),
     orderBy: { name: "asc" },
   });
 

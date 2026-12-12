@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Agreement } from "@/types/agreement";
 import { FileText, ChevronRight, Handshake, Layers, Users } from "lucide-react";
 import { FinancialYearFilter } from "@/components/FinancialYearFilter";
@@ -13,6 +14,7 @@ interface AgreementCertificatePageProps {
 }
 
 async function getAgreements(financialYear?: string): Promise<Agreement[]> {
+  const gpProfileId = await getActiveGpProfileId();
   let whereClause: any = {};
 
   if (financialYear) {
@@ -33,7 +35,7 @@ async function getAgreements(financialYear?: string): Promise<Agreement[]> {
 
   try {
     return await db.aggrementModel.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       select: {
         id: true,
         aggrementno: true,

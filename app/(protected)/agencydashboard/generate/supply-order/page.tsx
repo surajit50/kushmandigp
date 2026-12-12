@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import React from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { columns } from "./columns";
@@ -13,7 +14,7 @@ interface SupplyOrderPageProps {
 const SupplyOrderPage = async ({ searchParams }: SupplyOrderPageProps) => {
   const { financialYear } = await searchParams;
 
-  const user = await currentUser();
+  const [user, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
   const loginAgencyId = user?.agencyDetailsId || undefined;
 
   let whereClause: any = {
@@ -47,7 +48,7 @@ const SupplyOrderPage = async ({ searchParams }: SupplyOrderPageProps) => {
   }
 
   const workOrders = await db.workorderdetails.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       awardofcontractdetails: true,
       Bidagency: {

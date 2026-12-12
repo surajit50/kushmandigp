@@ -14,12 +14,14 @@ import type { WarishFormValuesTypes } from "@/schema/warishSchema"
 import { BilingualLabel } from "./bilingual-label"
 import { villagenameOption } from "@/constants"
 import { formatDate } from "@/utils/utils"
+import { useActiveGP } from "@/lib/hooks/use-active-gp"
 
 interface ApplicationInfoProps {
   form: UseFormReturn<WarishFormValuesTypes>
 }
 
 export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
+  const { gpInfo } = useActiveGP()
   const materialdece = form.watch("maritialStatus")
   const relationValue = form.watch("relationwithdeceased")
 
@@ -385,6 +387,9 @@ export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
                   <SelectValue placeholder="Enter Post Office / ডাকঘরের নাম লিখুন" />
                 </SelectTrigger>
                 <SelectContent>
+                  {gpInfo.postOffice && (
+                    <SelectItem value={gpInfo.postOffice}>{gpInfo.postOffice}</SelectItem>
+                  )}
                   <SelectItem value="Trimohini">Trimohini</SelectItem>
                   <SelectItem value="fatepur">Fatepur</SelectItem>
                 </SelectContent>

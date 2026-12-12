@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 type CreateAgreementInput = {
   aggrementno: string;
@@ -18,6 +19,7 @@ export async function createAgreement(input: CreateAgreementInput) {
   } = input;
 
   try {
+    const activeGpId = await getActiveGpProfileId();
     const newAgreement = await db.aggrementModel.create({
       data: {
         aggrementno,
@@ -28,6 +30,13 @@ export async function createAgreement(input: CreateAgreementInput) {
         acceptagency: {
           connect: { id: bidagencyId },
         },
+        ...(activeGpId
+          ? {
+              gpProfile: {
+                connect: { id: activeGpId },
+              },
+            }
+          : {}),
       },
       include: {
         workdetails: true,

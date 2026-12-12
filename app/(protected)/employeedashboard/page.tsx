@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { format } from "date-fns"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -22,10 +23,15 @@ const StaffDashboard = async () => {
     return <div>Please log in to view your dashboard.</div>
   }
 
+  const gpProfileId = await getActiveGpProfileId(cstaff.gpProfileId)
+
   const warishApplications = await db.warishApplication.findMany({
-    where: {
-      assingstaffId: cstaff.id
-    },
+    where: withGpScope(
+      {
+        assingstaffId: cstaff.id
+      },
+      gpProfileId,
+    ),
     orderBy: {
       createdAt: 'desc'
     }

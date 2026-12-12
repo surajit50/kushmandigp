@@ -1,9 +1,14 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format, addYears, getYear, differenceInYears } from "date-fns";
-import { gpname, gpaddress } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
-export const generateLeaseNoticePDF = (leasesInput: any | any[], noticeType: string) => {
+export const generateLeaseNoticePDF = (
+  leasesInput: any | any[],
+  noticeType: string,
+  gpProfile?: Partial<GPInfo> | null
+) => {
+  const gpInfo = resolveGPInfo(gpProfile);
   const leases = Array.isArray(leasesInput) ? leasesInput : [leasesInput];
   const doc = new jsPDF("p", "mm", "a4");
 
@@ -41,13 +46,13 @@ export const generateLeaseNoticePDF = (leasesInput: any | any[], noticeType: str
     doc.setFont("times", "bold");
     doc.setFontSize(scaled(12));
     doc.setTextColor(31, 62, 97);
-    doc.text(gpname.toUpperCase(), pageWidth / 2, y, { align: "center" });
+    doc.text(gpInfo.gpname.toUpperCase(), pageWidth / 2, y, { align: "center" });
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(scaled(9));
     doc.setTextColor(80, 80, 80);
     y += 2.5 * scale;
-    doc.text(gpaddress, pageWidth / 2, y, { align: "center" });
+    doc.text(gpInfo.gpaddress, pageWidth / 2, y, { align: "center" });
 
     y += 2 * scale;
     doc.setDrawColor(31, 62, 97);
@@ -389,7 +394,7 @@ export const generateLeaseNoticePDF = (leasesInput: any | any[], noticeType: str
     doc.setFont("helvetica", "normal");
     doc.setFontSize(scaled(7.5));
     doc.setTextColor(80, 80, 80);
-    const gpNameLines = doc.splitTextToSize(gpname, sigBlockWidth + 10 * scale);
+    const gpNameLines = doc.splitTextToSize(gpInfo.gpname, sigBlockWidth + 10 * scale);
     doc.text(gpNameLines, signX + (sigBlockWidth / 2), y, { align: "center" });
   };
 

@@ -9,6 +9,7 @@ import type {
   BookingActionResponse,
 } from "@/types/bookings";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 // Update the generateReceipt function to use the correct response type
 export async function generateReceipt(bookingId: string) {
@@ -87,7 +88,7 @@ export async function updateBookingStatus({
     }
 
     // Enhanced authorization check
-    const isAdmin = user.role === "admin";
+    const isAdmin = user.role === "admin" || user.role === "superadmin";
     const isOwner = booking.userId === user.id;
     const allowedStatusChanges = {
       admin: ["CONFIRMED", "REJECTED", "COMPLETED", "CANCELLED"],
@@ -129,12 +130,14 @@ await generateReceipt(booking.id);
     
 
     // Add audit log
+    const activeGpId = booking.gpProfileId || (await getActiveGpProfileId(user.gpProfileId));
     await db.auditLog.create({
       data: {
         action: `STATUS_UPDATE_${status}`,
         entityId: bookingId,
         entityType: "BOOKING",
         userId: user.id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         details: JSON.stringify({
           from: booking.status,
           to: status,
@@ -213,6 +216,8 @@ export async function createBooking(data: {
       return { success: false, error: "Authentication required" };
     }
 
+    const activeGpId = await getActiveGpProfileId(user.gpProfileId);
+
     // Check/create service availability
     const availability = await db.serviceAvailability.upsert({
       where: {
@@ -226,6 +231,7 @@ export async function createBooking(data: {
         date: bookingDate,
         capacity: MAX_DAILY_CAPACITY,
         booked: 0,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
       update: {},
     });
@@ -249,6 +255,7 @@ export async function createBooking(data: {
           employeeId: user.id,
           isPaid: false,
           isDeposited: false,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
           createdAt: new Date(),
           updatedAt: new Date(),
         },
@@ -303,11 +310,13 @@ export async function updateFee(prevState: any, formData: FormData) {
         },
       });
     } else {
+      const activeGpId = await getActiveGpProfileId(cuser.gpProfileId);
       await db.serviceFee.create({
         data: {
           serviceType: serviceTypeId as ServiceType,
           amount,
           updatedBy: cuser.id, // Now we know this is definitely a string
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     }

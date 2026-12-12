@@ -57,7 +57,7 @@ export const {
 
     // Session callback moved to auth.config.ts for Edge middleware support
 
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       // 🚀 Fix for HTTP 431 Request Header Fields Too Large
       // NextAuth implicitly merges the returned user object from authorize() into the token.
       // If the user has a large base64 image or other large fields, it causes the cookies to exceed the 16KB limit.
@@ -70,12 +70,6 @@ export const {
       }
 
       if (!token.sub) return token;
-
-      // 🔁 When client calls update() → renew session
-      if (trigger === "update") {
-        token.exp = Math.floor(Date.now() / 1000) + 15 * 60;
-        return token;
-      }
 
       const existingUser = await getUserById(token.sub);
       if (!existingUser) return token;
@@ -90,6 +84,32 @@ export const {
       token.agencyDetailsId = existingUser.agencyDetailsId;
       // @ts-ignore - Prisma returns agencyDetails as we included it in data/user.ts
       token.agencyCategory = existingUser.agencyDetails?.agencyCategory;
+      token.gpProfileId = existingUser.gpProfileId ?? null;
+      // @ts-ignore - Prisma returns gpProfile as we included it in data/user.ts
+      token.gpCode = existingUser.gpProfile?.gpcode ?? null;
+
+      // 🔁 When client calls update() → renew session & allow superadmin GP switching
+      if (trigger === "update") {
+        token.exp = Math.floor(Date.now() / 1000) + 15 * 60;
+        if (
+          existingUser.role === UserRole.superadmin &&
+          session &&
+          typeof session === "object" &&
+          "activeGpProfileId" in session
+        ) {
+          token.activeGpProfileId =
+            (session as { activeGpProfileId?: string | null }).activeGpProfileId ?? null;
+        }
+        return token;
+      }
+
+      if (existingUser.role === UserRole.superadmin) {
+        if (token.activeGpProfileId === undefined) {
+          token.activeGpProfileId = existingUser.gpProfileId ?? null;
+        }
+      } else {
+        token.activeGpProfileId = existingUser.gpProfileId ?? null;
+      }
 
       return token;
     },

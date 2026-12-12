@@ -1,8 +1,14 @@
 import { ProdhanForm } from "@/components/form/add-prodhan-details";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId } from "@/lib/gp-context";
+
+export const dynamic = "force-dynamic";
 
 export default async function GPProfileSettingsPage() {
-  const gpProfile = await db.gPProfile.findFirst();
+  const activeGpId = await getActiveGpProfileId();
+  const gpProfile = activeGpId
+    ? await db.gPProfile.findUnique({ where: { id: activeGpId } })
+    : await db.gPProfile.findFirst();
 
   return (
     <div className="p-6 max-w-4xl mx-auto">

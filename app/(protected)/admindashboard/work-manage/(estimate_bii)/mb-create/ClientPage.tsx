@@ -35,7 +35,7 @@ import { MeasurementProgress } from "./components/MeasurementProgress";
 import { MeasurementSummary } from "./components/MeasurementSummary";
 import { AvailableItemsTable } from "./components/AvailableItemsTable";
 import { MeasuredItemsTable } from "./components/MeasuredItemsTable";
-import { gpname } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import MBMeasurementDialog from "./components/MBMeasurementDialog";
 import { MBPrintPreview } from "./components/MBPrintPreview";
 import {
@@ -53,6 +53,7 @@ import {
 } from "./helpers";
 
 export default function MBCreateClientPage() {
+  const { gpInfo } = useActiveGP();
   const [works, setWorks] = useState<any[]>([]);
   const [selectedWorkId, setSelectedWorkId] = useState<string>("");
   const [estimateItems, setEstimateItems] = useState<EstimateItem[]>([]);
@@ -452,7 +453,7 @@ export default function MBCreateClientPage() {
     const workId = aap.activityCode || "";
     const location = aap.locationofAsset || "";
     const fund = aap.schemeName || "";
-    const agencyName = agency.name || { gpname };
+    const agencyName = agency.name || gpInfo.gpname;
 
     // Abstract items from MB entries
     const abstractItems = sortedMbEntries.map((entry) => {

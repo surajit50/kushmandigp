@@ -1,18 +1,15 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import LoginForm from "@/components/auth/LoginForm";
+import { getActiveGPProfile, getAllActiveGPProfiles } from "@/lib/gp-context";
 
-export default function LoginPage() {
-  const [isMounted, setIsMounted] = useState(false);
+export const dynamic = "force-dynamic";
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+export default async function LoginPage() {
+  const [activeGp, gpProfiles] = await Promise.all([
+    getActiveGPProfile(),
+    getAllActiveGPProfiles(),
+  ]);
 
-  if (!isMounted) {
-    return null;
-  }
+  const initialGp = gpProfiles.length > 0 && activeGp.id ? activeGp : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 relative">
@@ -25,7 +22,7 @@ export default function LoginPage() {
 
       {/* Main Content */}
       <div className="relative min-h-screen flex items-center justify-center p-4">
-        <LoginForm />
+        <LoginForm initialGp={initialGp} gpProfiles={gpProfiles} />
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ import {
 
 
 
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
+
 interface WorkOrderConfirmationProps {
   agencyName: string;
   workOrderNumber: string;
@@ -24,6 +26,7 @@ interface WorkOrderConfirmationProps {
   workDescription: string;
   estimatedAmount: string;
   completionPeriod: string;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 const WorkOrderConfirmation = ({
@@ -34,7 +37,12 @@ const WorkOrderConfirmation = ({
   workDescription,
   estimatedAmount,
   completionPeriod,
-}: WorkOrderConfirmationProps) => (
+  gpProfile,
+}: WorkOrderConfirmationProps) => {
+  const gpInfo = resolveGPInfo(gpProfile);
+  const contactEmail = gpInfo.email || process.env.RESEND_FROM_EMAIL || "";
+  const contactPhone = gpInfo.phone || "";
+  return (
   <Html>
     <Head />
     <Tailwind>
@@ -43,7 +51,7 @@ const WorkOrderConfirmation = ({
           {/* Header */}
           <Section className="bg-white px-6 py-8 text-center rounded-t-lg shadow-sm">
             <Heading className="text-2xl font-bold text-gray-900 mb-2">
-              Kushmandi Gram Panchayat
+              {gpInfo.gpname}
             </Heading>
             <Text className="text-gray-600">Work Order Confirmation</Text>
           </Section>
@@ -136,21 +144,25 @@ const WorkOrderConfirmation = ({
           <Hr className="border-gray-200 my-6" />
           <Section className="text-center px-6 py-4 bg-white rounded-b-lg shadow-sm">
             <Text className="text-sm font-semibold text-gray-800 mb-2">
-              Kushmandi Gram Panchayat
+              {gpInfo.gpname}
             </Text>
             <Text className="text-sm text-gray-600 mb-2">
               Contact us:
               <Link
-                href={`mailto:Kushmandigp@rediffmail.com`}
+                href={`mailto:${contactEmail}`}
                 className="text-orange-600 ml-1 hover:underline"
               >
-                Kushmandigp@rediffmail.com
+                {contactEmail}
               </Link>
-              <span className="mx-2">|</span>
-              <span>{8942805098}</span>
+              {contactPhone ? (
+                <>
+                  <span className="mx-2">|</span>
+                  <span>{contactPhone}</span>
+                </>
+              ) : null}
             </Text>
             <Text className="text-xs text-gray-400 mt-4">
-              This is an official work order from Kushmandi Gram Panchayat.
+              This is an official work order from {gpInfo.gpname}.
               Please retain for your records.
             </Text>
           </Section>
@@ -158,6 +170,7 @@ const WorkOrderConfirmation = ({
       </Body>
     </Tailwind>
   </Html>
-);
+  );
+};
 
 export default WorkOrderConfirmation;

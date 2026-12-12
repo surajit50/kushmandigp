@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { addYears, getYear, differenceInYears } from "date-fns";
 import { formatDate } from "@/utils/utils";
-import { gpname, gpaddress } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 // Define the structure of the lease data
 export interface PondLease {
@@ -39,6 +39,7 @@ export function PondLeaseNoticePrint({
   lease,
   noticeType,
 }: PondLeaseNoticePrintProps) {
+  const { gpInfo } = useActiveGP();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const leaseStartDate = new Date(lease.leaseStartDate);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,8 +104,8 @@ export function PondLeaseNoticePrint({
     <div className="border rounded-lg p-6 bg-white shadow-sm max-h-[60vh] overflow-y-auto text-sm">
       {/* Header */}
       <div className="text-center mb-6 border-b pb-4">
-        <h2 className="font-bold text-lg uppercase">{gpname}</h2>
-        <p className="text-xs text-muted-foreground">{gpaddress}</p>
+        <h2 className="font-bold text-lg uppercase">{gpInfo.gpname}</h2>
+        <p className="text-xs text-muted-foreground">{gpInfo.gpaddress}</p>
       </div>
 
       {/* Notice Info */}
@@ -149,7 +150,7 @@ export function PondLeaseNoticePrint({
         <p>Sincerely,</p>
         <div className="mt-10">
           <p className="font-bold">Pradhan</p>
-          <p className="text-xs">{gpname}</p>
+          <p className="text-xs">{gpInfo.gpname}</p>
         </div>
       </div>
     </div>

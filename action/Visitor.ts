@@ -2,14 +2,32 @@
 
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function updateTotalVisitors() {
+export async function updateTotalVisitors(gpProfileId?: string) {
   try {
-    const result = await db.visitor.update({
-      where: { id: "674f9569bc5089624f96c2e3" },
-      data: { totalVisitors: { increment: 1 } },
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    const existing = activeGpId
+      ? await db.visitor.findFirst({ where: { gpProfileId: activeGpId } })
+      : await db.visitor.findUnique({
+          where: { id: "674f9569bc5089624f96c2e3" },
+        });
+
+    if (existing) {
+      const result = await db.visitor.update({
+        where: { id: existing.id },
+        data: { totalVisitors: { increment: 1 } },
+      });
+      return result.totalVisitors;
+    }
+
+    const created = await db.visitor.create({
+      data: {
+        totalVisitors: 1,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
     });
-    return result.totalVisitors;
+    return created.totalVisitors;
   } catch (error) {
     console.error("Failed to update total visitors:", error);
     throw new Error("Failed to update total visitors");

@@ -1,10 +1,12 @@
 import React from 'react'
 import { db } from '@/lib/db'
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context'
 import WarishPrintListClient from '@/components/WarishPrintListClient'
 
 export default async function Page() {
+  const gpProfileId = await getActiveGpProfileId()
   const docs = await db.warishDocument.findMany({
-    where: { documentType: 'WarishCertificate' },
+    where: withGpScope({ documentType: 'WarishCertificate' }, gpProfileId),
     include: { warish: true },
     orderBy: { createdAt: 'desc' },
   })

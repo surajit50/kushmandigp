@@ -20,8 +20,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { blockname, gpcode, gpname, nameinprodhan, gpaddress } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 export function SearchWorkbyNitNoForm() {
+  const { gpInfo } = useActiveGP();
   const [nitNumbers, setNitNumbers] = useState<
     { memoNumber: string; memoDate: Date }[]
   >([]);
@@ -150,7 +151,7 @@ export function SearchWorkbyNitNoForm() {
                           )}
                         />
                         <span className="font-mono">
-                          {`${memoNumber}/${gpcode}/(${memoDate.getFullYear()})`}
+                          {`${memoNumber}/${gpInfo.gpcode}/(${memoDate.getFullYear()})`}
                         </span>
                       </CommandItem>
                     ))}
@@ -180,7 +181,7 @@ export function SearchWorkbyNitNoForm() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
             Selected NIT:{" "}
             <span className="font-medium text-orange-600 dark:text-orange-400">
-              {`${selectedNitNo}/${gpcode}/(${selectedMemoDate?.getFullYear()})`}
+              {`${selectedNitNo}/${gpInfo.gpcode}/(${selectedMemoDate?.getFullYear()})`}
             </span>
           </p>
         )}

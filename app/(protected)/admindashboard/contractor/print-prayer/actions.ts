@@ -10,7 +10,7 @@ import {
   rectangle,
 } from "@pdfme/schemas";
 import { formatDate } from "@/utils/utils";
-import { gpname } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import { loadJSONTemplate } from "@/lib/loadJSONTemplate";
 
 interface PrintPrayerData {
@@ -28,8 +28,9 @@ interface PrintPrayerData {
 
 export async function generatePrintPrayerPDF(data: PrintPrayerData) {
   try {
+    const gpInfo = await getActiveGPProfile();
     // Load template using the utility function
-    const template = await loadJSONTemplate("/templates/printprayer.json");
+    const template = await loadJSONTemplate("/templates/printprayer.json", gpInfo);
 
     // Format dates
     const nitDateFormatted = formatDate(data.nitDate);
@@ -42,7 +43,7 @@ export async function generatePrintPrayerPDF(data: PrintPrayerData) {
     // Prepare input data
     const inputs = [
       {
-        gpname: gpname,
+        gpname: gpInfo.gpname,
         nitDetails: nitDetails,
         nitDate: nitDateFormatted,
         workOrderNumber: data.workOrderNumber,

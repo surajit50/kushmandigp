@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, Edit } from "lucide-react";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { redirect } from "next/navigation";
 import { formatDate } from "@/lib/utils/date";
 import { StatusBadge } from "@/components/street-lights/StatusBadge";
@@ -26,10 +27,15 @@ export default async function AssignedComplaintsPage() {
     redirect("/auth/login");
   }
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   const complaints = await db.streetLightComplaint.findMany({
-    where: {
-      assignedStaffId: user.id,
-    },
+    where: withGpScope(
+      {
+        assignedStaffId: user.id,
+      },
+      gpProfileId,
+    ),
     include: {
       streetLight: {
         include: {

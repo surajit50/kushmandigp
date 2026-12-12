@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGPProfile, getActiveGpProfileId } from "@/lib/gp-context";
 import {
   getBurialCremationPermissions,
   maskAadhaarNumber,
@@ -63,15 +64,25 @@ async function getSessionActor(): Promise<{
       email: true,
       role: true,
       designation: true,
+      gpProfileId: true,
     },
   });
 
-  const actor: SessionActor = dbUser ?? {
-    id: sessionUser.id,
-    name: sessionUser.name,
-    email: sessionUser.email,
-    role: sessionUser.role,
-  };
+  const activeGpId = await getActiveGpProfileId(
+    sessionUser.role === "superadmin"
+      ? sessionUser.activeGpProfileId ?? dbUser?.gpProfileId ?? null
+      : dbUser?.gpProfileId ?? sessionUser.gpProfileId ?? null
+  );
+
+  const actor: SessionActor = dbUser
+    ? { ...dbUser, gpProfileId: activeGpId }
+    : {
+        id: sessionUser.id,
+        name: sessionUser.name,
+        email: sessionUser.email,
+        role: sessionUser.role,
+        gpProfileId: activeGpId,
+      };
 
   return {
     actor,
@@ -99,14 +110,14 @@ export async function getCurrentBurialCremationContext(): Promise<
       return { success: false, message: "Unauthorized access" };
     }
 
-    const gp = await db.gPProfile.findFirst();
+    const gp = await getActiveGPProfile(actor.gpProfileId ?? null);
     const gpProfile = {
-      gpname: gp?.gpname || DEFAULT_GP_NAME,
-      gpaddress: gp?.gpaddress || DEFAULT_GP_ADDRESS,
-      gpcode: gp?.gpcode || DEFAULT_GP_CODE,
-      gpshortname: gp?.gpnameinshort || DEFAULT_GP_SHORT_NAME,
-      nameinprodhan: gp?.nameinprodhan || DEFAULT_PRADHAN_LABEL,
-      blockname: gp?.blockname || "Hili",
+      gpname: gp.gpname,
+      gpaddress: gp.gpaddress,
+      gpcode: gp.gpcode,
+      gpshortname: gp.gpnameinshort,
+      nameinprodhan: gp.nameinprodhan,
+      blockname: gp.blockname,
     };
 
     return {
@@ -144,6 +155,7 @@ async function writeAuditLog(params: {
         performedById: params.actor.id ?? null,
         performedByName: params.actor.name || params.actor.email || "System User",
         performedByRole: params.roleLabel,
+        ...(params.actor.gpProfileId ? { gpProfileId: params.actor.gpProfileId } : {}),
       },
     });
   } catch (err) {
@@ -165,27 +177,29 @@ function revalidateModulePaths() {
 function normalizePlaceKey(
   placeType: DisposalPlaceType,
   placeName: string,
-  villageOrMouza: string
+  villageOrMouza: string,
+  gpProfileId?: string | null
 ): string {
-  return `${placeType}::${placeName.trim().toLowerCase().replace(/\s+/g, " ")}::${villageOrMouza.trim().toLowerCase().replace(/\s+/g, " ")}`;
+  const gpPrefix = gpProfileId ? `${gpProfileId}::` : "";
+  return `${gpPrefix}${placeType}::${placeName.trim().toLowerCase().replace(/\s+/g, " ")}::${villageOrMouza.trim().toLowerCase().replace(/\s+/g, " ")}`;
 }
 
-async function nextSequenceNumber(key: string): Promise<number> {
+async function nextSequenceNumber(key: string, gpProfileId?: string | null): Promise<number> {
   const counter = await db.burialCremationCounter.upsert({
     where: { key },
     update: { seq: { increment: 1 } },
-    create: { key, seq: 1 },
+    create: { key, seq: 1, ...(gpProfileId ? { gpProfileId } : {}) },
   });
   return counter.seq;
 }
 
-async function generateUniqueRegistrationNo(): Promise<string> {
+async function generateUniqueRegistrationNo(gpProfileId?: string | null): Promise<string> {
   const year = new Date().getFullYear();
-  const gp = await db.gPProfile.findFirst({ select: { gpcode: true } });
-  const gpCode = (gp?.gpcode || DEFAULT_GP_CODE).toUpperCase();
+  const gp = await getActiveGPProfile(gpProfileId ?? null);
+  const gpCode = (gp.gpcode || DEFAULT_GP_CODE).toUpperCase();
 
   for (let attempt = 0; attempt < 25; attempt++) {
-    const seq = await nextSequenceNumber(`REG-${year}`);
+    const seq = await nextSequenceNumber(`${gpCode}:REG-${year}`, gp.id ?? gpProfileId ?? null);
     const candidate = `${gpCode}/BC/${year}/${String(seq).padStart(4, "0")}`;
     const exists = await db.deceasedRegistration.findUnique({
       where: { registrationNo: candidate },
@@ -198,15 +212,16 @@ async function generateUniqueRegistrationNo(): Promise<string> {
 }
 
 async function generateUniqueCertificateNo(
-  certificateType: BurialCremationCertificateType
+  certificateType: BurialCremationCertificateType,
+  gpProfileId?: string | null
 ): Promise<string> {
   const year = new Date().getFullYear();
-  const gp = await db.gPProfile.findFirst({ select: { gpcode: true } });
-  const gpCode = (gp?.gpcode || DEFAULT_GP_CODE).toUpperCase();
+  const gp = await getActiveGPProfile(gpProfileId ?? null);
+  const gpCode = (gp.gpcode || DEFAULT_GP_CODE).toUpperCase();
   const typePrefix = certificateType === "CREMATION" ? "CRM" : "BUR";
 
   for (let attempt = 0; attempt < 25; attempt++) {
-    const seq = await nextSequenceNumber(`${typePrefix}-${year}`);
+    const seq = await nextSequenceNumber(`${gpCode}:${typePrefix}-${year}`, gp.id ?? gpProfileId ?? null);
     const candidate = `${gpCode}/${typePrefix}/${year}/${String(seq).padStart(4, "0")}`;
     const exists = await db.burialCremationCertificate.findUnique({
       where: { certificateNo: candidate },
@@ -259,7 +274,9 @@ export async function getDisposalPlaces(filters?: {
       return { success: false, message: "Unauthorized access" };
     }
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
+    };
     if (filters?.placeType && filters.placeType !== "ALL") {
       where.placeType = filters.placeType;
     }
@@ -313,6 +330,7 @@ export async function getActiveDisposalPlaces(placeType?: DisposalPlaceType) {
     const places = await db.disposalPlace.findMany({
       where: {
         isActive: true,
+        ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
         ...(placeType ? { placeType } : {}),
       },
       orderBy: { placeName: "asc" },
@@ -355,11 +373,12 @@ export async function createDisposalPlace(
       };
     }
 
-    const data = parsed.data;
+    const effectiveGpId = parsed.data.gpProfileId ?? actor.gpProfileId ?? null;
     const normalizedKey = normalizePlaceKey(
-      data.placeType,
-      data.placeName,
-      data.villageOrMouza
+      parsed.data.placeType,
+      parsed.data.placeName,
+      parsed.data.villageOrMouza,
+      effectiveGpId
     );
 
     const existing = await db.disposalPlace.findUnique({
@@ -369,14 +388,15 @@ export async function createDisposalPlace(
     if (existing) {
       return {
         success: false,
-        message: `A ${data.placeType === "SAMSAN" ? "Samsan" : "Kabarsthan"} named "${data.placeName}" already exists in "${data.villageOrMouza}". Duplicate entries are not allowed.`,
+        message: `A ${parsed.data.placeType === "SAMSAN" ? "Samsan" : "Kabarsthan"} named "${parsed.data.placeName}" already exists in "${parsed.data.villageOrMouza}". Duplicate entries are not allowed.`,
         errors: { placeName: "Duplicate location in this village/mouza" },
       };
     }
 
     const created = await db.disposalPlace.create({
       data: {
-        placeName: data.placeName,
+        ...(effectiveGpId ? { gpProfileId: effectiveGpId } : {}),
+        placeName: parsed.data.placeName,
         placeType: data.placeType,
         villageOrMouza: data.villageOrMouza,
         gramSansad: data.gramSansad,
@@ -440,10 +460,12 @@ export async function updateDisposalPlace(
     }
 
     const data = parsed.data;
+    const effectiveGpId = existingPlace.gpProfileId ?? actor.gpProfileId ?? null;
     const normalizedKey = normalizePlaceKey(
       data.placeType,
       data.placeName,
-      data.villageOrMouza
+      data.villageOrMouza,
+      effectiveGpId
     );
 
     const duplicate = await db.disposalPlace.findFirst({
@@ -618,10 +640,12 @@ export async function createDeceasedRegistration(
     const derivedPlaceType: BurialCremationCertificateType =
       place.placeType === "SAMSAN" ? "CREMATION" : "BURIAL";
 
-    const registrationNo = await generateUniqueRegistrationNo();
+    const effectiveGpId = data.gpProfileId ?? place.gpProfileId ?? actor.gpProfileId ?? null;
+    const registrationNo = await generateUniqueRegistrationNo(effectiveGpId);
 
     const created = await db.deceasedRegistration.create({
       data: {
+        ...(effectiveGpId ? { gpProfileId: effectiveGpId } : {}),
         registrationNo,
         deceasedName: data.deceasedName,
         fatherOrHusbandName: data.fatherOrHusbandName,
@@ -833,7 +857,9 @@ export async function getDeceasedRegistrations(filters?: {
     const limit = Math.min(100, Math.max(1, filters?.limit || 15));
     const skip = (page - 1) * limit;
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
+    };
 
     if (filters?.placeType && filters.placeType !== "ALL") {
       where.placeType = filters.placeType;
@@ -1157,11 +1183,11 @@ export async function issueBurialCremationCertificate(input: {
       };
     }
 
-    const gp = await db.gPProfile.findFirst();
-    const gpName = gp?.gpname || DEFAULT_GP_NAME;
-    const gpAddress = gp?.gpaddress || DEFAULT_GP_ADDRESS;
+    const gp = await getActiveGPProfile(registration.gpProfileId ?? actor.gpProfileId ?? null);
+    const gpName = gp.gpname;
+    const gpAddress = gp.gpaddress;
     const issuePlace =
-      parsed.data.issuePlace || gp?.gpnameinshort || DEFAULT_GP_SHORT_NAME;
+      parsed.data.issuePlace || gp.gpnameinshort || DEFAULT_GP_SHORT_NAME;
 
     // Business Rule 3: Certificate type automatically matches disposal place type
     const certificateType: BurialCremationCertificateType =
@@ -1169,13 +1195,16 @@ export async function issueBurialCremationCertificate(input: {
         ? "CREMATION"
         : "BURIAL";
 
-    const certificateNo = await generateUniqueCertificateNo(certificateType);
+    const certificateNo = await generateUniqueCertificateNo(
+      certificateType,
+      gp.id ?? registration.gpProfileId ?? actor.gpProfileId ?? null
+    );
     const verificationCode = await generateUniqueVerificationCode();
 
     const authorityName =
       parsed.data.issuingAuthorityName ||
       actor.name ||
-      gp?.nameinprodhan ||
+      gp.nameinprodhan ||
       "Pradhan";
     const authorityDesignation =
       parsed.data.issuingAuthorityDesignation || "Pradhan / Authorized Officer";
@@ -1185,6 +1214,7 @@ export async function issueBurialCremationCertificate(input: {
     const certificate = await db.$transaction(async (tx) => {
       const cert = await tx.burialCremationCertificate.create({
         data: {
+          ...(gp.id || registration.gpProfileId ? { gpProfileId: gp.id ?? registration.gpProfileId } : {}),
           certificateNo,
           verificationCode,
           certificateType,
@@ -1293,24 +1323,27 @@ export async function reissueBurialCremationCertificate(input: {
       };
     }
 
-    const gp = await db.gPProfile.findFirst();
-    const gpName = gp?.gpname || DEFAULT_GP_NAME;
-    const gpAddress = gp?.gpaddress || DEFAULT_GP_ADDRESS;
+    const gp = await getActiveGPProfile(registration.gpProfileId ?? actor.gpProfileId ?? null);
+    const gpName = gp.gpname;
+    const gpAddress = gp.gpaddress;
     const issuePlace =
-      parsed.data.issuePlace || gp?.gpnameinshort || DEFAULT_GP_SHORT_NAME;
+      parsed.data.issuePlace || gp.gpnameinshort || DEFAULT_GP_SHORT_NAME;
 
     const certificateType: BurialCremationCertificateType =
       registration.disposalPlaceTypeSnapshot === "SAMSAN"
         ? "CREMATION"
         : "BURIAL";
 
-    const certificateNo = await generateUniqueCertificateNo(certificateType);
+    const certificateNo = await generateUniqueCertificateNo(
+      certificateType,
+      gp.id ?? registration.gpProfileId ?? actor.gpProfileId ?? null
+    );
     const verificationCode = await generateUniqueVerificationCode();
 
     const authorityName =
       parsed.data.issuingAuthorityName ||
       actor.name ||
-      gp?.nameinprodhan ||
+      gp.nameinprodhan ||
       "Pradhan";
     const authorityDesignation =
       parsed.data.issuingAuthorityDesignation || "Pradhan / Authorized Officer";
@@ -1335,6 +1368,7 @@ export async function reissueBurialCremationCertificate(input: {
 
       const created = await tx.burialCremationCertificate.create({
         data: {
+          ...(gp.id || registration.gpProfileId ? { gpProfileId: gp.id ?? registration.gpProfileId } : {}),
           certificateNo,
           verificationCode,
           certificateType,
@@ -1666,6 +1700,8 @@ export async function getBurialCremationDashboardStats() {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
+    const gpFilter = actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {};
+
     const [
       totalDeceased,
       totalBurialIssued,
@@ -1675,21 +1711,24 @@ export async function getBurialCremationDashboardStats() {
       approvedApplications,
       activePlacesCount,
     ] = await Promise.all([
-      db.deceasedRegistration.count(),
+      db.deceasedRegistration.count({ where: gpFilter }),
       db.burialCremationCertificate.count({
         where: {
+          ...gpFilter,
           certificateType: "BURIAL",
           status: { in: ["ISSUED", "REISSUED"] },
         },
       }),
       db.burialCremationCertificate.count({
         where: {
+          ...gpFilter,
           certificateType: "CREMATION",
           status: { in: ["ISSUED", "REISSUED"] },
         },
       }),
       db.deceasedRegistration.count({
         where: {
+          ...gpFilter,
           createdAt: {
             gte: monthStart,
             lt: nextMonthStart,
@@ -1697,13 +1736,13 @@ export async function getBurialCremationDashboardStats() {
         },
       }),
       db.deceasedRegistration.count({
-        where: { status: "PENDING" },
+        where: { ...gpFilter, status: "PENDING" },
       }),
       db.deceasedRegistration.count({
-        where: { status: "APPROVED" },
+        where: { ...gpFilter, status: "APPROVED" },
       }),
       db.disposalPlace.count({
-        where: { isActive: true },
+        where: { ...gpFilter, isActive: true },
       }),
     ]);
 
@@ -1750,7 +1789,9 @@ export async function getBurialCremationReport(params: {
     const search = params.search?.trim();
 
     if (params.reportType === "CERTIFICATE_REGISTER") {
-      const certWhere: Record<string, unknown> = {};
+      const certWhere: Record<string, unknown> = {
+        ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
+      };
       if (params.dateFrom || params.dateTo) {
         const range: Record<string, Date> = {};
         if (params.dateFrom) range.gte = new Date(`${params.dateFrom}T00:00:00.000Z`);
@@ -1783,7 +1824,9 @@ export async function getBurialCremationReport(params: {
     }
 
     // Registration-based reports
-    const regWhere: Record<string, unknown> = {};
+    const regWhere: Record<string, unknown> = {
+      ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
+    };
     if (params.dateFrom || params.dateTo) {
       const range: Record<string, Date> = {};
       if (params.dateFrom) range.gte = new Date(`${params.dateFrom}T00:00:00.000Z`);
@@ -1954,7 +1997,9 @@ export async function getBurialCremationAuditLogs(params?: {
       };
     }
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      ...(actor.gpProfileId ? { gpProfileId: actor.gpProfileId } : {}),
+    };
     if (params?.action && params.action !== "ALL") {
       where.action = params.action;
     }

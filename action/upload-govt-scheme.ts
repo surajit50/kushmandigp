@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 export type SchemeActionState = {
   message: string | null;
@@ -46,8 +47,16 @@ export async function upsertScheme(
       });
     } else {
       // Create new scheme
+      const gpProfileId = await getActiveGpProfileId(
+        (formData.get("gpProfileId") as string | null) || undefined
+      );
       scheme = await db.governmentScheme.create({
-        data: { title, description, icon },
+        data: {
+          title,
+          description,
+          icon,
+          ...(gpProfileId ? { gpProfileId } : {}),
+        },
       });
     }
 

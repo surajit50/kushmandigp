@@ -2,10 +2,13 @@ import { DataTable } from "@/components/data-table";
 import React, { Suspense } from "react";
 import { warishapplicationColref } from "./columns";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import PrintRegisterButton from "./PrintRegisterButton";
 
 const page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const application = await db.warishApplication.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { acknowlegment: "desc" },
     include: { WarishDocument: true },
   });

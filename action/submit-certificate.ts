@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import { db } from "@/lib/db"
 import { generateCertificateNumber } from "@/lib/utils"
 import { revalidatePath } from "next/cache"
+import { getActiveGpProfileId } from "@/lib/gp-context"
 
 export async function submitCertificate(formData: {
   ancestorName: string
@@ -34,6 +35,7 @@ export async function submitCertificate(formData: {
 
     // Generate unique certificate number
     const certificateNo = generateCertificateNumber()
+    const gpProfileId = await getActiveGpProfileId(session.user.gpProfileId)
 
     // Create certificate
     const certificate = await db.familyLineageCertificate.create({
@@ -52,6 +54,7 @@ export async function submitCertificate(formData: {
         applicantAddress: formData.applicantAddress,
         status: action === 'submit' ? 'FIELD_ENQUIRY_PENDING' : 'DRAFT',
         userId: session.user.id,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     })
 
@@ -71,6 +74,7 @@ export async function submitCertificate(formData: {
            
             parentId: parentId,
             certificateId: certificate.id,
+            ...(gpProfileId ? { gpProfileId } : {}),
           },
         });
 
@@ -103,6 +107,7 @@ export async function submitCertificate(formData: {
           witnessNames: [],
           documentsVerified: [],
           communityVerified: false,
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       })
     }

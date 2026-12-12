@@ -1,5 +1,6 @@
 import { getWorkOrders } from "@/action/tubewell";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Plus, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -10,15 +11,19 @@ import { StatsCard } from "../_components/stats-card";
 export const dynamic = "force-dynamic";
 
 export default async function WorkOrdersPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const [orders, stats, gpProfile, allMaterials] = await Promise.all([
     getWorkOrders(),
     db.tubewellWorkOrder.groupBy({
       by: ["status"],
+      where: withGpScope({}, gpProfileId),
       _count: { id: true },
     }),
-    db.gPProfile.findFirst(),
+    gpProfileId
+      ? db.gPProfile.findUnique({ where: { id: gpProfileId } })
+      : db.gPProfile.findFirst(),
     db.tubewellMaterial.findMany({
-      where: { isActive: true },
+      where: withGpScope({ isActive: true }, gpProfileId),
       orderBy: { name: "asc" },
     }),
   ]);

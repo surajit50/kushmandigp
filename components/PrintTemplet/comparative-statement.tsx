@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { comparativeStatementProps } from "@/types";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const TEMPLATE_PATH = "/templates/comparativestatement.json";
 
 type PDFGeneratorProps = {
@@ -22,6 +22,7 @@ type PDFGeneratorProps = {
 export default function PDFGeneratorComponent({
   comparativeStatement,
 }: PDFGeneratorProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -147,13 +148,13 @@ export default function PDFGeneratorComponent({
         {
           field4: "Comparative Statement",
           field9: `Tender Ref:- ${comparativeStatement.nitDetails.memoNumber
-            }/${gpcode}/${new Date(
+            }/${gpInfo.gpcode}/${new Date(
               comparativeStatement.nitDetails.memoDate,
             ).getFullYear()} Dated: ${formatDate(
               comparativeStatement.nitDetails.memoDate,
             )} Sl No. ${comparativeStatement.workslno}`,
           field5: "SCHEDULE OF WORK / ITEM(S)",
-          field6: `Tender Inviting Authority: No 4 Kushmandi Gram Panchayat , Vill- Kismatdapat, PO: Trimohini, P.S- Hili Dakshin Dinajpur`,
+          field6: `Tender Inviting Authority: ${gpInfo.gpname}, ${gpInfo.gpaddress}`,
           field7: `Name of Work: ${comparativeStatement.ApprovedActionPlanDetails
             .activityDescription || "N/A"
             }-${comparativeStatement.ApprovedActionPlanDetails.activityCode}`,
@@ -218,7 +219,7 @@ export default function PDFGeneratorComponent({
       ];
 
       // Generate and download PDF
-      const pdf = await generatePDF(TEMPLATE_PATH, inputs);
+      const pdf = await generatePDF(TEMPLATE_PATH, inputs, gpInfo);
       const blob = new Blob([pdf as BlobPart], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
 

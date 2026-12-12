@@ -1,12 +1,17 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import VerifyApplicationsClient from "./VerifyApplicationsClient";
 import { ShieldCheck } from "lucide-react";
 
 export default async function VerifyApplicationsPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const applications = await db.samabyathiApplication.findMany({
-    where: {
-      status: "UNDER_REVIEW",
-    },
+    where: withGpScope(
+      {
+        status: "UNDER_REVIEW",
+      },
+      gpProfileId,
+    ),
     orderBy: {
       createdAt: "asc",
     },

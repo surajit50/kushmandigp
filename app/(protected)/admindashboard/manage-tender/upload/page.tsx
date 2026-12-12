@@ -10,18 +10,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
+
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Published NIT",
   description: "View all published NITs and manage tenders",
 };
 
-async function getPublishedNITs() {
+async function getPublishedNITs(gpProfileId?: string | null) {
   try {
     return await db.nitDetails.findMany({
-      where: {
-        isPublished: false, // Only get published NITs
-      },
+      where: withGpScope(
+        {
+          isPublished: false, // Only get published NITs
+        },
+        gpProfileId
+      ),
       orderBy: {
         memoDate: "desc",
       },
@@ -33,7 +39,11 @@ async function getPublishedNITs() {
 }
 
 export default async function PublishedNITPage() {
-  const publishedNITs = await getPublishedNITs();
+  const activeGpId = await getActiveGpProfileId();
+  const [publishedNITs, gpInfo] = await Promise.all([
+    getPublishedNITs(activeGpId),
+    getActiveGPProfile(activeGpId),
+  ]);
 
   return (
     <div className="container mx-auto p-4 space-y-6">
@@ -54,7 +64,7 @@ export default async function PublishedNITPage() {
                 <TableCell className="font-medium">{index + 1}</TableCell>
                 <TableCell>
                   <p className="font-semibold text-primary">
-                    {nit.memoNumber}/${gpcode}/{nit.memoDate.getFullYear()}
+                    {nit.memoNumber}/{gpInfo.gpcode}/{nit.memoDate.getFullYear()}
                   </p>
                 </TableCell>
                 <TableCell>{formatDate(nit.memoDate)}</TableCell>

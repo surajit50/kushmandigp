@@ -14,8 +14,22 @@ export function generateKrishakBandhuLetter(params: {
   blockName: string;
   applicants: ApplicantRow[];
   enclosureCount?: string;
+  panchayatSamiti?: string;
+  subDivision?: string;
+  district?: string;
 }) {
-  const { memoNo, letterDate, toOffice, blockName, applicants, enclosureCount = "01(One)" } = params;
+  const {
+    memoNo,
+    letterDate,
+    toOffice,
+    blockName,
+    applicants,
+    enclosureCount = "01(One)",
+    panchayatSamiti,
+    subDivision = "Gangarampur",
+    district = "Dakshin Dinajpur",
+  } = params;
+  const samitiName = panchayatSamiti || `${blockName} Panchayat Samiti`;
 
   const dateStr = letterDate ? new Date(letterDate).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' }) : "";
 
@@ -86,9 +100,9 @@ export function generateKrishakBandhuLetter(params: {
       </div>
       <div style="margin-top:16px;" class="small">
         Copy forwarded for information to:<br/>
-        1. The Sabhapati, Hili Panchayat Samiti, ${escapeHtml(blockName)}<br/>
-        2. The Assistant Director of Agriculture (Admn.), Balurghat Sub-division, Dakshin Dinajpur<br/>
-        3. The Deputy Director of Agriculture (Admn.), Dakshin Dinajpur, Balurghat<br/>
+        1. The Sabhapati, ${escapeHtml(samitiName)}<br/>
+        2. The Assistant Director of Agriculture (Admn.), ${escapeHtml(subDivision)} Sub-division, ${escapeHtml(district)}<br/>
+        3. The Deputy Director of Agriculture (Admn.), ${escapeHtml(district)}<br/>
         4. Office Copy
       </div>
     </body>

@@ -1,14 +1,21 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, ArrowRightLeft, TrendingDown, Calculator, Landmark, Coins, ShieldAlert } from "lucide-react";
 
-export default async function FundSummaryCards() {
+export default async function FundSummaryCards({
+  gpProfileId,
+}: {
+  gpProfileId?: string | null;
+} = {}) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   const [rawFunds, unpaidSecurity] = await Promise.all([
     db.fundAvailability.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { year: "desc" },
     }),
     db.secrutityDeposit.findMany({
-      where: { paymentstatus: "unpaid" },
+      where: withGpScope({ paymentstatus: "unpaid" }, activeGpId),
       include: {
         PaymentDetails: {
           include: {

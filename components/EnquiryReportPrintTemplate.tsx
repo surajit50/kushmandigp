@@ -1,6 +1,6 @@
 import React from "react";
 import { format } from "date-fns";
-import { gpaddress, gpname } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 interface EnquiryReportPrintTemplateProps {
   reportType: "combined" | "residence";
@@ -20,6 +20,7 @@ interface EnquiryReportPrintTemplateProps {
   villageName: string;
   postOffice: string;
   docs: any[];
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export default function EnquiryReportPrintTemplate({
@@ -40,7 +41,9 @@ export default function EnquiryReportPrintTemplate({
   villageName,
   postOffice,
   docs,
+  gpProfile,
 }: EnquiryReportPrintTemplateProps) {
+  const gpInfo = resolveGPInfo(gpProfile ?? (applicationData as any)?.gpProfile);
   if (reportType !== "residence" && !(reportType === "combined" && applicationData)) {
     return null;
   }
@@ -69,16 +72,16 @@ export default function EnquiryReportPrintTemplate({
               Office of The Pradhan
             </div>
             <div className="text-3xl font-bold leading-tight mt-1" style={{ color: "#1a4d8c" }}>
-             {gpname}
+             {gpInfo.gpname}
             </div>
             <div className="text-sm text-gray-600 leading-tight mt-1">
-              {gpaddress}
+              {gpInfo.gpaddress}
             </div>
           </div>
 
           <div className="flex justify-between mb-8">
             <div>
-              Memo No: {memoNo ? <span className="font-bold">{memoNo}/DGP/{memoDate ? memoDate.getFullYear() : "____"}</span> : "________________"}
+              Memo No: {memoNo ? <span className="font-bold">{memoNo}/{gpInfo.gpcode}/{memoDate ? memoDate.getFullYear() : "____"}</span> : "________________"}
             </div>
             <div>
               Date:{" "}

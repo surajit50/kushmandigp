@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { internalAuditReportSchema, InternalAuditReportInput } from "@/schema/internal-audit";
 import { revalidatePath } from "next/cache";
+import { getActiveGPProfile, getActiveGpProfileId } from "@/lib/gp-context";
 
 import {
   saveGpMemberStats,
@@ -16,19 +17,27 @@ export async function saveInternalAuditReport(
 ) {
   try {
     const validated = internalAuditReportSchema.parse(data);
+    const resolvedGpId = await getActiveGpProfileId(validated.gpProfileId ?? null);
+    const gpInfo = await getActiveGPProfile(resolvedGpId);
+    const resolvedGpName = validated.gpName || gpInfo.gpname;
+    const resolvedBlockAndDist =
+      validated.blockAndDistrict ||
+      `${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`;
+    const resolvedGpAddress = validated.gpAddressAndPhone || gpInfo.gpaddress;
 
     let report;
     if (id) {
       report = await db.internalAuditReport.update({
         where: { id },
         data: {
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
           reportNo: validated.reportNo,
           financialYear: validated.financialYear,
           quarter: validated.quarter,
-          gpName: validated.gpName,
-          blockAndDistrict: validated.blockAndDistrict,
+          gpName: resolvedGpName,
+          blockAndDistrict: resolvedBlockAndDist,
           riskCategory: validated.riskCategory,
-          gpAddressAndPhone: validated.gpAddressAndPhone,
+          gpAddressAndPhone: resolvedGpAddress,
           auditPartyMembers: validated.auditPartyMembers,
           auditPartyContact: validated.auditPartyContact,
           auditPartyEmail: validated.auditPartyEmail,
@@ -61,12 +70,13 @@ export async function saveInternalAuditReport(
       report = await db.internalAuditReport.upsert({
         where: { reportNo: validated.reportNo },
         update: {
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
           financialYear: validated.financialYear,
           quarter: validated.quarter,
-          gpName: validated.gpName,
-          blockAndDistrict: validated.blockAndDistrict,
+          gpName: resolvedGpName,
+          blockAndDistrict: resolvedBlockAndDist,
           riskCategory: validated.riskCategory,
-          gpAddressAndPhone: validated.gpAddressAndPhone,
+          gpAddressAndPhone: resolvedGpAddress,
           auditPartyMembers: validated.auditPartyMembers,
           auditPartyContact: validated.auditPartyContact,
           auditPartyEmail: validated.auditPartyEmail,
@@ -94,13 +104,14 @@ export async function saveInternalAuditReport(
           status: validated.status,
         },
         create: {
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
           reportNo: validated.reportNo,
           financialYear: validated.financialYear,
           quarter: validated.quarter,
-          gpName: validated.gpName,
-          blockAndDistrict: validated.blockAndDistrict,
+          gpName: resolvedGpName,
+          blockAndDistrict: resolvedBlockAndDist,
           riskCategory: validated.riskCategory,
-          gpAddressAndPhone: validated.gpAddressAndPhone,
+          gpAddressAndPhone: resolvedGpAddress,
           auditPartyMembers: validated.auditPartyMembers,
           auditPartyContact: validated.auditPartyContact,
           auditPartyEmail: validated.auditPartyEmail,
@@ -132,17 +143,17 @@ export async function saveInternalAuditReport(
 
     // Sync to separate master models in background
     if (validated.gpMembersCount) {
-      saveGpMemberStats(validated.gpMembersCount).catch((err) =>
+      saveGpMemberStats(validated.gpMembersCount, resolvedGpId).catch((err) =>
         console.error("Failed to sync GP member stats:", err)
       );
     }
     if (validated.upaSamitiDetails && Array.isArray(validated.upaSamitiDetails)) {
-      saveGpUpaSamitis(validated.upaSamitiDetails as any).catch((err) =>
+      saveGpUpaSamitis(validated.upaSamitiDetails as any, resolvedGpId).catch((err) =>
         console.error("Failed to sync Upa-Samitis:", err)
       );
     }
     if (validated.gpStaffDetails && Array.isArray(validated.gpStaffDetails)) {
-      saveGpStaffList(validated.gpStaffDetails as any).catch((err) =>
+      saveGpStaffList(validated.gpStaffDetails as any, resolvedGpId).catch((err) =>
         console.error("Failed to sync GP staff list:", err)
       );
     }
@@ -163,7 +174,10 @@ export async function getInternalAuditReports(
   quarter?: string
 ) {
   try {
-    const where: any = {};
+    const resolvedGpId = await getActiveGpProfileId();
+    const where: any = {
+      ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
+    };
     if (financialYear && financialYear !== "all") {
       where.financialYear = financialYear;
     }
@@ -232,7 +246,10 @@ export async function fetchProcurementFromPayments(
   quarter?: string
 ) {
   try {
-    const where: any = {};
+    const resolvedGpId = await getActiveGpProfileId();
+    const where: any = {
+      ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
+    };
 
     if (financialYear && quarter) {
       const { startDate, endDate } = getQuarterDateRange(financialYear, quarter);

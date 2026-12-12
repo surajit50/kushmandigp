@@ -7,6 +7,7 @@ import { IndianRupee, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface WorkItem {
   id: string;
@@ -66,6 +67,7 @@ export default function WorksTabs({
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTab = searchParams.get("tab") || "all";
+  const { gpInfo } = useActiveGP();
 
   // Process works data
   const processedWorks = works.map((work) => {
@@ -159,7 +161,7 @@ export default function WorksTabs({
       doc.setFontSize(16);
       doc.setTextColor(40);
       doc.setFont("helvetica", "bold");
-      doc.text("Kushmandi GRAM PANCHAYAT", pageWidth / 2, 15, {
+      doc.text(gpInfo.gpname.toUpperCase(), pageWidth / 2, 15, {
         align: "center",
       });
 

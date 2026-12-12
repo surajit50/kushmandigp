@@ -22,6 +22,7 @@ export const getUserById = async (id: string | undefined) => {
       },
       include: {
         agencyDetails: true,
+        gpProfile: true,
       },
     });
 
@@ -31,35 +32,38 @@ export const getUserById = async (id: string | undefined) => {
   }
 };
 
-export const getUserByUserRole = async () => {
+export const getUserByUserRole = async (gpProfileId?: string | null) => {
   try {
     const user = await db.user.findMany({
       where: {
         role: "user",
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
     return user;
   } catch (error) {}
 };
 
-export const getUserByCitizenRole = async () => {
+export const getUserByCitizenRole = async (gpProfileId?: string | null) => {
   try {
     const user = await db.user.findMany({
       where: {
         role: "citizen",
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
     return user;
   } catch (error) {}
 };
 
-// Curren active prodhan
+// Current active prodhan (optionally scoped by GP)
 
-export const getCurrentActiveProdhan = async () => {
+export const getCurrentActiveProdhan = async (gpProfileId?: string | null) => {
   try {
     const prodhan = await db.activeProdhanDetails.findFirst({
       where: {
         status: "active",
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 

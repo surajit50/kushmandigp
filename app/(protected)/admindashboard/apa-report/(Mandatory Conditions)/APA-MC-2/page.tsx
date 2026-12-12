@@ -1,6 +1,7 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useActiveGP } from '@/lib/hooks/use-active-gp';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import * as z from 'zod';
 import { format } from 'date-fns';
@@ -173,6 +174,7 @@ const mockDatabase: Record<string, InspectionFormData> = {
 };
 
 export default function SchemeInspectionForm() {
+  const { gpInfo } = useActiveGP();
   const [schemeId, setSchemeId] = useState<string>("88922790");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -224,9 +226,14 @@ export default function SchemeInspectionForm() {
 
   useEffect(() => {
     if (schemeId && mockDatabase[schemeId]) {
-      form.reset(mockDatabase[schemeId]);
+      form.reset({
+        ...mockDatabase[schemeId],
+        grant: gpInfo.gpnameinshort,
+        district: gpInfo.district,
+        block: gpInfo.blockname,
+      });
     }
-  }, [schemeId, form]);
+  }, [schemeId, form, gpInfo]);
 
   const onSubmit = async (data: InspectionFormData) => {
     setIsSubmitting(true);

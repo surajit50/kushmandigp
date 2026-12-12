@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -91,6 +92,7 @@ export function DeceasedRegistrationForm({
   existingRecord,
 }: DeceasedRegistrationFormProps) {
   const router = useRouter();
+  const { gpInfo } = useActiveGP();
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [docLabel, setDocLabel] = useState("Doctor / Hospital / Panchayat Note");
@@ -119,10 +121,10 @@ export function DeceasedRegistrationForm({
           timeOfDeath: existingRecord.timeOfDeath || "",
           permanentAddress: existingRecord.permanentAddress,
           village: existingRecord.village,
-          postOffice: existingRecord.postOffice || "Trimohini",
-          policeStation: existingRecord.policeStation || "Hili",
-          district: existingRecord.district || "Dakshin Dinajpur",
-          state: existingRecord.state || "West Bengal",
+          postOffice: existingRecord.postOffice || gpInfo.postOffice || "",
+          policeStation: existingRecord.policeStation || gpInfo.policeStation || "",
+          district: existingRecord.district || gpInfo.district || "",
+          state: existingRecord.state || gpInfo.state || "West Bengal",
           aadhaarNumber: "",
           informantName: existingRecord.informantName,
           relationshipWithDeceased: existingRecord.relationshipWithDeceased,
@@ -146,10 +148,10 @@ export function DeceasedRegistrationForm({
           timeOfDeath: "",
           permanentAddress: "",
           village: "",
-          postOffice: "Trimohini",
-          policeStation: "Hili",
-          district: "Dakshin Dinajpur",
-          state: "West Bengal",
+          postOffice: gpInfo.postOffice || "",
+          policeStation: gpInfo.policeStation || "",
+          district: gpInfo.district || "",
+          state: gpInfo.state || "West Bengal",
           aadhaarNumber: "",
           informantName: "",
           relationshipWithDeceased: "",
@@ -163,6 +165,23 @@ export function DeceasedRegistrationForm({
   });
 
   const selectedPlaceType = form.watch("placeType");
+
+  useEffect(() => {
+    if (!existingRecord) {
+      if (!form.getValues("postOffice") && gpInfo.postOffice) {
+        form.setValue("postOffice", gpInfo.postOffice);
+      }
+      if (!form.getValues("policeStation") && gpInfo.policeStation) {
+        form.setValue("policeStation", gpInfo.policeStation);
+      }
+      if (!form.getValues("district") && gpInfo.district) {
+        form.setValue("district", gpInfo.district);
+      }
+      if (!form.getValues("state") && gpInfo.state) {
+        form.setValue("state", gpInfo.state);
+      }
+    }
+  }, [existingRecord, gpInfo, form]);
   const expectedMasterType =
     selectedPlaceType === "CREMATION" ? "SAMSAN" : "KABARSTHAN";
 

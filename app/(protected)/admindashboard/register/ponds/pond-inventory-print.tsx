@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { gpname, gpaddress } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { formatPondLocationDisplay, formatPondAreaAcre, parsePondAreaDecimal } from "@/lib/utils/pond-lease";
 
 interface PondInventoryPrintProps {
@@ -12,6 +12,7 @@ interface PondInventoryPrintProps {
 }
 
 export function PondInventoryPrint({ ponds }: PondInventoryPrintProps) {
+  const { gpInfo } = useActiveGP();
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -24,7 +25,7 @@ export function PondInventoryPrint({ ponds }: PondInventoryPrintProps) {
     win.document.write(`
       <html>
         <head>
-          <title>Pond Inventory - ${gpname}</title>
+          <title>Pond Inventory - ${gpInfo.gpname}</title>
           <style>
             @media print {
               @page { size: A4 portrait; margin: 1.5cm; }
@@ -130,8 +131,8 @@ export function PondInventoryPrint({ ponds }: PondInventoryPrintProps) {
       <div style={{ display: "none" }}>
         <div ref={printRef}>
           <div className="header">
-            <h1>OFFICE OF THE {gpname}</h1>
-            <p>{gpaddress}</p>
+            <h1>OFFICE OF THE {gpInfo.gpname}</h1>
+            <p>{gpInfo.gpaddress}</p>
           </div>
 
           <div className="report-title">POND INVENTORY REGISTER</div>

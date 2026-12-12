@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Camera, Upload, Eye, CheckCircle2, Image as ImageIcon, Check, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 type WorkPhoto = { status: string; isVerified: boolean };
 
@@ -20,6 +21,7 @@ type Work = {
 };
 
 export default function WorkSelector({ works }: { works: Work[] }) {
+  const { gpInfo } = useActiveGP();
   const [selectedWorkId, setSelectedWorkId] = useState<string>("");
   const [open, setOpen] = useState(false);
 
@@ -183,7 +185,7 @@ export default function WorkSelector({ works }: { works: Work[] }) {
                                 </div>
                                 <div className="text-[11px] md:text-xs font-medium text-slate-400 mt-1.5 flex items-center gap-1.5">
                                   <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">NIT</span>
-                                  {work.nitDetails?.memoNumber || "N/A"}/DGP/{nitYear}
+                                  {work.nitDetails?.memoNumber || "N/A"}/{gpInfo.gpcode}/{nitYear}
                                 </div>
                               </div>
                             </CommandItem>

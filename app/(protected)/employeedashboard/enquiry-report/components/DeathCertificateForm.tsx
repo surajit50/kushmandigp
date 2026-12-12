@@ -8,8 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, FileText, User, Calendar, MapPin, Phone, AlertCircle } from "lucide-react";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 export function DeathCertificateForm() {
+    const { gpInfo } = useActiveGP();
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [searchType, setSearchType] = useState("name");
@@ -25,7 +27,7 @@ export function DeathCertificateForm() {
                     id: "DC001",
                     name: "Rajesh Kumar",
                     dateOfDeath: "2023-12-15",
-                    placeOfDeath: "Village Kushmandi",
+                    placeOfDeath: `Village ${gpInfo.gpnameinshort}`,
                     causeOfDeath: "Natural causes",
                     registrationNumber: "DC/2023/001",
                     status: "Verified",

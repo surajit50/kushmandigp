@@ -2,12 +2,15 @@ import { DataTable } from "@/components/data-table";
 import React from "react";
 import { columns } from "./columns";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Award, ChevronRight, FileCheck2 } from "lucide-react";
 
 const Page = async () => {
+  const gpProfileId = await getActiveGpProfileId();
   const data = await db.aOC.findMany({
+    where: withGpScope({}, gpProfileId),
     include: {
       WorksDetail: {
         include: {

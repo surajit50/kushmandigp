@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // Temporary auth mock until I check how auth works
 const currentUser = async () => {
@@ -18,20 +19,27 @@ const currentUser = async () => {
 export const createVoucher = async (data: any) => {
   try {
     const user = await currentUser();
+    const activeGpId = await getActiveGpProfileId(data?.gpProfileId || (user as any)?.gpProfileId);
+    const gpInfo = await getActiveGPProfile(activeGpId);
+    const gpPrefix = (gpInfo.gpshortname || gpInfo.gpcode || "").trim().replace(/[^A-Za-z0-9_-]/g, "");
     
     // Auto generate voucher ID if not provided
     const voucherDate = data.voucherDate ? new Date(data.voucherDate) : new Date();
     const year = voucherDate.getFullYear().toString().slice(-2);
     const nextYear = (voucherDate.getFullYear() + 1).toString().slice(-2);
-    const prefix = `${year}${nextYear}R`; // e.g., 2526R
+    const datePrefix = `${year}${nextYear}R`; // e.g., 2526R
+    const prefix = gpPrefix ? `${gpPrefix}-${datePrefix}` : datePrefix;
     
-    // Get last voucher to increment ID
+    // Get last voucher to increment ID within GP
     const lastVoucher = await db.voucher.findFirst({
-      where: {
-        voucherId: {
-          startsWith: prefix
-        }
-      },
+      where: withGpScope(
+        {
+          voucherId: {
+            startsWith: prefix
+          }
+        },
+        activeGpId
+      ),
       orderBy: {
         createdAt: 'desc'
       }
@@ -62,7 +70,8 @@ export const createVoucher = async (data: any) => {
                 headOfAccount: data.headOfAccount,
                 accountCode: data.accountCode,
                 description: data.accountCodeDesc || "",
-                nationalAccountCode: data.nationalAccountCode || ""
+                nationalAccountCode: data.nationalAccountCode || "",
+                ...(activeGpId ? { gpProfileId: activeGpId } : {}),
              }
           });
           accountHeadId = newHead.id;
@@ -83,7 +92,8 @@ export const createVoucher = async (data: any) => {
         amountInWords: data.amountInWords,
         allotmentNo: data.allotmentNo,
         drawnOn: data.drawnOn,
-        enteredById: user?.id
+        enteredById: user?.id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       }
     });
 
@@ -95,9 +105,11 @@ export const createVoucher = async (data: any) => {
   }
 };
 
-export const getVouchers = async () => {
+export const getVouchers = async (gpProfileId?: string) => {
    try {
+      const activeGpId = await getActiveGpProfileId(gpProfileId);
       const vouchers = await db.voucher.findMany({
+         where: withGpScope({}, activeGpId),
          orderBy: { createdAt: 'desc' },
          include: { accountHead: true, enteredBy: true }
       });

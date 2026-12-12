@@ -1,12 +1,15 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 
 // Fetch audit logs with user information
-export async function getAuditLogs(limit: number = 50) {
+export async function getAuditLogs(limit: number = 50, gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const auditLogs = await db.auditLog.findMany({
+      where: withGpScope({}, activeGpId),
       take: limit,
       orderBy: {
         createdAt: 'desc'
@@ -30,19 +33,20 @@ export async function getAuditLogs(limit: number = 50) {
 }
 
 // Get system health metrics
-export async function getSystemHealth() {
+export async function getSystemHealth(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     // Get database connection status
     const dbStatus = await checkDatabaseHealth();
     
     // Get user statistics
-    const userStats = await getUserStatistics();
+    const userStats = await getUserStatistics(activeGpId);
     
     // Get recent activity
-    const recentActivity = await getRecentActivity();
+    const recentActivity = await getRecentActivity(activeGpId);
     
     // Get system metrics
-    const systemMetrics = await getSystemMetrics();
+    const systemMetrics = await getSystemMetrics(activeGpId);
 
     return {
       success: true,
@@ -85,17 +89,19 @@ async function checkDatabaseHealth() {
 }
 
 // Get user statistics
-async function getUserStatistics() {
+async function getUserStatistics(gpProfileId?: string | null) {
   try {
-    const totalUsers = await db.user.count();
+    const totalUsers = await db.user.count({
+      where: withGpScope({}, gpProfileId),
+    });
     const activeUsers = await db.user.count({
-      where: { userStatus: 'active' }
+      where: withGpScope({ userStatus: 'active' }, gpProfileId),
     });
     const adminUsers = await db.user.count({
-      where: { role: 'admin' }
+      where: withGpScope({ role: 'admin' }, gpProfileId),
     });
     const staffUsers = await db.user.count({
-      where: { role: 'staff' }
+      where: withGpScope({ role: 'staff' }, gpProfileId),
     });
 
     return {
@@ -119,9 +125,10 @@ async function getUserStatistics() {
 }
 
 // Get recent activity
-async function getRecentActivity() {
+async function getRecentActivity(gpProfileId?: string | null) {
   try {
     const recentLogs = await db.auditLog.findMany({
+      where: withGpScope({}, gpProfileId),
       take: 10,
       orderBy: {
         createdAt: 'desc'
@@ -151,22 +158,28 @@ async function getRecentActivity() {
 }
 
 // Get system metrics
-async function getSystemMetrics() {
+async function getSystemMetrics(gpProfileId?: string | null) {
   try {
     // Get various system metrics
-    const totalWarishApplications = await db.warishApplication.count();
+    const totalWarishApplications = await db.warishApplication.count({
+      where: withGpScope({}, gpProfileId),
+    });
     const pendingWarishApplications = await db.warishApplication.count({
-      where: { warishApplicationStatus: 'pending' }
+      where: withGpScope({ warishApplicationStatus: 'pending' }, gpProfileId),
     });
     
-    const totalBookings = await db.booking.count();
+    const totalBookings = await db.booking.count({
+      where: withGpScope({}, gpProfileId),
+    });
     const pendingBookings = await db.booking.count({
-      where: { status: 'PENDING' }
+      where: withGpScope({ status: 'PENDING' }, gpProfileId),
     });
     
-    const totalWorks = await db.worksDetail.count();
+    const totalWorks = await db.worksDetail.count({
+      where: withGpScope({}, gpProfileId),
+    });
     const activeWorks = await db.worksDetail.count({
-      where: { workStatus: 'workinprogress' }
+      where: withGpScope({ workStatus: 'workinprogress' }, gpProfileId),
     });
 
     return {
@@ -203,15 +216,18 @@ export async function createAuditLog(data: {
   entityType: string;
   details?: string;
   userId: string;
+  gpProfileId?: string;
 }) {
   try {
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId);
     const auditLog = await db.auditLog.create({
       data: {
         action: data.action,
         entityId: data.entityId,
         entityType: data.entityType,
         details: data.details,
-        userId: data.userId
+        userId: data.userId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       }
     });
 

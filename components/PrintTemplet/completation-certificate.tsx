@@ -6,7 +6,8 @@ import { formatDate } from "@/utils/utils";
 import { Loader2, FileCheck, AlertCircle, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { CompletationCertificate } from "@/types";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { getPortalDomainUrl } from "@/constants";
 const templatePath = "/templates/completationcertificate.json";
 
 export default function Completationcertificate({
@@ -14,6 +15,7 @@ export default function Completationcertificate({
 }: {
   paymentdetails: CompletationCertificate;
 }) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -44,11 +46,11 @@ export default function Completationcertificate({
           workname:
             paymentdetails.ApprovedActionPlanDetails.activityDescription,
           nitdetails: `${paymentdetails.nitDetails.memoNumber
-            }/${gpcode}/${paymentdetails.nitDetails.memoDate.getFullYear()} Date:-${formatDate(
+            }/${gpInfo.gpcode}/${paymentdetails.nitDetails.memoDate.getFullYear()} Date:-${formatDate(
               paymentdetails.nitDetails.memoDate
             )} Work Sl no ${paymentdetails.workslno}`,
           workorderno: `${paymentdetails.AwardofContract?.workodermenonumber
-            }/${gpcode}/${paymentdetails.AwardofContract?.workordeermemodate.getFullYear()} Date:-${paymentdetails.AwardofContract?.workordeermemodate
+            }/${gpInfo.gpcode}/${paymentdetails.AwardofContract?.workordeermemodate.getFullYear()} Date:-${paymentdetails.AwardofContract?.workordeermemodate
               ? formatDate(paymentdetails.AwardofContract?.workordeermemodate)
               : "N/A"
             }`,
@@ -81,7 +83,7 @@ export default function Completationcertificate({
               .toFixed(2);
             return `${amounts.join(" + ")} = ${total}`;
           })(),
-          qrcode: `https://www.Kushmandigp.in/services/e-governance/workorder-verification?id=${paymentdetails.id}`,
+          qrcode: `${getPortalDomainUrl(gpInfo).replace(/\/$/, "")}/services/e-governance/workorder-verification?id=${paymentdetails.id}`,
 
           certificateno: `Certificate No: ${paymentdetails.completionDate?.getFullYear()}${paymentdetails.completionDate?.getMonth()}-${paymentdetails.AwardofContract?.workodermenonumber
             }-${paymentdetails.nitDetails.memoNumber}`,
@@ -93,7 +95,7 @@ export default function Completationcertificate({
       ];
 
       // Rest of the PDF generation code remains the same
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
       const blob = new Blob([pdf.buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

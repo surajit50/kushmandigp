@@ -50,6 +50,12 @@ export default {
         session.user.isOAuth = token.isOAuth as boolean;
         session.user.agencyDetailsId = token.agencyDetailsId as string | null;
         session.user.agencyCategory = token.agencyCategory as string | undefined;
+        session.user.gpProfileId = (token.gpProfileId as string | null | undefined) ?? null;
+        session.user.activeGpProfileId =
+          (token.activeGpProfileId as string | null | undefined) ??
+          (token.gpProfileId as string | null | undefined) ??
+          null;
+        session.user.gpCode = (token.gpCode as string | null | undefined) ?? null;
       }
 
       return session;

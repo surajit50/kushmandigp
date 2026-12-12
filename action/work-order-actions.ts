@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getFinancialYearDateRange } from "@/utils/financialYear";
 import { Workorderdetails } from "@/types/tender-manage";
 import { currentUser } from "@/lib/auth";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Agreement } from "@/types/agreement";
 import { CompletationCertificate, PaymentDetilsType, workdetailsforprint } from "@/types";
 import { workCoverPageType, scrutneesheettype } from "@/types/worksdetails";
@@ -32,11 +33,14 @@ export type WorkOrderDetailsResult = {
 };
 
 export async function getNitOptions(
-  financialYear: string
+  financialYear: string,
+  gpProfileId?: string
 ): Promise<{ success: true; data: NitOption[] } | { success: false; error: string }> {
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(gpProfileId || user?.gpProfileId);
+    const gpInfo = await getActiveGPProfile(activeGpId);
     if (!financialYear) {
       return { success: false, error: "Financial year is required" };
     }
@@ -45,24 +49,27 @@ export async function getNitOptions(
 
     // Fetch NIT numbers for the financial year that have work orders (both work and supply)
     const nitDetails = await db.nitDetails.findMany({
-      where: {
-        memoDate: {
-          gte: financialYearStart,
-          lte: financialYearEnd,
-        },
-        WorksDetail: {
-          some: {
-            biddingAgencies: {
-              some: {
-                ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
-                workorderdetails: {
-                  some: {},
+      where: withGpScope(
+        {
+          memoDate: {
+            gte: financialYearStart,
+            lte: financialYearEnd,
+          },
+          WorksDetail: {
+            some: {
+              biddingAgencies: {
+                some: {
+                  ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
+                  workorderdetails: {
+                    some: {},
+                  },
                 },
               },
             },
           },
         },
-      },
+        activeGpId
+      ),
       select: {
         memoNumber: true,
         memoDate: true,
@@ -83,7 +90,7 @@ export async function getNitOptions(
     const nitOptions = Array.from(uniqueNits.entries())
       .map(([memoNumber, memoDate]) => ({
         value: memoNumber.toString(),
-        label: `${memoNumber}/DGP/${new Date(memoDate).getFullYear()} - ${new Date(memoDate).toLocaleDateString("en-IN")}`,
+        label: `${memoNumber}/${gpInfo.gpcode}/${new Date(memoDate).getFullYear()} - ${new Date(memoDate).toLocaleDateString("en-IN")}`,
       }))
       .sort((a, b) => parseInt(b.value) - parseInt(a.value));
 
@@ -99,11 +106,13 @@ export async function getNitOptions(
 
 export async function getWorkSlOptions(
   financialYear: string,
-  nitNo: string
+  nitNo: string,
+  gpProfileId?: string
 ): Promise<{ success: true; data: WorkSlOption[] } | { success: false; error: string }> {
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(gpProfileId || user?.gpProfileId);
     if (!financialYear || !nitNo) {
       return {
         success: false,
@@ -120,23 +129,26 @@ export async function getWorkSlOptions(
 
     // Fetch work SL numbers for the selected NIT
     const works = await db.worksDetail.findMany({
-      where: {
-        nitDetails: {
-          memoNumber: nitNumber,
-          memoDate: {
-            gte: financialYearStart,
-            lte: financialYearEnd,
+      where: withGpScope(
+        {
+          nitDetails: {
+            memoNumber: nitNumber,
+            memoDate: {
+              gte: financialYearStart,
+              lte: financialYearEnd,
+            },
           },
-        },
-        biddingAgencies: {
-          some: {
-            ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
-            workorderdetails: {
-              some: {},
+          biddingAgencies: {
+            some: {
+              ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
+              workorderdetails: {
+                some: {},
+              },
             },
           },
         },
-      },
+        activeGpId
+      ),
       select: {
         workslno: true,
         ApprovedActionPlanDetails: {
@@ -168,7 +180,8 @@ export async function getWorkSlOptions(
 export async function getWorkOrderDetails(
   financialYear: string,
   nitNo: string,
-  workSlNo: string
+  workSlNo: string,
+  gpProfileId?: string
 ): Promise<
   | { success: true; data: WorkOrderDetailsResult }
   | { success: false; error: string }
@@ -176,6 +189,7 @@ export async function getWorkOrderDetails(
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(gpProfileId || user?.gpProfileId);
     if (!financialYear || !nitNo || !workSlNo) {
       return {
         success: false,
@@ -193,21 +207,24 @@ export async function getWorkOrderDetails(
 
     // Fetch work order details
     const workOrderDetails = await db.workorderdetails.findFirst({
-      where: {
-        Bidagency: {
-          ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
-          WorksDetail: {
-            workslno: workSlNumber,
-            nitDetails: {
-              memoNumber: nitNumber,
-              memoDate: {
-                gte: financialYearStart,
-                lte: financialYearEnd,
+      where: withGpScope(
+        {
+          Bidagency: {
+            ...(loginAgencyId ? { agencyDetailsId: loginAgencyId } : {}),
+            WorksDetail: {
+              workslno: workSlNumber,
+              nitDetails: {
+                memoNumber: nitNumber,
+                memoDate: {
+                  gte: financialYearStart,
+                  lte: financialYearEnd,
+                },
               },
             },
           },
         },
-      },
+        activeGpId
+      ),
       include: {
         awardofcontractdetails: true,
         Bidagency: {

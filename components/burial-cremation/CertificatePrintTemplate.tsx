@@ -191,7 +191,9 @@ export function CertificatePrintTemplate({
   const t = TRANSLATIONS[lang];
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://Kushmandigp.in";
+    typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_PORTAL_URL || "";
   const verifyUrl = `${origin}/verify-burial-cremation?code=${encodeURIComponent(
     certificate.verificationCode
   )}`;

@@ -44,7 +44,7 @@
       {
         "name": "field1",
         "type": "text",
-        "content": "No 4 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 20,
           "y": 13.5
@@ -69,7 +69,7 @@
       {
         "name": "field2",
         "type": "text",
-        "content": "Hili Development Block, Dakshin Dinajpur",
+        "content": "{{blockname}} Block, {{district}}",
         "position": {
           "x": 20,
           "y": 21.5
@@ -341,7 +341,7 @@
       {
         "name": "field21",
         "type": "text",
-        "content": "https://www.Kushmandigp.in",
+        "content": "{{domainUrl}}",
         "position": {
           "x": 20,
           "y": 190
@@ -415,7 +415,7 @@
       {
         "name": "field14",
         "type": "text",
-        "content": "Prodhan\nKushmandi Gram Panchayat\nHili Block, Dakshin Dinajpur",
+        "content": "Prodhan\n{{gpname}}\n{{blockname}} Block, {{district}}",
         "position": {
           "x": 120,
           "y": 191

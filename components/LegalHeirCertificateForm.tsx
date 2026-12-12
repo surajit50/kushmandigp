@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime } from "@/utils/utils";
 import { WarishApplicationProps, WarishDetailProps } from "@/types";
-import { gpaddress, gpcode, gpname } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 const formatDate = (date: Date) => {
   return new Date(date).toLocaleDateString("en-US", {
@@ -70,10 +71,14 @@ const renderWarishDetails = (
 const LegalHeirCertificateForm = ({
   application,
   rootWarishDetails,
+  gpProfile,
 }: {
   application: WarishApplicationProps;
   rootWarishDetails: WarishDetailProps[];
+  gpProfile?: Partial<GPInfo> | null;
 }) => {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
   return (
     <div className="p-8 bg-white shadow-md rounded-md max-w-3xl mx-auto">
       {/* Heading */}
@@ -85,8 +90,8 @@ const LegalHeirCertificateForm = ({
       <div className="mb-6">
         <p>To,</p>
         <p>The Prodhan</p>
-        <p>{gpname}</p>
-        <p>{gpaddress}</p>
+        <p>{gpInfo.gpname}</p>
+        <p>{gpInfo.gpaddress}</p>
       </div>
 
       {/* Subject */}
@@ -103,7 +108,7 @@ const LegalHeirCertificateForm = ({
         <span className="underline">{application.fatherName}</span> of Vill{" "}
         <span className="underline">{application.villageName}</span> P.O-
         <span className="underline">{application.postOffice}</span> P.S-
-        <span className="underline">Hili</span> has been expired on{" "}
+        <span className="underline">{gpInfo.policeStation || gpInfo.blockname}</span> has been expired on{" "}
         <span className="underline">
           {formatDateTime(application.dateOfDeath).dateOnly}
         </span>{" "}

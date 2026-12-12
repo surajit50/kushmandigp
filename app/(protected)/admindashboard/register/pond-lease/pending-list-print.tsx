@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Printer, FileText } from "lucide-react";
 import { addYears, getYear, differenceInYears } from "date-fns";
 import { formatDate } from "@/utils/utils";
-import { gpname, gpaddress } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface PendingListPrintProps {
   leases: any[];
 }
 
 export function PendingListPrint({ leases }: PendingListPrintProps) {
+  const { gpInfo } = useActiveGP();
   const printRef = useRef<HTMLDivElement>(null);
 
   const pendingLeases = leases.filter((lease) => lease.pendingAmount > 0);
@@ -26,7 +27,7 @@ export function PendingListPrint({ leases }: PendingListPrintProps) {
     win.document.write(`
       <html>
         <head>
-          <title>Pending Lease Payments - ${gpname}</title>
+          <title>Pending Lease Payments - ${gpInfo.gpname}</title>
           <style>
             @media print {
               @page { size: A4 landscape; margin: 1.5cm; }
@@ -146,8 +147,8 @@ export function PendingListPrint({ leases }: PendingListPrintProps) {
       <div style={{ display: "none" }}>
         <div ref={printRef}>
           <div className="header">
-            <h1>OFFICE OF THE {gpname}</h1>
-            <p>{gpaddress}</p>
+            <h1>OFFICE OF THE {gpInfo.gpname}</h1>
+            <p>{gpInfo.gpaddress}</p>
           </div>
 
           <div className="report-title">PENDING LEASE PAYMENT REPORT</div>

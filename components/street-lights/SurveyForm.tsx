@@ -1582,7 +1582,7 @@ export function SurveyForm() {
                 {...register(
                   "roadName"
                 )}
-                placeholder="e.g. Kushmandi-Lalpur Main Road"
+                placeholder="e.g. Main Village Road"
                 className="h-10 text-sm"
               />
 

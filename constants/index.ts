@@ -1538,12 +1538,21 @@ export const femaleRelationships = [
   { value: "GreatNiece", label: "Great-Niece" },
 ];
 
-export const PANCHAYAT_NAME = "Kushmandi Gram Panchayat";
+import { gpname, gpshortname, blockname, resolveGPInfo, type GPInfo } from "./gpinfor";
 
-export const HISTORY = `
-Kushmandi Gram Panchayat was established in 1952 as part of India's democratic decentralization process. 
+export const PANCHAYAT_NAME = gpname;
+
+export function getPanchayatHistory(
+  panchayatName: string = gpname,
+  establishedYear: number = 1952
+): string {
+  return `
+${panchayatName} was established in ${establishedYear} as part of India's democratic decentralization process.
 Located in the heart of rural West Bengal, it has played a crucial role in local governance and community development for over seven decades.
 `;
+}
+
+export const HISTORY = getPanchayatHistory();
 
 // Existing constants remain unchanged
 
@@ -1670,12 +1679,16 @@ export const TEAM = [
   },
 ];
 
-export const VISION_MISSION = {
-  vision:
-    "To transform Kushmandi into a model village with sustainable development, preserving our cultural heritage while embracing modern advancements.",
-  mission:
-    "Our mission is to ensure inclusive growth, provide quality education, improve healthcare facilities, promote sustainable agriculture, and empower all sections of our community.",
-};
+export function getVisionMission(gp?: Partial<GPInfo> | null) {
+  const info = resolveGPInfo(gp);
+  return {
+    vision: `To transform ${info.gpnameinshort} into a model Gram Panchayat with sustainable development, preserving our cultural heritage while embracing modern advancements.`,
+    mission:
+      "Our mission is to ensure inclusive growth, provide quality education, improve healthcare facilities, promote sustainable agriculture, and empower all sections of our community.",
+  };
+}
+
+export const VISION_MISSION = getVisionMission();
 
 export const ACHIEVEMENTS = [
   "100% household electrification achieved in 2019",
@@ -1825,7 +1838,12 @@ export const RESOURCES_DATA = {
   ],
 };
 
-export const domain_url = "https://www.Kushmandigp.in";
+export function getPortalDomainUrl(gp?: Partial<GPInfo> | null): string {
+  if (gp?.website) return gp.website;
+  return process.env.NEXT_PUBLIC_APP_URL || "https://www.Kushmandigp.in";
+}
+
+export const domain_url = getPortalDomainUrl();
 
 export const villageData = [
   {
@@ -2176,29 +2194,43 @@ export const villageData = [
 ];
 
 
-export const workorderforward = [
-  "The Executive Assistant, Kushmandi GP",
-  "The Nirman Sahayak, Kushmandi GP",
-  "The Secretary, Kushmandi GP",
-  "The Member, Concerned Sansad, Kushmandi GP",
-  "The Sanchalak, Shilpa-O- Parikathamo Upa Samity,Kushmandi GP",
-  "The Sanchalak, Siksha-O- Janasasthya Upa Samity,Kushmandi GP",
-  "Office Notice Board",
-];
+export function getWorkOrderForwardList(gp?: Partial<GPInfo> | null): string[] {
+  const info = resolveGPInfo(gp);
+  const label = `${info.gpshortname} GP`;
+  return [
+    `The Executive Assistant, ${label}`,
+    `The Nirman Sahayak, ${label}`,
+    `The Secretary, ${label}`,
+    `The Member, Concerned Sansad, ${label}`,
+    `The Sanchalak, Shilpa-O- Parikathamo Upa Samity, ${label}`,
+    `The Sanchalak, Siksha-O- Janasasthya Upa Samity, ${label}`,
+    "Office Notice Board",
+  ];
+}
 
-export const supplytermand = [
-  "Delivery Timeline: Complete the supply within 7 (Seven) days from the date of this order (i.e., by 31-08-2024).",
+export const workorderforward = getWorkOrderForwardList({
+  gpshortname,
+  blockname,
+});
 
-  "Material Specifications: Strictly adhere to the quality, quantity, and specifications mentioned in the NIT and tender documents.",
+export function getSupplyTerms(gp?: Partial<GPInfo> | null): string[] {
+  const info = resolveGPInfo(gp);
+  return [
+    "Delivery Timeline: Complete the supply within 7 (Seven) days from the date of this order.",
 
-  "Documentation: Submit the following during delivery:",
+    "Material Specifications: Strictly adhere to the quality, quantity, and specifications mentioned in the NIT and tender documents.",
 
-  "2 copies of delivery challan (1 for billing, 1 for stock entry).",
+    "Documentation: Submit the following during delivery:",
 
-  "2 sets of color photographs of materials supplied.",
+    "2 copies of delivery challan (1 for billing, 1 for stock entry).",
 
-  "Authority Compliance: All decisions of No. 3 Kushmandi Gram Panchayat regarding the supply shall be final and binding.",
-];
+    "2 sets of color photographs of materials supplied.",
+
+    `Authority Compliance: All decisions of ${info.gpname} regarding the supply shall be final and binding.`,
+  ];
+}
+
+export const supplytermand = getSupplyTerms();
 
 export * from "./pond-lease-terms";
 export interface LandClassification {

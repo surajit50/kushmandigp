@@ -2,13 +2,21 @@
 
 import { db } from "@/lib/db";
 import { ServiceType } from "@prisma/client";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function getServiceFee(serviceType: ServiceType) {
+export async function getServiceFee(
+  serviceType: ServiceType,
+  gpProfileId?: string
+) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const fee = await db.serviceFee.findFirst({
-      where: {
-        serviceType,
-      },
+      where: withGpScope(
+        {
+          serviceType,
+        },
+        activeGpId
+      ),
       orderBy: {
         createdAt: 'desc'
       }

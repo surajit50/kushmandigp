@@ -20,12 +20,15 @@ import {
 import type { LinkageFormValuesType } from "./constants";
 import { BilingualLabel } from "@/components/form/WarishForm/bilingual-label";
 import { villagenameOption } from "@/constants";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface ApplicationInfoProps {
   form: UseFormReturn<LinkageFormValuesType>;
 }
 
 export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
+  const { gpInfo } = useActiveGP();
+  const defaultPostOffice = gpInfo.postOffice || gpInfo.gpnameinshort || "Main Post Office";
   // Function to capitalize each word
   const capitalizeWords = (str: string) => {
     return str
@@ -119,7 +122,7 @@ export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
                   if (value === "Purbba Gobindapur") {
                     form.setValue("applicantPostOffice", "Fatepur");
                   } else {
-                    form.setValue("applicantPostOffice", "Trimohini");
+                    form.setValue("applicantPostOffice", defaultPostOffice);
                   }
                 }}
               >
@@ -159,6 +162,9 @@ export const ApplicationInfo: React.FC<ApplicationInfoProps> = ({ form }) => {
                   <SelectValue placeholder="Auto-filled based on village / গ্রাম অনুযায়ী স্বয়ংক্রিয়ভাবে পূরণ করা হবে" />
                 </SelectTrigger>
                 <SelectContent>
+                  {gpInfo.postOffice && (
+                    <SelectItem value={gpInfo.postOffice}>{gpInfo.postOffice}</SelectItem>
+                  )}
                   <SelectItem value="Trimohini">Trimohini</SelectItem>
                   <SelectItem value="Fatepur">Fatepur</SelectItem>
                 </SelectContent>

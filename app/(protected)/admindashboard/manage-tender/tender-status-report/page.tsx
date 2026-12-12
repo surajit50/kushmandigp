@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useMemo } from "react";
 import {
-  columns,
+  getColumns,
   TenderStatusReportItem,
   isTenderFloatedLatest,
 } from "./columns";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { VisibleDataTable } from "@/components/visible-data-table";
 import {
   Card,
@@ -49,6 +50,8 @@ const STATUS_OPTIONS = ["published", "work order issued", "cancelled"];
 /* ------------------------------------------------ */
 
 export default function TenderStatusReportPage() {
+  const { gpInfo } = useActiveGP();
+  const tableColumns = useMemo(() => getColumns(gpInfo.gpcode), [gpInfo.gpcode]);
   const [data, setData] = useState<TenderStatusReportItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -521,7 +524,7 @@ export default function TenderStatusReportPage() {
             </div>
           ) : (
             <VisibleDataTable
-              columns={columns}
+              columns={tableColumns}
               data={filteredData}
               title="Tender Status Report"
               pdfFileName="tender-status-report.pdf"

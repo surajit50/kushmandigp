@@ -1,6 +1,7 @@
 import React from 'react';
 import { currentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, Info } from "lucide-react";
@@ -23,15 +24,20 @@ const LeaveBalancePage = async () => {
   const startOfYear = new Date(currentYear, 0, 1);
   const endOfYear = new Date(currentYear, 11, 31);
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   const approvedLeaves = await db.leave.findMany({
-    where: {
-      userId: user.id,
-      status: "approved",
-      startDate: {
-        gte: startOfYear,
-        lte: endOfYear,
+    where: withGpScope(
+      {
+        userId: user.id,
+        status: "approved",
+        startDate: {
+          gte: startOfYear,
+          lte: endOfYear,
+        },
       },
-    },
+      gpProfileId,
+    ),
   });
 
   // Default leave quotas (could be moved to a config or DB later)

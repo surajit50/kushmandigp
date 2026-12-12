@@ -6,4 +6,5 @@ export type SafeUser = {
   email: string | null;
   image: string | null;
   role: UserRole;
+  gpProfileId?: string | null;
 };

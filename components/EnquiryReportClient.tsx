@@ -20,6 +20,8 @@ import jsPDF from "jspdf";
 import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import EnquiryReportPrintTemplate from "./EnquiryReportPrintTemplate";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import type { GPInfo } from "@/constants/gpinfor";
 
 // Document item schema
 const docItemSchema = z.object({
@@ -60,20 +62,23 @@ const getDefaultDocs = (type: "combined" | "residence"): z.infer<typeof docItemS
   { id: "others", label: "Other supporting documents and local enquiry reports", checked: true, details: "", placeholder: "Specify other documents..." },
 ];
 
-const getDefaultFormValues = (type: "combined" | "residence"): EnquiryReportFormValues => ({
+const getDefaultFormValues = (
+  type: "combined" | "residence",
+  gp?: Partial<GPInfo> | null
+): EnquiryReportFormValues => ({
   personName: "",
   fatherName: "",
   villageName: "",
-  postOffice: "",
+  postOffice: gp?.postOffice || "",
   memoNo: "",
   memoDate: format(new Date(), "yyyy-MM-dd"),
   refMemoNo: "",
   refMemoDate: "",
   bdoTitle: "The Block Development Officer",
-  blockName: "Hili Development Block",
-  district: "Dakshin Dinajpur",
-  policeStation: "Hili",
-  gramPanchayat: "Kushmandi",
+  blockName: gp?.blockname || "",
+  district: gp?.district || "",
+  policeStation: gp?.policeStation || "",
+  gramPanchayat: gp?.gpnameinshort || "",
   documents: getDefaultDocs(type),
 });
 
@@ -138,6 +143,7 @@ DocumentItem.displayName = 'DocumentItem';
 export default function EnquiryReportClient() {
   const searchParams = useSearchParams();
   const printRef = useRef<HTMLDivElement>(null);
+  const { gpInfo } = useActiveGP();
 
   const [reportType, setReportType] = useState<"combined" | "residence">("combined");
   const [searchRefNo, setSearchRefNo] = useState("");
@@ -149,7 +155,7 @@ export default function EnquiryReportClient() {
 
   const form = useForm<EnquiryReportFormValues>({
     resolver: zodResolver(enquiryReportSchema),
-    defaultValues: getDefaultFormValues("combined"),
+    defaultValues: getDefaultFormValues("combined", gpInfo),
     mode: "onChange",
   });
 
@@ -157,14 +163,24 @@ export default function EnquiryReportClient() {
   const watchedDocuments = watch("documents");
   const watchVillageName = watch("villageName");
 
+  useEffect(() => {
+    if (!loadedReportId && !applicationData) {
+      if (gpInfo.blockname) setValue("blockName", `${gpInfo.blockname} Block`);
+      if (gpInfo.district) setValue("district", gpInfo.district);
+      if (gpInfo.policeStation || gpInfo.blockname) {
+        setValue("policeStation", gpInfo.policeStation || gpInfo.blockname);
+      }
+      if (gpInfo.gpnameinshort) setValue("gramPanchayat", gpInfo.gpnameinshort);
+      if (gpInfo.postOffice) setValue("postOffice", gpInfo.postOffice);
+    }
+  }, [gpInfo, loadedReportId, applicationData, setValue]);
+
   // Auto-update post office based on village selection
   useEffect(() => {
-    if (watchVillageName === "Purbba Gobindapur") {
-      setValue("postOffice", "Fatepur");
-    } else if (watchVillageName) {
-      setValue("postOffice", "Trimohini");
+    if (watchVillageName && gpInfo.postOffice) {
+      setValue("postOffice", gpInfo.postOffice);
     }
-  }, [watchVillageName, setValue]);
+  }, [watchVillageName, gpInfo.postOffice, setValue]);
 
   // Handle report type change – reset form
   const handleReportTypeChange = (type: "combined" | "residence") => {
@@ -172,7 +188,7 @@ export default function EnquiryReportClient() {
     setSearchRefNo("");
     setApplicationData(null);
     setIsReportSaved(false);
-    reset(getDefaultFormValues(type));
+    reset(getDefaultFormValues(type, gpInfo));
   };
 
   // Document handlers with useCallback to avoid recreation
@@ -404,10 +420,10 @@ export default function EnquiryReportClient() {
             refMemoNo: savedReport.refMemoNo || "",
             refMemoDate: savedReport.refMemoDate ? format(new Date(savedReport.refMemoDate), "yyyy-MM-dd") : "",
             bdoTitle: savedReport.bdoTitle || "The Block Development Officer",
-            blockName: savedReport.blockName || "Hili Development Block",
-            district: savedReport.district || "Dakshin Dinajpur",
-            policeStation: savedReport.policeStation || "Hili",
-            gramPanchayat: savedReport.gramPanchayat || "Kushmandi",
+            blockName: savedReport.blockName || gpInfo.blockname,
+            district: savedReport.district || gpInfo.district || "",
+            policeStation: savedReport.policeStation || gpInfo.policeStation || gpInfo.blockname,
+            gramPanchayat: savedReport.gramPanchayat || gpInfo.gpnameinshort,
             documents: savedReport.docsDetails as any[] || getDefaultDocs(type),
           });
           setApplicationData(null);
@@ -543,7 +559,7 @@ export default function EnquiryReportClient() {
                       Warish Application Reference Number
                     </Label>
                     <Input
-                      placeholder="e.g. 095/DGP/(LH)/2025"
+                      placeholder={`e.g. 095/${gpInfo.gpcode || "GP"}/(LH)/${new Date().getFullYear()}`}
                       value={searchRefNo}
                       onChange={(e) => setSearchRefNo(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSearch()}

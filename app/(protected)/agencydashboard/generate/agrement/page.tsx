@@ -7,13 +7,14 @@ import { columns } from "./columns";
 import { FinancialYearFilter } from "@/components/FinancialYearFilter";
 import { getFinancialYearDateRange } from "@/utils/financialYear";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 interface AgreementCertificatePageProps {
   searchParams: Promise<{ financialYear?: string; search?: string }>;
 }
 
 async function getAgreements(financialYear?: string): Promise<Agreement[]> {
-  const user = await currentUser();
+  const [user, gpProfileId] = await Promise.all([currentUser(), getActiveGpProfileId()]);
   const loginAgencyId = user?.agencyDetailsId;
 
   if (!loginAgencyId) return [];
@@ -45,7 +46,7 @@ async function getAgreements(financialYear?: string): Promise<Agreement[]> {
 
   try {
     return await db.aggrementModel.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       select: {
         id: true,
         aggrementno: true,

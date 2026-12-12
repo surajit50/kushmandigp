@@ -2,6 +2,7 @@ import CoverPagePrint from "@/components/PrintTemplet/CoverPage";
 import { ShowWorkOrderDetails } from "@/components/show-work-order-details";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { db } from "@/lib/db";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 import {
   Table,
   TableBody,
@@ -21,7 +22,10 @@ interface CoverPageProps {
 }
 
 export default async function Cover({ searchParams }: CoverPageProps) {
-  const { financialYear } = await searchParams;
+  const [{ financialYear }, gp] = await Promise.all([
+    searchParams,
+    getActiveGPProfile(),
+  ]);
 
   let whereClause: any = {
     workStatus: "billpaid",
@@ -39,7 +43,7 @@ export default async function Cover({ searchParams }: CoverPageProps) {
   }
 
   const getwork = await db.worksDetail.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gp.id),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

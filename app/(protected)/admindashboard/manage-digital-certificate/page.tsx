@@ -3,6 +3,7 @@ import {
   getAllDigitalCertificateApplications,
   getDigitalCertificateStats,
 } from "@/action/digital-certificate";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import DigitalCertificateTable from "@/components/digital-certificate/DigitalCertificateTable";
 import {
   Card,
@@ -29,9 +30,10 @@ export const metadata = {
 };
 
 export default async function ManageDigitalCertificatePage() {
-  const [statsRes, initialAppsRes] = await Promise.all([
+  const [statsRes, initialAppsRes, gpInfo] = await Promise.all([
     getDigitalCertificateStats(),
     getAllDigitalCertificateApplications({ page: 1, limit: 10 }),
+    getActiveGPProfile(),
   ]);
 
   const stats = statsRes.data || {
@@ -61,7 +63,7 @@ export default async function ManageDigitalCertificatePage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-blue-100/90 mt-1 max-w-2xl">
-            Office of the Sub-Registrar of Births & Deaths &bull; No. 3 Kushmandi Gram Panchayat. Verify office records, generate Sub-Registrar orders, and issue digital certificates.
+            Office of the Sub-Registrar of Births & Deaths &bull; {gpInfo.gpname}. Verify office records, generate Sub-Registrar orders, and issue digital certificates.
           </p>
         </div>
 

@@ -11,6 +11,9 @@ export const publicRoutes = ["/", "/auth/new-verify"];
 
 export const authRoutes = [
   "/auth/login",
+  "/auth/superadminlogin",
+  "/auth/adminlogin",
+  "/auth/stafflogin",
   "/auth/register",
   "/auth/error",
   "/auth/reset",

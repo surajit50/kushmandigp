@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { ArrowLeft, FileText, Calendar, Hash } from "lucide-react";
 import Link from "next/link";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 export async function generateMetadata({
   params,
@@ -41,6 +41,8 @@ export default async function UploadTenderPage({
 }) {
   const { id } = await params;
   const tender = await getTenderDetails(id);
+  const gp = await getActiveGPProfile(tender.gpProfileId);
+  const gpcode = gp.gpcode;
 
   return (
     <div className="min-h-screen bg-muted/30">

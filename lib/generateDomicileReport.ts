@@ -1,8 +1,13 @@
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import type { DomicileEnquiryReport } from "@/lib/actions"
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor"
 
-export function generateDomicileReport(data: DomicileEnquiryReport) {
+export function generateDomicileReport(
+  data: DomicileEnquiryReport,
+  gpProfile?: Partial<GPInfo> | null
+) {
+  const gpInfo = resolveGPInfo(gpProfile ?? data.gpProfile)
   const doc = new jsPDF({ unit: "pt", format: "a4" })
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -19,17 +24,21 @@ export function generateDomicileReport(data: DomicileEnquiryReport) {
   // Add GP Letterhead
   doc.setFontSize(14)
   doc.setFont("helvetica", "bold")
-  const headerText = "No 4 Kushmandi GRAM PANCHAYAT"
+  const headerText = gpInfo.gpname.toUpperCase()
   cursorY = addWrappedText(headerText, pageWidth / 2, cursorY, { align: "center" })
   cursorY += 6 // Reduced spacing from 8 to 6
 
   doc.setFontSize(10)
   doc.setFont("helvetica", "normal")
-  const blockText = "Block: Hill, District: Dakshin Dinajpur"
+  const blockText = `Block: ${gpInfo.blockname}${gpInfo.district ? `, District: ${gpInfo.district}` : ""}`
   cursorY = addWrappedText(blockText, pageWidth / 2, cursorY, { align: "center" })
   cursorY += 6 // Reduced spacing
 
-  const contactText = "Phone: 03521-XXXXXX | Email: admin@Kushmandigp.in"
+  const contactParts = [
+    gpInfo.phone ? `Phone: ${gpInfo.phone}` : null,
+    gpInfo.email ? `Email: ${gpInfo.email}` : null,
+  ].filter(Boolean)
+  const contactText = contactParts.length > 0 ? contactParts.join(" | ") : gpInfo.gpaddress
   cursorY = addWrappedText(contactText, pageWidth / 2, cursorY, { align: "center" })
   cursorY += 15 // Reduced spacing from 30 to 15
 
@@ -53,7 +62,11 @@ export function generateDomicileReport(data: DomicileEnquiryReport) {
 
   doc.setFont("helvetica", "bold")
   cursorY = addWrappedText("The Block Development Officer", margin.left, cursorY)
-  cursorY = addWrappedText("Hill, Dakshin Dinajpur", margin.left, cursorY)
+  cursorY = addWrappedText(
+    `${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
+    margin.left,
+    cursorY
+  )
   cursorY += 12 // Reduced spacing from 20 to 12
   doc.setFont("helvetica", "normal")
 
@@ -70,7 +83,7 @@ export function generateDomicileReport(data: DomicileEnquiryReport) {
     `${data.letterDate ? new Date(data.letterDate).toLocaleDateString("en-IN") : "N/A"}, ` +
     `I have conducted an enquiry regarding the domicile status of ${data.applicantName}, ` +
     `S/o/D/o ${data.applicantFatherName}, resident of ${data.applicantAddress}, ` +
-    `${data.applicantVillage}, PO ${data.applicantPostOffice}, PS Hill, Dakshin Dinajpur. ` +
+    `${data.applicantVillage}, PO ${data.applicantPostOffice}, PS ${gpInfo.policeStation || gpInfo.blockname}, ${gpInfo.district || data.applicantDistrict}. ` +
     `The applicant's residential status and identity have been verified through local ` +
     `enquiry and examination of relevant records.`
 

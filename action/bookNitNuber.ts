@@ -8,6 +8,7 @@ import {
 import { TenderStatus } from "@prisma/client";
 
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
@@ -50,19 +51,24 @@ export const bookNitNumber = async (
       termsTemplateIds: values.termsTemplateIds || [],
     });
 
-    // Check if the NIT number already exists in the same year
+    const activeGpId = await getActiveGpProfileId();
+
+    // Check if the NIT number already exists in the same year for the active GP
     const existingNit = await db.nitDetails.findFirst({
-      where: {
-        AND: [
-          { memoNumber: parseInt(validatedData.tendermemonumber) },
-          {
-            memoDate: {
-              gte: new Date(validatedData.tendermemodate.getFullYear(), 0, 1),
-              lte: new Date(validatedData.tendermemodate.getFullYear(), 11, 31),
+      where: withGpScope(
+        {
+          AND: [
+            { memoNumber: parseInt(validatedData.tendermemonumber) },
+            {
+              memoDate: {
+                gte: new Date(validatedData.tendermemodate.getFullYear(), 0, 1),
+                lte: new Date(validatedData.tendermemodate.getFullYear(), 11, 31),
+              },
             },
-          },
-        ],
-      },
+          ],
+        },
+        activeGpId
+      ),
     });
 
     if (existingNit) {
@@ -90,6 +96,7 @@ export const bookNitNumber = async (
         nitMode: validatedData.nitMode,
         percentageofworkvaluerequired: validatedData.percentageofworkvaluerequired,
         termsTemplateIds: validatedData.termsTemplateIds || [],
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -191,12 +198,16 @@ export async function updateNitNumber(
   }
 }
 
-export const fetchWork = async () => {
+export const fetchWork = async (gpProfileId?: string) => {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const work = await db.approvedActionPlanDetails.findMany({
-      where: {
-        isPublish: false,
-      },
+      where: withGpScope(
+        {
+          isPublish: false,
+        },
+        activeGpId
+      ),
     });
 
     return work;
@@ -205,9 +216,11 @@ export const fetchWork = async () => {
   }
 };
 
-export const getAgencyDetails = async () => {
+export const getAgencyDetails = async (gpProfileId?: string) => {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const agency = await db.agencyDetails.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: {
         name: "asc",
       },
@@ -273,11 +286,19 @@ export const addBiderDetails = async (
       return { error: "All selected bidders already exist" };
     }
 
+    const workRecord = await db.worksDetail.findUnique({
+      where: { id: worksDetailId },
+      select: { gpProfileId: true },
+    });
+    const activeGpId =
+      workRecord?.gpProfileId || (await getActiveGpProfileId());
+
     // Insert new bidders
     const bidders = await db.bidagency.createMany({
       data: newBidders.map((agencyDetailsId: string) => ({
         agencyDetailsId,
         worksDetailId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       })),
     });
 
@@ -390,6 +411,9 @@ export const addtechnicaldetailsofagency = async (
       return { error: "Invalid bid agency" };
     }
 
+    const activeGpId =
+      existingBidAgency.gpProfileId || (await getActiveGpProfileId());
+
     // Create the credencial record
     const credencialRecord = await db.credencial.create({
       data: {
@@ -397,6 +421,7 @@ export const addtechnicaldetailsofagency = async (
         workorder: credencial?.workorder || false,
         paymentcertificate: credencial?.paymentcertificate || false,
         comcertificat: credencial?.comcertificat || false,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -407,6 +432,7 @@ export const addtechnicaldetailsofagency = async (
         gst: validityofdocument?.gst || false,
         tradelicence: validityofdocument?.tradelicence || false,
         ptax: validityofdocument?.ptax || false,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -427,6 +453,13 @@ export const addtechnicaldetailsofagency = async (
         validityofdocument: {
           connect: { id: validityofdocumentRecord.id },
         },
+        ...(activeGpId
+          ? {
+              gpProfile: {
+                connect: { id: activeGpId },
+              },
+            }
+          : {}),
 
         // Link to the existing bid agency
         bidagencyId: existingBidAgency.id, // Assuming this is the correct way to link
@@ -572,27 +605,33 @@ export async function updatetechnicaldetailsofagency(
   agencyId: string
 ) {}
 
-export async function fetchNitNo(): Promise<
+export async function fetchNitNo(gpProfileId?: string): Promise<
   { memoNumber: string; memoDate: Date }[]
 > {
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(
+      gpProfileId || user?.gpProfileId
+    );
 
     const nit = await db.nitDetails.findMany({
-      where: loginAgencyId
-        ? {
-            WorksDetail: {
-              some: {
-                biddingAgencies: {
-                  some: {
-                    agencyDetailsId: loginAgencyId,
+      where: withGpScope(
+        loginAgencyId
+          ? {
+              WorksDetail: {
+                some: {
+                  biddingAgencies: {
+                    some: {
+                      agencyDetailsId: loginAgencyId,
+                    },
                   },
                 },
               },
-            },
-          }
-        : undefined,
+            }
+          : {},
+        activeGpId
+      ),
       select: {
         memoNumber: true,
         memoDate: true,
@@ -610,26 +649,35 @@ export async function fetchNitNo(): Promise<
   }
 }
 
-export async function fetchworkdetailsbynitno(nitNO: number) {
+export async function fetchworkdetailsbynitno(
+  nitNO: number,
+  gpProfileId?: string
+) {
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(
+      gpProfileId || user?.gpProfileId
+    );
 
     const work = await db.worksDetail.findMany({
-      where: {
-        nitDetails: {
-          memoNumber: nitNO,
-        },
-        ...(loginAgencyId
-          ? {
-              biddingAgencies: {
-                some: {
-                  agencyDetailsId: loginAgencyId,
+      where: withGpScope(
+        {
+          nitDetails: {
+            memoNumber: nitNO,
+          },
+          ...(loginAgencyId
+            ? {
+                biddingAgencies: {
+                  some: {
+                    agencyDetailsId: loginAgencyId,
+                  },
                 },
-              },
-            }
-          : {}),
-      },
+              }
+            : {}),
+        },
+        activeGpId
+      ),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,
@@ -669,10 +717,19 @@ export async function fetchworkdetailsbynitno(nitNO: number) {
   }
 }
 
-export async function fetchworkdetailsbyfilters(nitNO?: number, fundType?: string, schemeName?: string, workNameSearch?: string) {
+export async function fetchworkdetailsbyfilters(
+  nitNO?: number,
+  fundType?: string,
+  schemeName?: string,
+  workNameSearch?: string,
+  gpProfileId?: string
+) {
   try {
     const user = await currentUser();
     const loginAgencyId = user?.agencyDetailsId || undefined;
+    const activeGpId = await getActiveGpProfileId(
+      gpProfileId || user?.gpProfileId
+    );
 
     const whereClause: any = {};
     if (nitNO) {
@@ -698,18 +755,21 @@ export async function fetchworkdetailsbyfilters(nitNO?: number, fundType?: strin
     whereClause.tenderStatus = { not: "Cancelled" };
 
     const work = await db.worksDetail.findMany({
-      where: {
-        ...whereClause,
-        ...(loginAgencyId
-          ? {
-              biddingAgencies: {
-                some: {
-                  agencyDetailsId: loginAgencyId,
+      where: withGpScope(
+        {
+          ...whereClause,
+          ...(loginAgencyId
+            ? {
+                biddingAgencies: {
+                  some: {
+                    agencyDetailsId: loginAgencyId,
+                  },
                 },
-              },
-            }
-          : {}),
-      },
+              }
+            : {}),
+        },
+        activeGpId
+      ),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,
@@ -796,7 +856,7 @@ export async function deleteNitAction(id: string) {
   if (!cuser) {
     throw new Error("User not authenticated");
   }
-  if (cuser.role !== "admin") {
+  if (!cuser || !["admin", "superadmin"].includes(cuser.role)) {
     throw new Error("User not authorized to delete NIT");
   }
   if (typeof id !== "string") {

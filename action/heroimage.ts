@@ -2,18 +2,22 @@
 
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export const addheroImage = async (
   description: string,
   imagekey: string,
-  imageUrl: string
+  imageUrl: string,
+  gpProfileId?: string
 ) => {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const image = await db.heroSectionImage.create({
       data: {
         heroImageDescription: description,
         imageKey: imagekey,
         imageUrl,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
     revalidateTag("dashboard/addheroimage", 'max');
@@ -23,9 +27,12 @@ export const addheroImage = async (
   }
 };
 
-export const allheroImage = async () => {
+export const allheroImage = async (gpProfileId?: string) => {
   try {
-    const image = await db.heroSectionImage.findMany();
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    const image = await db.heroSectionImage.findMany({
+      where: withGpScope({}, activeGpId),
+    });
     return image;
   } catch (error) {
     console.log(error);

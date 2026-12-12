@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { actionplanschema } from "@/schema/actionplan";
 import type { ApprovedActionPlanDetails, Prisma } from "@prisma/client";
 import type { z } from "zod";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -24,14 +25,19 @@ export async function fetchApprovedActionPlans(
   pageSize = 20,
   searchTerm = "",
   financialYear = "",
+  gpProfileId?: string,
 ): Promise<FetchApprovedActionPlansResult> {
   try {
     const skip = (page - 1) * pageSize;
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
 
     // Build where clause
     const whereConditions: Prisma.ApprovedActionPlanDetailsWhereInput[] = [
       { isPublish: false },
     ];
+    if (activeGpId) {
+      whereConditions.push({ gpProfileId: activeGpId });
+    }
 
     if (searchTerm) {
       whereConditions.push({

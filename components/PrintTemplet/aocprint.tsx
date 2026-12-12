@@ -5,13 +5,14 @@ import { generatePDF } from "../pdfgenerator";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { Loader2, Printer } from "lucide-react";
-import { gpcode } from "@/constants/gpinfor";
 import { aoctype } from "@/types/aoc";
 import { formatDate } from "@/utils/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/awardofcontact.json";
 
 export const Aocprint = ({ workdetails }: { workdetails: aoctype }) => {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {
@@ -65,12 +66,12 @@ export const Aocprint = ({ workdetails }: { workdetails: aoctype }) => {
           ? (((estimate - biddingamount) / estimate) * 100).toFixed(2) + "%"
           : "0%";
       // Build NIT string once for reuse
-      const nitString = `${workdetails.WorksDetail?.nitDetails.memoNumber}/${gpcode}/${year} Dated: ${formattedDate}`;
+      const nitString = `${workdetails.WorksDetail?.nitDetails.memoNumber}/${gpInfo.gpcode}/${year} Dated: ${formattedDate}`;
 
       const inputs = [
         {
           memo_number: `${workdetails.aocmenonumber
-            }/${gpcode}/${workdetails.aocordeermemodate.getFullYear()}`,
+            }/${gpInfo.gpcode}/${workdetails.aocordeermemodate.getFullYear()}`,
           contract_date: formatDate(workdetails.aocordeermemodate),
           awardofcontile: `NIT No: ${nitString}, Work Sl. No.: ${workdetails.WorksDetail?.workslno}`,
           contractor_name: agencydetails?.name || "Unknown Contractor",
@@ -79,7 +80,7 @@ export const Aocprint = ({ workdetails }: { workdetails: aoctype }) => {
             workdetails.WorksDetail?.ApprovedActionPlanDetails.schemeName,
 
           nit_memo_details: nitString,
-          acceptance_text: `This is to inform you that your financial bid in response to the e-Tender ${nitString}, floated by Kushmandi Gram Panchayat under the Artho-O-Parikalpona Upa Samiti, for the following work, has been accepted`,
+          acceptance_text: `This is to inform you that your financial bid in response to the e-Tender ${nitString}, floated by ${gpInfo.gpname} under the Artho-O-Parikalpona Upa Samiti, for the following work, has been accepted`,
           work_details_table: [
             [
               "Name of Work:",
@@ -99,7 +100,7 @@ export const Aocprint = ({ workdetails }: { workdetails: aoctype }) => {
       ];
 
       // Rest of the PDF generation code remains the same
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
       const blob = new Blob([pdf], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

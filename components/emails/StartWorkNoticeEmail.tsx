@@ -12,7 +12,7 @@ import {
   Tailwind,
   Link,
 } from "@react-email/components";
-import { gpaddress, gpnameinshort } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 interface StartWorkNoticeEmailProps {
   agencyName: string;
@@ -20,6 +20,7 @@ interface StartWorkNoticeEmailProps {
   workDescription: string;
   startDate: string;
   completionDate: string;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 const StartWorkNoticeEmail = ({
@@ -28,7 +29,12 @@ const StartWorkNoticeEmail = ({
   workDescription,
   startDate,
   completionDate,
-}: StartWorkNoticeEmailProps) => (
+  gpProfile,
+}: StartWorkNoticeEmailProps) => {
+  const gpInfo = resolveGPInfo(gpProfile);
+  const contactEmail = gpInfo.email || process.env.RESEND_FROM_EMAIL || "";
+  const contactPhone = gpInfo.phone || "";
+  return (
   <Html>
     <Head />
     <Tailwind>
@@ -40,7 +46,7 @@ const StartWorkNoticeEmail = ({
               Start Work Notice
             </Heading>
             <Text className="text-orange-100 m-0">
-              {gpnameinshort} Gram Panchayat
+              {gpInfo.gpname}
             </Text>
           </Section>
 
@@ -119,24 +125,29 @@ const StartWorkNoticeEmail = ({
           {/* Footer */}
           <Section className="bg-slate-50 px-8 py-6 border-t border-slate-200 text-center">
             <Text className="text-sm font-semibold text-slate-800 mb-1">
-              {gpnameinshort} Gram Panchayat Office
+              {gpInfo.gpname} Office
             </Text>
-            <Text className="text-xs text-slate-500 mb-4">{gpaddress}</Text>
+            <Text className="text-xs text-slate-500 mb-4">{gpInfo.gpaddress}</Text>
             <div className="flex justify-center gap-4">
               <Link
-                href="mailto:Kushmandigp@rediffmail.com"
+                href={`mailto:${contactEmail}`}
                 className="text-orange-600 text-xs font-medium hover:underline"
               >
-                Kushmandigp@rediffmail.com
+                {contactEmail}
               </Link>
-              <span className="text-slate-300">|</span>
-              <span className="text-slate-500 text-xs">03522-252037</span>
+              {contactPhone ? (
+                <>
+                  <span className="text-slate-300">|</span>
+                  <span className="text-slate-500 text-xs">{contactPhone}</span>
+                </>
+              ) : null}
             </div>
           </Section>
         </Container>
       </Body>
     </Tailwind>
   </Html>
-);
+  );
+};
 
 export default StartWorkNoticeEmail;

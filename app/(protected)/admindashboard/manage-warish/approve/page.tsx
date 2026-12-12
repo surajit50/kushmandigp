@@ -1,14 +1,19 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/data-table";
 import { warishcolref } from "@/components/table-col-ref/Warishapplication";
 import { WarishApplicationProps } from "@/types";
 async function getWarishApplications() {
+  const gpProfileId = await getActiveGpProfileId();
   return (await db.warishApplication.findMany({
-    where: {
-      warishApplicationStatus: "pending",
-    },
+    where: withGpScope(
+      {
+        warishApplicationStatus: "pending",
+      },
+      gpProfileId,
+    ),
     include: {
       warishDetails: true,
     },

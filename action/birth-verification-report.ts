@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   birthVerificationReportSchema,
   updateBirthVerificationReportSchema,
@@ -32,6 +33,7 @@ export async function createBirthVerificationReport(
     }
 
     const validatedData = birthVerificationReportSchema.parse(formData);
+    const gpProfileId = await getActiveGpProfileId(session?.user?.gpProfileId);
 
     const report = await db.birthVerificationReport.create({
       data: {
@@ -54,6 +56,7 @@ export async function createBirthVerificationReport(
         remarks: validatedData.remarks || null,
         status: isDraft ? "DRAFT" : "APPROVED",
         createdByUser: { connect: { id: userId } },
+        ...(gpProfileId ? { gpProfile: { connect: { id: gpProfileId } } } : {}),
       },
     });
 
@@ -108,10 +111,12 @@ export async function getBirthVerificationReport(
 }
 
 export async function getBirthVerificationReports(
-  filters?: BirthVerificationFilters
+  filters?: BirthVerificationFilters & { gpProfileId?: string }
 ): Promise<ServerActionResult<any[]>> {
   try {
+    const activeGpId = await getActiveGpProfileId(filters?.gpProfileId);
     const whereClause: any = {};
+    if (activeGpId) whereClause.gpProfileId = activeGpId;
 
     if (filters?.status) whereClause.status = filters.status;
 
@@ -279,7 +284,10 @@ export async function deleteBirthVerificationReport(
   }
 }
 
-export async function getNextGpMemoNo(year: number): Promise<ServerActionResult<string>> {
+export async function getNextGpMemoNo(
+  year: number,
+  explicitGpId?: string
+): Promise<ServerActionResult<string>> {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -289,13 +297,24 @@ export async function getNextGpMemoNo(year: number): Promise<ServerActionResult<
       };
     }
 
+    const gpProfileId = await getActiveGpProfileId(
+      explicitGpId || session.user.gpProfileId
+    );
+    const gpInfo = await getActiveGPProfile(gpProfileId);
+    const gpPrefix = gpInfo.gpshortname || gpInfo.gpcode || "GP";
+
     const reports = await db.birthVerificationReport.findMany({
-      where: {
-        OR: [
-          { gpMemoNo: { endsWith: `/DGP\\(BV\\)/${year}` } },
-          { gpMemoNo: { endsWith: `/DGP/${year}` } }
-        ]
-      },
+      where: withGpScope(
+        {
+          OR: [
+            { gpMemoNo: { endsWith: `/${gpPrefix}(BV)/${year}` } },
+            { gpMemoNo: { endsWith: `/${gpPrefix}/${year}` } },
+            { gpMemoNo: { endsWith: `/DGP(BV)/${year}` } },
+            { gpMemoNo: { endsWith: `/DGP/${year}` } },
+          ],
+        },
+        gpProfileId
+      ),
       select: {
         gpMemoNo: true,
       },
@@ -315,7 +334,7 @@ export async function getNextGpMemoNo(year: number): Promise<ServerActionResult<
     const nextNum = maxNum + 1;
     return {
       success: true,
-      data: `${nextNum}/DGP(BV)/${year}`,
+      data: `${nextNum}/${gpPrefix}(BV)/${year}`,
       message: "Next GP Outgoing Memo No. generated successfully",
     };
   } catch (error) {

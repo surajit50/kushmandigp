@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // Message actions (unchanged)
 
@@ -19,8 +20,11 @@ export async function deleteMessage(id: string) {
   revalidatePath("/admin/messages", 'page');
 }
 
-export async function getMessages() {
-  return db.adminMessage.findMany();
+export async function getMessages(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return db.adminMessage.findMany({
+    where: withGpScope({}, activeGpId),
+  });
 }
 
 // Blog post actions (unchanged)
@@ -28,8 +32,17 @@ export async function createBlogPost(data: {
   title: string;
   excerpt: string;
   content: string;
+  gpProfileId?: string;
 }) {
-  const newBlogPost = await db.blogPost.create({ data });
+  const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+  const newBlogPost = await db.blogPost.create({
+    data: {
+      title: data.title,
+      excerpt: data.excerpt,
+      content: data.content,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+    },
+  });
   revalidatePath("/admin/blog-posts", 'page');
   return newBlogPost;
 }
@@ -48,8 +61,11 @@ export async function deleteBlogPost(id: string) {
   revalidatePath("/admin/blog-posts", 'page');
 }
 
-export async function getBlogPosts() {
-  return db.blogPost.findMany();
+export async function getBlogPosts(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return db.blogPost.findMany({
+    where: withGpScope({}, activeGpId),
+  });
 }
 
 // Government scheme actions
@@ -57,8 +73,17 @@ export async function createGovernmentScheme(data: {
   title: string;
   description: string;
   icon: string;
+  gpProfileId?: string;
 }) {
-  const newScheme = await db.governmentScheme.create({ data });
+  const activeGpId = await getActiveGpProfileId(data.gpProfileId);
+  const newScheme = await db.governmentScheme.create({
+    data: {
+      title: data.title,
+      description: data.description,
+      icon: data.icon,
+      ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+    },
+  });
   revalidatePath("/admin/government-schemes", 'page');
   return newScheme;
 }
@@ -80,8 +105,11 @@ export async function deleteGovernmentScheme(id: string) {
   revalidatePath("/admin/government-schemes", 'page');
 }
 
-export async function getGovernmentSchemes() {
-  return db.governmentScheme.findMany();
+export async function getGovernmentSchemes(gpProfileId?: string) {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
+  return db.governmentScheme.findMany({
+    where: withGpScope({}, activeGpId),
+  });
 }
 
 // We'll add actions for UsefulLink later

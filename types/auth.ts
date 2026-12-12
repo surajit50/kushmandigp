@@ -6,4 +6,7 @@ export interface ExtendedUser extends User {
   role: UserRole;
   isTwoFactorEnabled: boolean;
   isOAuth: boolean;
+  gpProfileId?: string | null;
+  activeGpProfileId?: string | null;
+  gpCode?: string | null;
 }

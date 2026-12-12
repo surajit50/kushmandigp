@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 
@@ -41,21 +42,26 @@ interface PageProps {
 const ITEMS_PER_PAGE = 10;
 
 export default async function NitTablePage({ searchParams }: PageProps) {
-  const params = await searchParams;
+  const [params, gpProfileId] = await Promise.all([
+    searchParams,
+    getActiveGpProfileId(),
+  ]);
 
   const page = Number(params?.page) || 1;
   const search = params?.search?.trim() || "";
 
   /* ✅ SAFE WHERE CONDITION FOR INT FIELD */
-  let whereCondition: Prisma.NitDetailsWhereInput | undefined;
+  let baseWhere: Prisma.NitDetailsWhereInput | undefined;
 
   if (search && !isNaN(Number(search))) {
-    whereCondition = {
+    baseWhere = {
       memoNumber: Number(search),
     };
   } else {
-    whereCondition = undefined;
+    baseWhere = undefined;
   }
+
+  const whereCondition = withGpScope(baseWhere || {}, gpProfileId);
 
   const totalCount = await db.nitDetails.count({
     where: whereCondition,

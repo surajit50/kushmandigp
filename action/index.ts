@@ -3,7 +3,8 @@
 import { db } from "@/lib/db";
 import { formatDate } from "@/utils/utils";
 import { revalidatePath } from "next/cache";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile, getActiveGpProfileId } from "@/lib/gp-context";
+import { getPortalDomainUrl } from "@/constants";
 function parseDate(dateString: string | Date): Date {
   return typeof dateString === "string" ? new Date(dateString) : dateString;
 }
@@ -55,8 +56,12 @@ export async function fetchWorkData(workIds: string[]) {
 
     if (allworks.length === 0) throw new Error("No matching works found");
 
+    const activeGp = await getActiveGPProfile();
+    const portalBase = getPortalDomainUrl(activeGp).replace(/\/$/, "");
+
     // Data transformation with proper null handling
     return allworks.map((work) => {
+      const workGpCode = activeGp.gpcode;
       // Agency details with fallbacks
       const primaryWorkOrder =
         work.AwardofContract?.workorderdetails?.[0]?.Bidagency;
@@ -87,12 +92,12 @@ export async function fetchWorkData(workIds: string[]) {
         agencydetails: `This is to certify that ${agencyName}, located at ${agencyAddress}, has successfully completed:`,
         workname:
           work.ApprovedActionPlanDetails?.activityDescription || "Unnamed Work",
-        nitdetails: `${work.nitDetails?.memoNumber || "N/A"}/${gpcode}/${work.nitDetails?.memoDate
+        nitdetails: `${work.nitDetails?.memoNumber || "N/A"}/${workGpCode}/${work.nitDetails?.memoDate
             ? parseDate(work.nitDetails.memoDate).getFullYear()
             : "N/A"
           } Date: ${memoDate} | Sl.No: ${work.workslno || work.id}`,
         workorderno: `${work.AwardofContract?.workodermenonumber || "N/A"
-          }/${gpcode}/${work.AwardofContract?.workordeermemodate
+          }/${workGpCode}/${work.AwardofContract?.workordeermemodate
             ? parseDate(work.AwardofContract.workordeermemodate).getFullYear()
             : "N/A"
           } Date: ${workOrderDate}`,
@@ -104,7 +109,7 @@ export async function fetchWorkData(workIds: string[]) {
           paymentDetails.map((p) => p.grossBillAmount)
         ),
         netbill: formatPaymentValues(paymentDetails.map((p) => p.netAmt)),
-        qrcode: `https://www.Kushmandigp.in/work-verification/${work.id}`,
+        qrcode: `${portalBase}/work-verification/${work.id}`,
         certificateno: `Certificate No: ${work.completionDate?.getFullYear()}${work.completionDate?.getMonth()}-${work.AwardofContract?.workodermenonumber
           }-${work.nitDetails.memoNumber}`,
         certificatedate: `Date:${work.completionDate ? formatDate(work.completionDate) : ""
@@ -139,9 +144,11 @@ export async function verifyAllDocuments(warishId: string) {
   revalidatePath(`/admindashboard/manage-warish/verify-document/${warishId}`);
 }
 
-export async function watertankbooking() {
+export async function watertankbooking(gpProfileId?: string | null) {
   try {
+    const resolvedGpId = await getActiveGpProfileId(gpProfileId);
     const bookings = await db.booking.findMany({
+      where: resolvedGpId ? { gpProfileId: resolvedGpId } : undefined,
       orderBy: {
         createdAt: "desc",
       },

@@ -7,14 +7,16 @@ import { columns } from "./columns";
 import { ExportTubewellsButton, ExportMouzaSummaryButton } from "./export-button";
 import { PageHeader } from "../_components/page-header";
 import { StatsCard } from "../_components/stats-card";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 
 export const dynamic = "force-dynamic";
 
 export default async function TubewellRegisterPage() {
-  const [tubewells, mouzaSummary] = await Promise.all([
+  const [tubewells, mouzaSummary, gp] = await Promise.all([
     getTubewells(),
     getMouzaWiseTubewellSummary(),
+    getActiveGPProfile(),
   ]);
 
   const total = tubewells.length;
@@ -27,7 +29,7 @@ export default async function TubewellRegisterPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <PageHeader
           title="Tubewell Register"
-          description="Complete register of all tubewell assets in Kushmandi Gram Panchayat. Track by Mouza, condition, and GPS location."
+          description={`Complete register of all tubewell assets in ${gp.gpname}. Track by Mouza, condition, and GPS location.`}
           icon="Wrench"
         >
           <div className="flex gap-3 flex-wrap">

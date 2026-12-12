@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { EyeIcon, InfoIcon } from "lucide-react";
 import React from "react";
 import Link from "next/link";
@@ -24,10 +25,14 @@ import { DataTable } from "@/components/data-table";
 import { columns } from "./columns";
 
 export default async function AddFinancialDetails() {
+  const gpProfileId = await getActiveGpProfileId();
   const work = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "FinancialBidOpening",
-    },
+    where: withGpScope(
+      {
+        tenderStatus: "FinancialBidOpening",
+      },
+      gpProfileId,
+    ),
     include: {
       ApprovedActionPlanDetails: true,
       nitDetails: true,

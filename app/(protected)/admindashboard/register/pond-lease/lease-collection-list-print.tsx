@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { blockname, gpname, nameinprodhan } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import {
   formatPondAreaAcre,
   formatPondLocationDisplay,
@@ -36,6 +36,7 @@ export function LeaseCollectionListPrint({
   leases,
   ponds,
 }: LeaseCollectionListPrintProps) {
+  const { gpInfo } = useActiveGP();
   const printRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo<ReportRow[]>(() => {
@@ -187,8 +188,8 @@ export function LeaseCollectionListPrint({
                 return (
                   <tr key={pond.id}>
                     <td>{index + 1}</td>
-                    <td>{blockname}</td>
-                    <td>{nameinprodhan}</td>
+                    <td>{gpInfo.blockname}</td>
+                    <td>{gpInfo.nameinprodhan || gpInfo.gpname}</td>
                     <td>-</td>
                     <td className="text-left">
                       <div>{pond.name}</div>

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import {
   Plus,
   Users,
@@ -12,7 +13,10 @@ import { DataTable } from "@/components/data-table";
 import { columns } from "./columns";
 
 export default async function VendorViewPage() {
-  const agencyDetail = await db.agencyDetails.findMany({});
+  const gpProfileId = await getActiveGpProfileId();
+  const agencyDetail = await db.agencyDetails.findMany({
+    where: withGpScope({}, gpProfileId),
+  });
 
   const total = agencyDetail.length;
   const gstCount = agencyDetail.filter((a) => a.gst).length;

@@ -24,7 +24,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 /* ===============================
    VALIDATION
@@ -367,6 +367,7 @@ function MemoDetailsCard({ form, lastAoc }: any) {
 =================================*/
 
 function WorkDetailsCard({ worksDetail }: any) {
+  const { gpInfo } = useActiveGP();
   const memoNo = worksDetail?.nitDetails?.memoNumber || "-";
   const year = worksDetail?.nitDetails?.memoDate
     ? new Date(worksDetail.nitDetails.memoDate).getFullYear()
@@ -379,7 +380,7 @@ function WorkDetailsCard({ worksDetail }: any) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <Badge className="bg-orange-500/20 text-orange-300 hover:bg-orange-500/30 border border-orange-500/30 font-bold px-3 py-1.5 backdrop-blur-md rounded-lg shadow-inner">
-              NIT No: {memoNo}/{gpcode}/{year}
+              NIT No: {memoNo}/{gpInfo.gpcode}/{year}
             </Badge>
             {worksDetail?.estimatedAmount && (
               <Badge variant="outline" className="text-slate-300 border-slate-600 bg-slate-800/60 px-3 py-1.5 backdrop-blur-md rounded-lg font-bold">

@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { redirect } from "next/navigation";
 import RepairClient from "./RepairClient";
 
@@ -10,11 +11,16 @@ export default async function AgencyStreetLightRepairsPage() {
     redirect("/auth/login");
   }
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   // Fetch complaints assigned to this agency
   const complaints = await db.streetLightComplaint.findMany({
-    where: {
-      assignedAgencyId: user.agencyDetailsId,
-    },
+    where: withGpScope(
+      {
+        assignedAgencyId: user.agencyDetailsId,
+      },
+      gpProfileId,
+    ),
     include: {
       streetLight: {
         select: {

@@ -2,12 +2,19 @@
 
 import { useRef } from "react";
 import Image from "next/image";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 interface VoucherPreviewProps {
     voucher: any;
+    gpProfile?: Partial<GPInfo> | null;
 }
 
-export const VoucherPreview = ({ voucher }: VoucherPreviewProps) => {
+export const VoucherPreview = ({ voucher, gpProfile }: VoucherPreviewProps) => {
+    const { gpInfo: activeGp } = useActiveGP(gpProfile ?? voucher?.gpProfile);
+    const gpInfo = gpProfile || voucher?.gpProfile
+        ? resolveGPInfo(gpProfile ?? voucher?.gpProfile)
+        : activeGp;
     const printRef = useRef<HTMLDivElement>(null);
 
     const handlePrint = () => {
@@ -49,8 +56,8 @@ export const VoucherPreview = ({ voucher }: VoucherPreviewProps) => {
                 <div className="flex justify-between items-start mb-8">
                     <div className="flex-1 flex flex-col items-center ml-[120px]">
                         <h1 className="text-[17px] uppercase tracking-wide">{voucher.voucherType || 'CREDIT'} VOUCHER</h1>
-                        <h2 className="text-[15px] font-bold">Kushmandi GRAM PANCHAYAT</h2>
-                        <h3 className="text-[13px] font-bold">DAKSHIN DINAJPUR, HILI, DHALPA</h3>
+                        <h2 className="text-[15px] font-bold">{gpInfo.gpname.toUpperCase()}</h2>
+                        <h3 className="text-[13px] font-bold">{gpInfo.gpaddress.toUpperCase()}</h3>
                     </div>
                     <div className="w-[120px] flex justify-end">
                         <img

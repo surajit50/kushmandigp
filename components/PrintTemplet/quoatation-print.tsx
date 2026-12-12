@@ -6,7 +6,7 @@ import { useState } from "react";
 import { generatePDF } from "../pdfgenerator";
 import type { Prisma } from "@prisma/client";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 // Use an existing template from public/templates
 const templatePath = "/templates/quotationformat.json";
 
@@ -17,6 +17,7 @@ export const QuoatationPrint = ({
 }: {
   quotation: BaseQuotation;
 }) => {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {
@@ -25,8 +26,8 @@ export const QuoatationPrint = ({
     try {
       const introText =
         quotation.quotationType === "SALE"
-          ? "No 4 Kushmandi Gram Panchayat invites sealed quotations from interested buyers for the sale of the following items:"
-          : `No 4 Kushmandi Gram Panchayat invites sealed quotations from eligible ${quotation.quotationType === "WORK" ? "contractors" : "suppliers"
+          ? `${gpInfo.gpname} invites sealed quotations from interested buyers for the sale of the following items:`
+          : `${gpInfo.gpname} invites sealed quotations from eligible ${quotation.quotationType === "WORK" ? "contractors" : "suppliers"
           } for the ${quotation.quotationType === "WORK"
             ? "execution of work"
             : "supply of materials"
@@ -85,7 +86,7 @@ export const QuoatationPrint = ({
                 ? "NOTICE INVITING QUOTATION FOR SUPPLY"
                 : "NOTICE INVITING QUOTATION FOR SALE OF ITEMS",
           field9: String(introText),
-          field6: `Memo No ${String(quotation.nitNo ?? "")}/${gpcode}/2025`,
+          field6: `Memo No ${String(quotation.nitNo ?? "")}/${gpInfo.gpcode}/${quotation.nitDate ? new Date(quotation.nitDate as unknown as string).getFullYear() : new Date().getFullYear()}`,
           field7: `Date ${nitDateText}`,
           field11: [
             [
@@ -142,7 +143,7 @@ export const QuoatationPrint = ({
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
       const blob = new Blob([pdf], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

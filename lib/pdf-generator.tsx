@@ -1,4 +1,5 @@
 import { loadJSONTemplate } from "@/lib/loadJSONTemplate";
+import type { GPInfo } from "@/constants/gpinfor";
 import { generate } from "@pdfme/generator";
 import {
   text,
@@ -10,18 +11,34 @@ import {
 } from "@pdfme/schemas";
 import type { Font } from "@pdfme/common";
 
+async function resolveActiveGPForPdf(
+  gpProfile?: Partial<GPInfo> | null
+): Promise<Partial<GPInfo> | null> {
+  if (gpProfile) return gpProfile;
+  if (typeof window === "undefined") return null;
+  try {
+    const res = await fetch("/api/gp-profiles", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.activeGp ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generatePDF(
   templatePath: string,
   inputs: any[],
-  customFonts?: Font
+  customFonts?: Font,
+  gpProfile?: Partial<GPInfo> | null
 ) {
   try {
     if (!templatePath) {
       throw new Error("Template path is required");
     }
 
-    const template = await loadJSONTemplate(templatePath);
-    console.log("Template loaded successfully:", template);
+    const resolvedGp = await resolveActiveGPForPdf(gpProfile);
+    const template = await loadJSONTemplate(templatePath, resolvedGp);
 
     const pdf = await generate({
       template,

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { format } from "date-fns";
 import {
   Table,
@@ -24,37 +25,46 @@ import { Search, Filter, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 export default async function WarishApplicationTable() {
+  const gpProfileId = await getActiveGpProfileId();
   const [pending, assigned] = await Promise.all([
     db.warishApplication.findMany({
-      where: {
-        warishApplicationStatus: "submitted",
-        User: { role: { in: ["user", "citizen"] } }
-      },
+      where: withGpScope(
+        {
+          warishApplicationStatus: "submitted",
+          User: { role: { in: ["user", "citizen"] } }
+        },
+        gpProfileId,
+      ),
       include: { User: true },
       orderBy: { createdAt: "desc" },
     }),
     db.warishApplication.findMany({
-      where: {
-        warishApplicationStatus: "process",
-        assingstaffId: { not: null }
-      },
+      where: withGpScope(
+        {
+          warishApplicationStatus: "process",
+          assingstaffId: { not: null }
+        },
+        gpProfileId,
+      ),
       include: { User: true },
       orderBy: { updatedAt: "desc" },
     }),
   ]);
 
   const staff = await db.user.findMany({
-    where: { 
-role: "staff",
-      userStatus: "active"
-
-     },
+    where: withGpScope(
+      { 
+        role: "staff",
+        userStatus: "active"
+      },
+      gpProfileId,
+    ),
     select: { id: true, name: true },
   });
 
   const staffIds = assigned.map(app => app.assingstaffId).filter(Boolean) as string[];
   const staffMembers = await db.user.findMany({
-    where: { role: "staff" },
+    where: withGpScope({ role: "staff" }, gpProfileId),
     select: { id: true, name: true },
   });
 

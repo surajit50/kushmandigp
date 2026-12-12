@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import { gpnameinshort } from "@/constants/gpinfor";
+import { DEFAULT_GP_INFO } from "@/constants/gpinfor";
 
 interface CardWrapperProps {
   children: React.ReactNode;
@@ -16,6 +16,7 @@ interface CardWrapperProps {
   backButtonLabel?: string;
   backButtonHref?: string;
   socilbutton?: Boolean;
+  gpShortName?: string;
 }
 
 const CardWrapper = ({
@@ -23,6 +24,7 @@ const CardWrapper = ({
   headerLabel,
   backButtonLabel,
   backButtonHref,
+  gpShortName,
 }: CardWrapperProps) => {
   return (
     <Card className="w-full max-w-full sm:max-w-[500px] shadow-lg">
@@ -54,7 +56,7 @@ const CardWrapper = ({
       </CardContent>
       <CardFooter className="flex justify-center">
         <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} {gpnameinshort} Gram Panchayat
+          © {new Date().getFullYear()} {gpShortName || gpnameinshort} Gram Panchayat
         </p>
       </CardFooter>
     </Card>

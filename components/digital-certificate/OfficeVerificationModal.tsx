@@ -40,6 +40,7 @@ import {
   Hash,
 } from "lucide-react";
 import Link from "next/link";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface OfficeVerificationModalProps {
   application: any | null;
@@ -54,6 +55,7 @@ export default function OfficeVerificationModal({
   onClose,
   onSuccess,
 }: OfficeVerificationModalProps) {
+  const { gpInfo } = useActiveGP();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [issuedPdfUrl, setIssuedPdfUrl] = useState<string>("");
   const [isUploadingIssuedPdf, setIsUploadingIssuedPdf] = useState<boolean>(false);
@@ -74,7 +76,7 @@ export default function OfficeVerificationModal({
       dataEntryOperatorSignature: "Verified by DEO",
       dataEntryOperatorDate: new Date(),
       subRegistrarName: "Sub-Registrar of Births & Deaths",
-      subRegistrarSignature: "Sub-Registrar, Kushmandi GP",
+      subRegistrarSignature: `Sub-Registrar, ${gpInfo.gpshortname} GP`,
       subRegistrarDate: new Date(),
       issuedCertificateUrl: "",
     },
@@ -103,7 +105,7 @@ export default function OfficeVerificationModal({
           ? new Date(application.dataEntryOperatorDate)
           : new Date(),
         subRegistrarName: application.subRegistrarName || "Sub-Registrar of Births & Deaths",
-        subRegistrarSignature: application.subRegistrarSignature || "Sub-Registrar, Kushmandi GP",
+        subRegistrarSignature: application.subRegistrarSignature || `Sub-Registrar, ${gpInfo.gpshortname} GP`,
         subRegistrarDate: application.subRegistrarDate
           ? new Date(application.subRegistrarDate)
           : new Date(),

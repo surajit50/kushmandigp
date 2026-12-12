@@ -6,10 +6,12 @@ import { Loader2, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { Agreement } from "@/types/agreement";
 import { formatDate } from "@/utils/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/agreementcertificate.json";
 
 export const AgrementCertificate = ({ agrement }: { agrement: Agreement }) => {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -22,7 +24,7 @@ export const AgrementCertificate = ({ agrement }: { agrement: Agreement }) => {
       }, Dated-${formatDate(agrement.aggrementdate)}`;
     const details = `This Contract made on ${formatDate(
       agrement.aggrementdate
-    )}, between the EA, No.4 Kushmandi  Gram Panchayat, PS-Kushmandi, Dist.-Dakshin Dinajpur. of West Bengal,  hereinafter “The First Party” of the one part and  ${agrement.acceptagency.agencydetails.name
+    )}, between the EA, ${gpInfo.gpname}, ${gpInfo.gpaddress}. of ${gpInfo.state || "West Bengal"}, hereinafter “The First Party” of the one part and ${agrement.acceptagency.agencydetails.name
       }, ${agrement.acceptagency.agencydetails.contactDetails
       } hereinafter “The Second Party” or the “Contractor” of the other part:`;
     try {
@@ -34,7 +36,7 @@ export const AgrementCertificate = ({ agrement }: { agrement: Agreement }) => {
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
       const blob = new Blob([pdf.buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

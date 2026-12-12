@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 const VerificationSchema = z.object({
   docType: z.enum(["warish", "residential", "income"]),
@@ -33,10 +34,10 @@ export async function verifyDocument(
   const isValid = Math.random() > 0.5;
 
   if (isValid) {
+    const gpInfo = await getActiveGPProfile();
     return {
       success: true,
-      message:
-        "The document is authentic and was issued by Kushmandi Gram Panchayat.",
+      message: `The document is authentic and was issued by ${gpInfo.gpname}.`,
     };
   } else {
     return {

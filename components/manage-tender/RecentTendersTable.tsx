@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Filter, Trash2 } from "lucide-react";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import {
   Card,
   CardHeader,
@@ -42,6 +42,7 @@ type RecentTendersTableProps = {
 export default function RecentTendersTable({ nits }: RecentTendersTableProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { gpInfo } = useActiveGP();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
 
@@ -69,7 +70,7 @@ export default function RecentTendersTable({ nits }: RecentTendersTableProps) {
     const memoNumberStr = nit.memoNumber.toString();
     const matchesSearch =
       memoNumberStr.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      `${memoNumberStr}/${gpcode}/${memoYear}`.toLowerCase().includes(searchQuery.toLowerCase());
+      `${memoNumberStr}/${gpInfo.gpcode}/${memoYear}`.toLowerCase().includes(searchQuery.toLowerCase());
     
     const matchesFilter =
       filterStatus === "all" ||
@@ -152,7 +153,7 @@ export default function RecentTendersTable({ nits }: RecentTendersTableProps) {
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="text-sm font-medium">
-                        {nit.memoNumber}/{gpcode}/
+                        {nit.memoNumber}/{gpInfo.gpcode}/
                         {(typeof nit.memoDate === "string" ? new Date(nit.memoDate) : nit.memoDate).getFullYear()}
                       </span>
                       <span className="text-xs text-gray-500">

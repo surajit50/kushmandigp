@@ -18,7 +18,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 interface SummaryItem {
   financialYear: string;
   formattedNit: string;
@@ -41,6 +41,7 @@ export default function SummaryCard({
   grandTotalPending,
   totalWorks,
 }: SummaryCardProps) {
+  const { gpInfo } = useActiveGP();
   const nitEntries = Object.entries(summaryData);
   const totalAmount = grandTotalPaid + grandTotalPending;
 
@@ -211,7 +212,7 @@ export default function SummaryCard({
                       <Badge variant="outline">{data.financialYear}</Badge>
                     </TableCell>
                     <TableCell className="font-mono text-sm">
-                      {data.formattedNit}/{gpcode}/{new Date(data.nitDate).getFullYear()}
+                      {data.formattedNit}/{gpInfo.gpcode}/{new Date(data.nitDate).getFullYear()}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {new Date(data.nitDate).toLocaleDateString("en-IN", {

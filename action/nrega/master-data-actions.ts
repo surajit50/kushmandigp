@@ -3,15 +3,20 @@
 import { db } from "@/lib/db";
 import { nregaMasterDataSchema } from "@/schema/nrega";
 import type { z } from "zod";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // ---------------------------------------------------------------------------
 // Fetch Master Data by Type
 // ---------------------------------------------------------------------------
 
-export async function fetchMasterDataByType(type: string) {
+export async function fetchMasterDataByType(
+  type: string,
+  gpProfileId?: string
+) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const data = await db.nregaMasterData.findMany({
-      where: { type, active: true },
+      where: withGpScope({ type, active: true }, activeGpId),
       orderBy: { sortOrder: "asc" },
     });
     return data;
@@ -25,9 +30,11 @@ export async function fetchMasterDataByType(type: string) {
 // Fetch All Master Data grouped
 // ---------------------------------------------------------------------------
 
-export async function fetchAllMasterData() {
+export async function fetchAllMasterData(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const data = await db.nregaMasterData.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: [{ type: "asc" }, { sortOrder: "asc" }],
     });
 
@@ -50,11 +57,18 @@ export async function fetchAllMasterData() {
 // ---------------------------------------------------------------------------
 
 export async function createMasterData(
-  data: z.infer<typeof nregaMasterDataSchema>
+  data: z.infer<typeof nregaMasterDataSchema>,
+  gpProfileId?: string
 ): Promise<{ success: boolean; message: string }> {
   try {
     const validated = nregaMasterDataSchema.parse(data);
-    await db.nregaMasterData.create({ data: validated });
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
+    await db.nregaMasterData.create({
+      data: {
+        ...validated,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+      },
+    });
     return { success: true, message: "Master data created successfully" };
   } catch (error) {
     console.error("Error creating master data:", error);
@@ -116,9 +130,11 @@ export async function fetchCertificateTemplates() {
 // Fetch Signature Settings
 // ---------------------------------------------------------------------------
 
-export async function fetchSignatureSettings() {
+export async function fetchSignatureSettings(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     return await db.nregaSignatureSetting.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { designation: "asc" },
     });
   } catch (error) {
@@ -133,12 +149,14 @@ export async function fetchSignatureSettings() {
 
 export async function upsertSignatureSetting(
   data: { designation: string; name?: string; block?: string; isDefault?: boolean },
-  id?: string
+  id?: string,
+  gpProfileId?: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     if (data.isDefault) {
       await db.nregaSignatureSetting.updateMany({
-        where: id ? { id: { not: id } } : undefined,
+        where: withGpScope(id ? { id: { not: id } } : {}, activeGpId),
         data: { isDefault: false },
       });
     }
@@ -146,7 +164,12 @@ export async function upsertSignatureSetting(
     if (id) {
       await db.nregaSignatureSetting.update({ where: { id }, data });
     } else {
-      await db.nregaSignatureSetting.create({ data });
+      await db.nregaSignatureSetting.create({
+        data: {
+          ...data,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
+        },
+      });
     }
     return { success: true, message: "Signature setting saved" };
   } catch (error) {

@@ -2,11 +2,15 @@ import Link from "next/link";
 import { ChevronLeft, Plus, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StreetLightTable } from "@/components/street-lights/StreetLightTable";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
-export const metadata = {
-  title: "Street Light Register | Kushmandi GP",
-  description: "Complete register of all street lights in Kushmandi Gram Panchayat.",
-};
+export async function generateMetadata() {
+  const gp = await getActiveGPProfile();
+  return {
+    title: `Street Light Register | ${gp.gpnameinshort} GP`,
+    description: `Complete register of all street lights in ${gp.gpname}.`,
+  };
+}
 
 export default function StreetLightRegisterPage() {
   return (

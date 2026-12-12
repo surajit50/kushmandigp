@@ -1,13 +1,15 @@
 import TempleteCart from '@/components/TempleteCart'
 import { db } from '@/lib/db'
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context'
 import React from 'react'
 import { FaChartLine } from 'react-icons/fa'
 
 const page = async () => {
+    const gpProfileId = await getActiveGpProfileId();
     const techev = await db.worksDetail.count({
-        where: {
+        where: withGpScope({
             tenderStatus: "Retender",
-        },
+        }, gpProfileId),
     })
 
     const status = {

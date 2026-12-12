@@ -10,12 +10,13 @@ import {
   Section,
   Text,
 } from "@react-email/components";
-import { gpaddress, gpcode, gpnameinshort } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 interface AwardNotificationEmailProps {
   nitNumber: number;
   nitDate: Date;
   biddername: string;
   workslno: number;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 const AwardNotificationEmail = ({
@@ -23,8 +24,12 @@ const AwardNotificationEmail = ({
   nitDate,
   workslno,
   biddername,
+  gpProfile,
 }: AwardNotificationEmailProps) => {
-  const nitdetails = `${nitNumber}/${gpcode}/${nitDate.getFullYear()} Date:${formatDate(
+  const gpInfo = resolveGPInfo(gpProfile);
+  const contactEmail = gpInfo.email || process.env.RESEND_FROM_EMAIL || "";
+  const contactPhone = gpInfo.phone || "Office Contact";
+  const nitdetails = `${nitNumber}/${gpInfo.gpcode}/${nitDate.getFullYear()} Date:${formatDate(
     nitDate,
   )} Work Sl no :${workslno}`;
 
@@ -58,8 +63,8 @@ const AwardNotificationEmail = ({
 
             <Text className="text-[#475569] text-base mb-8 leading-relaxed">
               has been accepted as the{" "}
-              <span className="font-semibold">lowest responsive bid</span> by
-              {gpnameinshort} Gram Panchayat. Your work order has been
+              <span className="font-semibold">lowest responsive bid</span> by{" "}
+              {gpInfo.gpname}. Your work order has been
               successfully generated and is ready for collection.
             </Text>
 
@@ -72,7 +77,7 @@ const AwardNotificationEmail = ({
               </Heading>
               <ul className="list-disc pl-6 space-y-3">
                 <li className="text-[#475569]">
-                  Visit {gpnameinshort} Panchayat Office between{" "}
+                  Visit {gpInfo.gpnameinshort} Panchayat Office between{" "}
                   <span className="font-medium">
                     10:30 AM - 4:30 PM (Weekdays)
                   </span>
@@ -95,20 +100,20 @@ const AwardNotificationEmail = ({
               </Heading>
               <address className="not-italic">
                 <Text className="text-[#475569] mb-2">
-                  {gpnameinshort} Gram Panchayat Office
+                  {gpInfo.gpname} Office
                   <br />
-                  {gpaddress}
+                  {gpInfo.gpaddress}
                 </Text>
                 <Text className="mb-2">
-                  📞 <Text>03522-252037</Text>
+                  📞 <Text>{contactPhone}</Text>
                 </Text>
                 <Text>
                   📧{" "}
                   <Link
-                    href="mailto:Kushmandigp@rediffmail.com"
+                    href={`mailto:${contactEmail}`}
                     className="text-[#2563eb] hover:underline"
                   >
-                    Kushmandigp@rediffmail.com
+                    {contactEmail}
                   </Link>
                 </Text>
               </address>
@@ -119,10 +124,10 @@ const AwardNotificationEmail = ({
                 Yours faithfully,
               </Text>
               <Text className="text-[#1e293b] text-lg font-semibold mb-1">
-                {gpnameinshort} Gram Panchayat
+                {gpInfo.gpname}
               </Text>
               <Text className="text-[#64748b] text-sm">
-                Dakshin Dinajpur District
+                {gpInfo.district ? `${gpInfo.district} District` : "Gram Panchayat Office"}
                 <br />
                 Government of West Bengal
               </Text>
@@ -131,7 +136,7 @@ const AwardNotificationEmail = ({
 
           <Section className="border-t border-[#e2e8f0] pt-6 text-center">
             <Text className="text-xs text-[#64748b]">
-              © {new Date().getFullYear()} {gpnameinshort} Gram Panchayat. All
+              © {new Date().getFullYear()} {gpInfo.gpname}. All
               rights reserved.
             </Text>
           </Section>

@@ -324,7 +324,7 @@ export default function WorkForm({ initialData, masterData = {}, mode = "create"
                   <Label>Gram Panchayat <span className="text-red-500">*</span></Label>
                   <Input
                     {...register("gramPanchayat")}
-                    placeholder="e.g. Kushmandi"
+                    placeholder="e.g. Gram Panchayat Name"
                     className={errors.gramPanchayat ? "border-red-400 focus:ring-red-400" : ""}
                   />
                   {errors.gramPanchayat && (

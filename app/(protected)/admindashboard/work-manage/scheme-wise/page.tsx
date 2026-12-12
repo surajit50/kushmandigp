@@ -1,10 +1,13 @@
 
 import { Suspense } from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { WorkListByScheme } from "@/components/WorkListByScheme";
 
 async function getWorks() {
+  const gpProfileId = await getActiveGpProfileId();
   const works = await db.approvedActionPlanDetails.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: [{ financialYear: "desc" }, { schemeName: "asc" }],
   });
   return works;

@@ -1,10 +1,11 @@
 "use server";
 
-import { blockname, gpcode, gpname, nameinprodhan, gpaddress } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { Workorderdetails } from "@/types/tender-manage";
-import { workorderforward } from "@/constants";
+import { getWorkOrderForwardList } from "@/constants";
 import { formatDate } from "@/utils/utils";
 import { getworklenthbynitno } from "@/lib/auth";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 import fs from "fs";
 import path from "path";
@@ -83,8 +84,15 @@ export async function fetchPdfFromPublicAndConvertToBase64(
    Main: Generate Work Order Certificate Input for PDF Template
 ============================================================ */
 export async function getWorkOrderCertificateInput(
-  workOrderDetails: Workorderdetails
+  workOrderDetails: Workorderdetails,
+  gpProfile?: Partial<GPInfo> | null
 ) {
+  const gpInfo = gpProfile
+    ? resolveGPInfo(gpProfile)
+    : await getActiveGPProfile(
+        (workOrderDetails as { gpProfileId?: string | null }).gpProfileId ?? null
+      );
+  const forwardList = getWorkOrderForwardList(gpInfo);
   const getNitYear = (): number => {
     const memoDate =
       workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate;
@@ -128,7 +136,8 @@ export async function getWorkOrderCertificateInput(
 
   const nitworkcount = await getworklenthbynitno(
     workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoNumber || 0,
-    workOrderDetails.Bidagency?.WorksDetail?.nitDetailsId || ""
+    workOrderDetails.Bidagency?.WorksDetail?.nitDetailsId || "",
+    gpInfo.id ?? null
   );
 
   const bidPercentage = calculateBidPercentage();
@@ -137,12 +146,12 @@ export async function getWorkOrderCertificateInput(
   return {
     /* ================= Header Section ================= */
 
-    refno: `${workOrderDetails.awardofcontractdetails?.workodermenonumber || ""}/${gpcode}/${workorderyear}`,
+    refno: `${workOrderDetails.awardofcontractdetails?.workodermenonumber || ""}/${gpInfo.gpcode}/${workorderyear}`,
 
-    gpname: gpname,
-    gpaddress: `${gpaddress}, ${blockname}, Dakshin Dinajpur`,
-    gpname2: nameinprodhan,
-    gpname3: nameinprodhan,
+    gpname: gpInfo.gpname,
+    gpaddress: `${gpInfo.gpaddress}, ${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
+    gpname2: gpInfo.nameinprodhan,
+    gpname3: gpInfo.nameinprodhan,
 
     logo: logoBase64, // ✅ Fixed logo
 
@@ -174,7 +183,7 @@ export async function getWorkOrderCertificateInput(
 
     nitno: `${
       workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoNumber || ""
-    }/${gpcode}/${getNitYear()} ${
+    }/${gpInfo.gpcode}/${getNitYear()} ${
       workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate
         ? formatDate(
             workOrderDetails.Bidagency?.WorksDetail?.nitDetails?.memoDate
@@ -209,7 +218,7 @@ export async function getWorkOrderCertificateInput(
     table: table,
 
     forwardtable:
-      workorderforward?.map((term, i) => [
+      forwardList?.map((term, i) => [
         `${i + 1}. ${term}`,
       ]) || [],
   };

@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import { formatDate } from "@/lib/utils/date";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 type Complaint = {
   id: string;
@@ -22,6 +23,7 @@ type PrintableWorkOrderProps = {
 
 const PrintableWorkOrder = forwardRef<HTMLDivElement, PrintableWorkOrderProps>(
   ({ agency, complaints, printDate }, ref) => {
+    const { gpInfo } = useActiveGP();
     return (
       <div ref={ref} className="p-8 bg-white text-black font-serif w-full min-h-screen">
         {/* Outer Formal Border */}
@@ -30,7 +32,7 @@ const PrintableWorkOrder = forwardRef<HTMLDivElement, PrintableWorkOrderProps>(
           {/* Header */}
           <div className="text-center border-b-2 border-black pb-6 mb-8 relative">
             <h1 className="text-3xl font-extrabold uppercase tracking-widest text-black mb-1">
-              Kushmandi Gram Panchayat
+              {gpInfo.gpname}
             </h1>
             <p className="text-sm font-semibold uppercase tracking-wider text-gray-800 mb-4">
               Office of the Gram Panchayat
@@ -59,7 +61,7 @@ const PrintableWorkOrder = forwardRef<HTMLDivElement, PrintableWorkOrderProps>(
 
           <div className="mb-6 text-sm leading-relaxed text-justify">
             <p>
-              <span className="font-bold mr-2">Subject:</span> Authorization for repair and maintenance of street lights within the jurisdiction of Kushmandi Gram Panchayat.
+              <span className="font-bold mr-2">Subject:</span> Authorization for repair and maintenance of street lights within the jurisdiction of {gpInfo.gpname}.
             </p>
             <p className="mt-3">
               You are hereby requested to arrange the repair of the following street lights at the earliest possible convenience. Ensure that proper diagnostics and repairs are conducted. Please submit the detailed completion report along with necessary photographs for billing purposes.
@@ -106,7 +108,7 @@ const PrintableWorkOrder = forwardRef<HTMLDivElement, PrintableWorkOrderProps>(
             <div className="text-center">
               <div className="w-48 border-t-2 border-black border-dashed mx-auto mb-2"></div>
               <p className="font-bold text-sm uppercase">Pradhan / Secretary</p>
-              <p className="text-xs mt-1 text-gray-600">Kushmandi Gram Panchayat</p>
+              <p className="text-xs mt-1 text-gray-600">{gpInfo.gpname}</p>
             </div>
           </div>
 

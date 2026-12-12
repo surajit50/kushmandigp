@@ -25,7 +25,7 @@ import { StatusAlert } from "@/components/status-alert";
 import { Badge } from "@/components/ui/badge";
 import { ShowNitDetails } from "@/components/ShowNitDetails";
 import { formatDate } from "@/utils/utils";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Props {
   workOrders: any[];
@@ -38,6 +38,7 @@ export default function AwardOfContractClient({
   successMessage,
   errorMessage,
 }: Props) {
+  const { gpInfo } = useActiveGP();
   const [search, setSearch] = useState("");
 
   const notDelivered = useMemo(() => {
@@ -89,7 +90,7 @@ export default function AwardOfContractClient({
       </TableCell>
 
       <TableCell className="text-orange-700 font-medium">
-        {order.awardofcontractdetails?.workodermenonumber}/{gpcode}/
+        {order.awardofcontractdetails?.workodermenonumber}/{gpInfo.gpcode}/
         {new Date(
           order.awardofcontractdetails?.workordeermemodate,
         ).getFullYear()}

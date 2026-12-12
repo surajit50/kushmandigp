@@ -1,5 +1,5 @@
 
-import { gpcode } from "@/constants/gpinfor";
+import { gpcode as defaultGpCode } from "@/constants/gpinfor";
 export async function getFileBlob(url: string) {
   try {
     const response = await fetch(url, {
@@ -172,7 +172,11 @@ export const formatDateTime = (
 
 export const convertFileToUrl = (file: File) => URL.createObjectURL(file);
 
-export function generateMemoNumber(latestNumber: number, year: number): string {
+export function generateMemoNumber(
+  latestNumber: number,
+  year: number,
+  gpCodeOverride?: string
+): string {
   // Input validation
   if (!Number.isInteger(latestNumber) || latestNumber < 0) {
     throw new Error("latestNumber must be a non-negative integer");
@@ -189,7 +193,8 @@ export function generateMemoNumber(latestNumber: number, year: number): string {
   const paddedNumber = newNumber.toString().padStart(3, "0");
 
   // Return the formatted memo number
-  return `${paddedNumber}/${gpcode}/(LH)/${year}`;
+  const resolvedGpCode = gpCodeOverride?.trim() || defaultGpCode;
+  return `${paddedNumber}/${resolvedGpCode}/(LH)/${year}`;
 }
 
 export const formatDate = (date: Date | string): string => {

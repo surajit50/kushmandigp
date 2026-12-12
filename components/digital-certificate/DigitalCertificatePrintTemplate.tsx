@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Printer, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { printDocumentById } from "@/lib/print-certificate";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 export interface DigitalCertificateApplicationData {
   id?: string;
@@ -74,10 +76,13 @@ interface PrintTemplateProps {
   data: DigitalCertificateApplicationData;
   showPrintButton?: boolean;
   backUrl?: string;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export const DigitalCertificatePrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
-  ({ data, showPrintButton = true, backUrl }, ref) => {
+  ({ data, showPrintButton = true, backUrl, gpProfile }, ref) => {
+    const { gpInfo: activeGp } = useActiveGP(gpProfile);
+    const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
     const isBirth = data.certificateType === "BIRTH";
     const isDeath = data.certificateType === "DEATH";
 
@@ -182,10 +187,10 @@ export const DigitalCertificatePrintTemplate = forwardRef<HTMLDivElement, PrintT
               Office of the Sub-Registrar of Births & Deaths
             </h2>
             <h1 className="text-[17px] font-extrabold uppercase tracking-wide text-black">
-              No. 3 Kushmandi Gram Panchayat
+              {gpInfo.gpname}
             </h1>
             <p className="text-[11.5px] font-semibold text-black">
-              P.O. – Trimohini, Block – Hili, District – Dakshin Dinajpur, West Bengal, PIN – 733126
+              {gpInfo.gpaddress}
             </p>
           </div>
 
@@ -212,9 +217,9 @@ export const DigitalCertificatePrintTemplate = forwardRef<HTMLDivElement, PrintT
           <div className="mb-2 space-y-0.5 text-[12px] text-black">
             <p className="font-bold">To</p>
             <p className="font-bold">The Sub-Registrar of Births & Deaths</p>
-            <p>No. 3 Kushmandi Gram Panchayat</p>
-            <p>P.O. Trimohini, Block – Hili</p>
-            <p>District – Dakshin Dinajpur, West Bengal</p>
+            <p>{gpInfo.gpname}</p>
+            <p>{gpInfo.gpaddress}</p>
+            <p>Block – {gpInfo.blockname}{gpInfo.district ? `, District – ${gpInfo.district}` : ""}</p>
           </div>
 
           {/* Subject Line - dynamic */}
@@ -438,12 +443,12 @@ export const DigitalCertificatePrintTemplate = forwardRef<HTMLDivElement, PrintT
                 I hereby declare that the information furnished above is true and correct to the best of my knowledge and belief. I understand that if any information is found to be false or incorrect, my application is liable to be rejected.
               </p>
               <p className="mb-2 indent-6">
-                I therefore request the Sub-Registrar of Births & Deaths, No. 3 Kushmandi Gram Panchayat, to kindly verify the records maintained in your office and issue the Digital {certTypeLabel} Certificate.
+                I therefore request the Sub-Registrar of Births & Deaths, {gpInfo.gpname}, to kindly verify the records maintained in your office and issue the Digital {certTypeLabel} Certificate.
               </p>
 
               <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-dashed border-gray-400 items-end">
                 <div>
-                  <p><span className="font-bold">Place:</span> {data.declarationPlace || "Kushmandi"}</p>
+                  <p><span className="font-bold">Place:</span> {data.declarationPlace || gpInfo.gpnameinshort}</p>
                 </div>
                 <div className="text-center">
                   <p><span className="font-bold">Date:</span> {formattedDeclarationDate}</p>

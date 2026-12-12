@@ -3,14 +3,17 @@
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { uploadToCloudinary, deleteFromCloudinary } from "@/lib/cloudinary"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function createBlogPost(data: {
   title: string
   content: string
   imageFile?: { name: string; type: string; data: string }
   excerpt?: string
+  gpProfileId?: string
 }) {
   try {
+    const activeGpId = await getActiveGpProfileId(data.gpProfileId)
     let imageUrl = "";
     let imageKey = "";
 
@@ -31,6 +34,7 @@ export async function createBlogPost(data: {
         imageUrl: imageUrl || null,
         imageKey: imageKey || null,
         excerpt: data.excerpt,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     })
 
@@ -43,10 +47,11 @@ export async function createBlogPost(data: {
   }
 }
 
-export async function getRecentBlogPosts(limit = 4) {
+export async function getRecentBlogPosts(limit = 4, gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const posts = await db.blogPost.findMany({
-      where: { published: true },
+      where: withGpScope({ published: true }, activeGpId),
       orderBy: { createdAt: "desc" },
       take: limit,
     })
@@ -57,9 +62,11 @@ export async function getRecentBlogPosts(limit = 4) {
   }
 }
 
-export async function getAllBlogPosts() {
+export async function getAllBlogPosts(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const posts = await db.blogPost.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { createdAt: "desc" },
     })
     return { success: posts }

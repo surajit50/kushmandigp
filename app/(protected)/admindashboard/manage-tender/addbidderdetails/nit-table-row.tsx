@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/utils/utils";
 import { Badge } from "@/components/ui/badge";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 interface NitItem {
   memoNumber: number;
   memoDate: string | null;
@@ -24,15 +26,18 @@ interface NitTableRowProps {
 }
 
 export default function NitTableRow({ item, worklist }: NitTableRowProps) {
+  const { gpInfo } = useActiveGP();
   const formatDate = (date: string | null) => {
     return date ? formatDateTime(date).dateOnly : "N/A";
   };
+
+  const memoYear = item.memoDate ? new Date(item.memoDate).getFullYear() : new Date().getFullYear();
 
   return (
     <TableRow className="hover:bg-muted/50 transition-colors">
       <TableCell className="font-medium">
         {typeof item.memoNumber === "number"
-          ? `${item.memoNumber}/${gpcode}/2024`
+          ? `${item.memoNumber}/${gpInfo.gpcode}/${memoYear}`
           : "N/A"}
       </TableCell>
       <TableCell className="max-w-xs">

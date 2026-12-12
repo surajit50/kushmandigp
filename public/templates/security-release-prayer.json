@@ -50,7 +50,7 @@
       {
         "name": "gp_name",
         "type": "text",
-        "content": "No 4 Kushmandi Gram Panchayat",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 10,
           "y": 98

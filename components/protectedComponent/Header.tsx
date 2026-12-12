@@ -8,6 +8,7 @@ import NotificationMessage from "../NotificationMessage";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SafeUser } from "@/types/safe-user";
+import { GPSwitcher } from "@/components/gp-switcher";
 
 export default async function Header() {
   const cuser = await currentUser();
@@ -47,7 +48,8 @@ export default async function Header() {
 
         {/* RIGHT */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          
+          <GPSwitcher compact />
+
           {/* Admin Notifications */}
           {userInfo?.role === "admin" && (
             <div className="hidden sm:flex items-center gap-2">

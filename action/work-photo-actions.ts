@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { WorkPhotoStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+import { getActiveGpProfileId } from "@/lib/gp-context";
 
 
 export async function uploadWorkPhoto(data: {
@@ -53,6 +54,14 @@ export async function uploadWorkPhoto(data: {
       }
     }
 
+    const workDetail = await db.worksDetail.findUnique({
+      where: { id: data.worksDetailId },
+      select: { gpProfileId: true },
+    });
+    const activeGpId =
+      workDetail?.gpProfileId ||
+      (await getActiveGpProfileId(sessionUser?.gpProfileId));
+
     const photo = await db.workPhoto.create({
       data: {
         worksDetailId: data.worksDetailId,
@@ -63,6 +72,7 @@ export async function uploadWorkPhoto(data: {
         latitude: data.latitude,
         longitude: data.longitude,
         isVerified: false,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 

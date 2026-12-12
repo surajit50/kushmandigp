@@ -32,6 +32,9 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { getIssuedNOCs } from "@/action/land-conversion-actions";
 import LandConversionLayout from "../components/LandConversionLayout";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { getPortalDomainUrl } from "@/constants";
+import type { GPInfo } from "@/constants/gpinfor";
 
 // ───────────────── CONFIG ─────────────────
 const PANCHAYAT_NAME = "OFFICE OF THE PRADHAN";
@@ -89,7 +92,7 @@ async function fetchImageAsBase64(publicPath: string): Promise<string> {
   });
 }
 
-async function generateNocPdf(noc: IssuedNOC) {
+async function generateNocPdf(noc: IssuedNOC, gpInfo: GPInfo) {
   const { jsPDF } = await import("jspdf");
   const QRCode = (await import("qrcode")).default;
 
@@ -133,16 +136,16 @@ async function generateNocPdf(noc: IssuedNOC) {
   doc.setFontSize(9);
   doc.text("OFFICE OF THE PRADHAN", pw / 2, headerY, { align: "center" });
 
-  // "No. 3 Kushmandi Gram Panchayat" — large & bold
+  // Gram Panchayat Name — large & bold
   doc.setFont("times", "bold");
   doc.setFontSize(18);
-  doc.text("No. 3 Kushmandi Gram Panchayat", pw / 2, headerY + 8, { align: "center" });
+  doc.text(gpInfo.gpname || "Gram Panchayat", pw / 2, headerY + 8, { align: "center" });
 
   // Address line
   doc.setFont("times", "normal");
   doc.setFontSize(9);
   doc.text(
-    "Trimohini, Hili, Dakshin Dinajpur \u2013 733126, West Bengal",
+    gpInfo.gpaddress || `${gpInfo.blockname}${gpInfo.district ? `, ${gpInfo.district}` : ""}`,
     pw / 2, headerY + 17,
     { align: "center", maxWidth: tw }
   );
@@ -346,7 +349,8 @@ async function generateNocPdf(noc: IssuedNOC) {
 
   // ─── QR CODE ─────────────────────────────────────────────────
   const encodedNoc = typeof btoa === "function" ? btoa(noc.nocNo) : Buffer.from(noc.nocNo).toString("base64");
-  const verifyUrl = `https://www.Kushmandigp.in/verify?token=${encodedNoc}`;
+  const baseUrl = getPortalDomainUrl(gpInfo).replace(/\/$/, "");
+  const verifyUrl = `${baseUrl}/verify?token=${encodedNoc}`;
   const qr = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 120 });
   const qrSize = 26;
   const qrX = ml;
@@ -366,6 +370,7 @@ async function generateNocPdf(noc: IssuedNOC) {
 // ───────────────── PAGE ─────────────────
 export default function NOCPrintPage() {
   const { toast } = useToast();
+  const { gpInfo } = useActiveGP();
   const [items, setItems] = useState<IssuedNOC[]>([]);
   const [selected, setSelected] = useState<IssuedNOC | null>(null);
   const [loading, setLoading] = useState(true);
@@ -435,7 +440,7 @@ export default function NOCPrintPage() {
   const handleDownload = async () => {
     if (!selected) return;
     setPdfLoading(true);
-    const doc = await generateNocPdf(selected);
+    const doc = await generateNocPdf(selected, gpInfo);
     doc.save(`NOC_${selected.nocNo}.pdf`);
     setPdfLoading(false);
   };
@@ -443,7 +448,7 @@ export default function NOCPrintPage() {
   const handlePrint = async () => {
     if (!selected) return;
     setPdfLoading(true);
-    const doc = await generateNocPdf(selected);
+    const doc = await generateNocPdf(selected, gpInfo);
     window.open(doc.output("bloburl"));
     setPdfLoading(false);
   };

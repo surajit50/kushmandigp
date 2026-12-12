@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -24,9 +25,11 @@ const LeaveDashboard = async () => {
     );
   }
 
+  const gpProfileId = await getActiveGpProfileId(user.gpProfileId);
+
   // Fetch leave statistics
   const leaves = await db.leave.findMany({
-    where: { userId: user.id },
+    where: withGpScope({ userId: user.id }, gpProfileId),
   });
 
   const stats = {

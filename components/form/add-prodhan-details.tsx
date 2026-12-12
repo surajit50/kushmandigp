@@ -52,7 +52,7 @@ export function ProdhanForm({ initialData }: ProdhanFormProps) {
 
   // Form submit handler
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const result = await saveGPProfile(values);
+    const result = await saveGPProfile(values, initialData?.id);
     if (result.success) {
       toast({
         title: "Success",

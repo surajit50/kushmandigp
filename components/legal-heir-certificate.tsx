@@ -18,8 +18,12 @@ import {
 import { WarishApplicationProps, WarishDetailProps } from "@/types";
 import { formatDate } from "@/utils/utils";
 import LegalHeirrApplicationDetails from "./LegalHeirrApplicationDetails";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
-const LegalHeirCertificate = (certificateData: WarishApplicationProps) => {
+const LegalHeirCertificate = (
+  certificateData: WarishApplicationProps & { gpProfile?: Partial<GPInfo> | null }
+) => {
+  const gpInfo = resolveGPInfo(certificateData.gpProfile);
   const warishDetailsMap = new Map<string, WarishDetailProps>();
   certificateData.warishDetails.forEach((detail) => {
     warishDetailsMap.set(detail.id, { ...detail, children: [] });
@@ -49,7 +53,7 @@ const LegalHeirCertificate = (certificateData: WarishApplicationProps) => {
       ? certificateData.spouseName
       : certificateData.fatherName
     } residing at ${certificateData.villageName} Village, ${certificateData.postOffice
-    } Post Office, Hili Police Station of Dakshin Dinajpur District, West Bengal State, expired on ${certificateData.dateOfDeath ? formatDate(certificateData.dateOfDeath) : ""
+    } Post Office, ${gpInfo.policeStation || gpInfo.blockname} Police Station of ${gpInfo.district || "District"} District, ${gpInfo.state || "West Bengal"} State, expired on ${certificateData.dateOfDeath ? formatDate(certificateData.dateOfDeath) : ""
     }, leaving behind the following persons as his/her legal heirs`;
   return (
     <Card className="w-full max-w-4xl mx-auto">
@@ -58,9 +62,9 @@ const LegalHeirCertificate = (certificateData: WarishApplicationProps) => {
           Legal Heir Certificate
         </CardTitle>
         <CardDescription className="text-center">
-          No 4 Kushmandi Gram Panchayat
+          {gpInfo.gpname}
           <br />
-          Hili Development Block, Dakshin Dinajpur
+          {gpInfo.blockname} Block{gpInfo.district ? `, ${gpInfo.district}` : ""}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

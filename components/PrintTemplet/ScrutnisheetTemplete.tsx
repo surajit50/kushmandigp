@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, FileDown, Loader2, Printer, CheckCircle } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { workdetailsforprint } from "@/types";
-import { gpcode } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const TEMPLATE_PATH = "/templates/scrutnisheettemplete.json";
 
 type PDFGeneratorProps = {
@@ -16,6 +16,7 @@ type PDFGeneratorProps = {
 export default function PDFGeneratorComponent({
   workdetails,
 }: PDFGeneratorProps) {
+  const { gpInfo } = useActiveGP();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -43,7 +44,7 @@ export default function PDFGeneratorComponent({
         {
           field2: `Scrutiny Report of Tender Papers for NIT No. ${
             workdetails.nitDetails.memoNumber
-          }/${gpcode}/${new Date(workdetails.nitDetails.memoDate).getFullYear()} Dated: ${formatDate(
+          }/${gpInfo.gpcode}/${new Date(workdetails.nitDetails.memoDate).getFullYear()} Dated: ${formatDate(
             workdetails.nitDetails.memoDate
           )} Sl No. ${workdetails.workslno}`,
           field4: workdetails.ApprovedActionPlanDetails.activityDescription || "N/A",
@@ -101,7 +102,7 @@ export default function PDFGeneratorComponent({
       ];
 
       // Generate and download PDF
-      const pdf = await generatePDF(TEMPLATE_PATH, inputs);
+      const pdf = await generatePDF(TEMPLATE_PATH, inputs, gpInfo);
       const blob = new Blob([pdf.buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       

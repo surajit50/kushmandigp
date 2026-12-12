@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export interface MouzaTubewellSummary {
   mouza: string;
@@ -11,8 +12,12 @@ export interface MouzaTubewellSummary {
 }
 
 /** Return tubewell counts grouped by Mouza for the register dashboard. */
-export async function getMouzaWiseTubewellSummary(): Promise<MouzaTubewellSummary[]> {
+export async function getMouzaWiseTubewellSummary(
+  gpProfileId?: string
+): Promise<MouzaTubewellSummary[]> {
+  const activeGpId = await getActiveGpProfileId(gpProfileId);
   const tubewells = await db.tubewell.findMany({
+    where: withGpScope({}, activeGpId),
     select: { mouza: true, condition: true },
   });
 

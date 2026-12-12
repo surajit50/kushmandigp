@@ -119,7 +119,7 @@ export default function EditApplicationModal({
         registrationYear: application.registrationYear || "",
         registrationNumber: application.registrationNumber || "",
         purpose: application.purpose || "",
-        declarationPlace: application.declarationPlace || "Kushmandi",
+        declarationPlace: application.declarationPlace || "",
         applicantSignatureName: application.applicantSignatureName || "",
         // Section C & C2 Document Flags & URLs
         docProofOfIdentity: Boolean(application.docProofOfIdentity),

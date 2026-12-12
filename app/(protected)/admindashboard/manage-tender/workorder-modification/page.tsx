@@ -1,11 +1,16 @@
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import WorkOrderModificationTable from "./workorder/WorkOrderModificationTable"
 
 export default async function WorkOrderModificationPage() {
+  const gpProfileId = await getActiveGpProfileId()
   const workOrders = await db.worksDetail.findMany({
-    where: {
-      tenderStatus: "AOC",
-    },
+    where: withGpScope(
+      {
+        tenderStatus: "AOC",
+      },
+      gpProfileId,
+    ),
     include: {
       nitDetails: true,
       ApprovedActionPlanDetails: true,

@@ -25,6 +25,9 @@ import {
 import { RefreshCw, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { staffLoginaction } from "@/action/staffLoginaction";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import type { GPInfo } from "@/constants/gpinfor";
+import { GPSelectorField } from "./GPSelectorField";
 
 const LoginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
@@ -34,10 +37,22 @@ const LoginSchema = z.object({
   captcha: z.string().length(6, { message: "CAPTCHA must be 6 characters" }),
   rememberMe: z.boolean().default(false),
   code: z.string().optional(),
+  gpProfileId: z.string().optional().nullable(),
 });
 
-export default function LoginFormstaff() {
+interface LoginFormStaffProps {
+  initialGp?: Partial<GPInfo> | null;
+  gpProfiles?: GPInfo[];
+}
+
+export default function LoginFormstaff({
+  initialGp,
+  gpProfiles: initialGpProfiles,
+}: LoginFormStaffProps = {}) {
   const searchParams = useSearchParams();
+  const { gpInfo, gpProfiles: fetchedGpProfiles, switchGp } = useActiveGP(initialGp);
+  const availableGps =
+    initialGpProfiles && initialGpProfiles.length > 0 ? initialGpProfiles : fetchedGpProfiles;
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
@@ -57,8 +72,15 @@ export default function LoginFormstaff() {
       captcha: "",
       rememberMe: false,
       code: "",
+      gpProfileId: initialGp?.id || gpInfo.id || availableGps[0]?.id || undefined,
     },
   });
+
+  useEffect(() => {
+    if (!form.getValues("gpProfileId") && (gpInfo.id || availableGps[0]?.id)) {
+      form.setValue("gpProfileId", gpInfo.id || availableGps[0]?.id || undefined);
+    }
+  }, [gpInfo.id, availableGps, form]);
 
   const generateCaptcha = () => {
     const characters =
@@ -107,10 +129,15 @@ export default function LoginFormstaff() {
 
   return (
     <Card className="w-full max-w-md shadow-lg rounded-2xl border-0 bg-gradient-to-b from-orange-50/20 to-white">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-3xl font-bold text-orange-600 text-center mb-4">
+      <CardHeader className="space-y-1 text-center">
+        <CardTitle className="text-3xl font-bold text-orange-600 text-center">
           Staff Portal
         </CardTitle>
+        {availableGps.length > 0 && gpInfo.id && (
+          <p className="text-sm font-medium text-muted-foreground pb-2">
+            {gpInfo.gpname}
+          </p>
+        )}
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -143,6 +170,19 @@ export default function LoginFormstaff() {
               </div>
             ) : (
               <>
+                {availableGps.length > 0 && (
+                  <GPSelectorField
+                    gpProfiles={availableGps}
+                    value={form.watch("gpProfileId") || gpInfo.id || ""}
+                    onChange={(val) => {
+                      form.setValue("gpProfileId", val);
+                      switchGp(val).catch(() => {});
+                    }}
+                    disabled={isPending}
+                    label="Gram Panchayat Name"
+                    placeholder="Select Gram Panchayat"
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="email"
@@ -275,7 +315,7 @@ export default function LoginFormstaff() {
         <p className="text-sm text-gray-500">
           Not staff?{" "}
           <a
-            href="/login"
+            href="/auth/login"
             className="text-orange-600 hover:text-orange-700 font-medium inline-flex items-center gap-1 group"
           >
             User Login

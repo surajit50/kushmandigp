@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Trash2, Save, ArrowLeft, Loader2, CheckCircle2, RefreshCw } from "lucide-react";
 import { saveInternalAuditReport, fetchProcurementFromPayments } from "@/action/internal-audit-actions";
 import { InternalAuditReportInput } from "@/schema/internal-audit";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface InternalAuditFormProps {
   initialData?: any;
@@ -19,6 +20,7 @@ interface InternalAuditFormProps {
 
 export default function InternalAuditForm({ initialData, reportId }: InternalAuditFormProps) {
   const router = useRouter();
+  const { gpInfo } = useActiveGP();
   const [loading, setLoading] = useState(false);
   const [fetchingProcurement, setFetchingProcurement] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -28,10 +30,10 @@ export default function InternalAuditForm({ initialData, reportId }: InternalAud
     reportNo: initialData?.reportNo || `IA/${new Date().getFullYear()}/${Math.floor(Math.random() * 1000)}`,
     financialYear: initialData?.financialYear || "2024-2025",
     quarter: initialData?.quarter || "Q1",
-    gpName: initialData?.gpName || "Kushmandi Gram Panchayat",
-    blockAndDistrict: initialData?.blockAndDistrict || "Hilli, Dakshin Dinajpur",
+    gpName: initialData?.gpName || gpInfo.gpname,
+    blockAndDistrict: initialData?.blockAndDistrict || `${gpInfo.blockname}, ${gpInfo.district}`,
     riskCategory: initialData?.riskCategory || "Low",
-    gpAddressAndPhone: initialData?.gpAddressAndPhone || "Vill & P.O - Kushmandi, P.S - Hilli, Dist - Dakshin Dinajpur, Mob: 9733230635",
+    gpAddressAndPhone: initialData?.gpAddressAndPhone || `${gpInfo.gpaddress}${gpInfo.gpcontact ? `, Mob: ${gpInfo.gpcontact}` : ""}`,
     auditPartyMembers: initialData?.auditPartyMembers || "",
     auditPartyContact: initialData?.auditPartyContact || "",
     auditPartyEmail: initialData?.auditPartyEmail || "",
@@ -104,11 +106,23 @@ export default function InternalAuditForm({ initialData, reportId }: InternalAud
     },
 
     auditorDesignation: initialData?.auditorDesignation || "Internal Audit Officer",
-    auditorOfficeAddress: initialData?.auditorOfficeAddress || "Office of the BDO, Hilli",
+    auditorOfficeAddress: initialData?.auditorOfficeAddress || `Office of the BDO, ${gpInfo.blockname}`,
     status: initialData?.status || "Draft",
   };
 
   const [formData, setFormData] = useState<InternalAuditReportInput>(defaultValues);
+
+  useEffect(() => {
+    if (!initialData) {
+      setFormData((prev) => ({
+        ...prev,
+        gpName: gpInfo.gpname,
+        blockAndDistrict: `${gpInfo.blockname}, ${gpInfo.district}`,
+        gpAddressAndPhone: `${gpInfo.gpaddress}${gpInfo.gpcontact ? `, Mob: ${gpInfo.gpcontact}` : ""}`,
+        auditorOfficeAddress: `Office of the BDO, ${gpInfo.blockname}`,
+      }));
+    }
+  }, [gpInfo, initialData]);
 
   const handleInputChange = (field: string, value: any) => {
     setFormData((prev: any) => ({ ...prev, [field]: value }));

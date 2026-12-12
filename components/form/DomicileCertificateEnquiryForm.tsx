@@ -18,6 +18,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { z } from "zod"
 import { createDomicileCertificateEnquiry } from "@/action/domicile-certificate-enquiry"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { useActiveGP } from "@/lib/hooks/use-active-gp"
 
 // Define form steps
 const FORM_STEPS = ["Header", "Applicant", "Findings", "Documents", "Final"] as const
@@ -76,6 +77,7 @@ export default function DomicileCertificateEnquiryForm({ onSubmitted }: Domicile
   const [currentStep, setCurrentStep] = useState(0)
   const [enquiryData, setEnquiryData] = useState<any>(null)
   const totalSteps = FORM_STEPS.length
+  const { gpInfo } = useActiveGP()
 
   const form = useForm<DomicileCertificateEnquiryFormData>({
     resolver: zodResolver(domicileCertificateEnquirySchema),
@@ -88,10 +90,10 @@ export default function DomicileCertificateEnquiryForm({ onSubmitted }: Domicile
       applicantFatherName: "",
       applicantAddress: "",
       applicantVillage: "",
-      applicantPostOffice: "Trimohini",
-      applicantPoliceStation: "Hili",
-      applicantDistrict: "Dakshin Dinajpur",
-      applicantState: "West Bengal",
+      applicantPostOffice: gpInfo.postOffice || "",
+      applicantPoliceStation: gpInfo.policeStation || "",
+      applicantDistrict: gpInfo.district || "",
+      applicantState: gpInfo.state || "West Bengal",
       // FIXED: Added 5 default findings with specified labels
       enquiryFindings: [
         { serialNumber: 1, particulars: "Applicant Name", details: "" },

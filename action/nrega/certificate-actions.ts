@@ -82,6 +82,7 @@ export async function initializeCertificates(workId: string) {
             status,
             certificationText: template.certificationText,
             signatureDesignation: template.signatureDesignation,
+            ...(work.gpProfileId ? { gpProfileId: work.gpProfileId } : {}),
           },
         });
 
@@ -100,6 +101,7 @@ export async function initializeCertificates(workId: string) {
               parameter: field.label,
               parameterKey: field.key,
               status: "PENDING",
+              ...(work.gpProfileId ? { gpProfileId: work.gpProfileId } : {}),
             })),
           });
         }

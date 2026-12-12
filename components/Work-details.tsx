@@ -10,7 +10,7 @@ import {
   Clock,
 } from "lucide-react";
 import { db } from "@/lib/db";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import { TenderStatus } from "@prisma/client";
 
 export const ShowWorkDetails = async ({
@@ -23,8 +23,11 @@ export const ShowWorkDetails = async ({
     include: {
       ApprovedActionPlanDetails: { select: { activityDescription: true } },
       nitDetails: true,
+      gpProfile: true,
     },
   });
+
+  const gpInfo = await getActiveGPProfile(workdetails?.gpProfileId ?? null);
 
   if (!workdetails) {
     return (
@@ -107,7 +110,7 @@ export const ShowWorkDetails = async ({
               <p className="text-xs text-muted-foreground">NIT Number</p>
               <p className="text-sm font-semibold">
                 {workdetails.nitDetails
-                  ? `${workdetails.nitDetails.memoNumber}/${gpcode}/${workdetails.nitDetails.memoDate.getFullYear()}`
+                  ? `${workdetails.nitDetails.memoNumber}/${gpInfo.gpcode}/${workdetails.nitDetails.memoDate.getFullYear()}`
                   : "N/A"}
               </p>
               {workdetails.nitDetails && (

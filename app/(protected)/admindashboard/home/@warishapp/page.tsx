@@ -1,9 +1,11 @@
 import React from "react";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { FaChartLine } from "react-icons/fa";
 import TempleteCart from "@/components/TempleteCart";
 const page = async () => {
-  const warish = await db.warishApplication.count({});
+  const gpProfileId = await getActiveGpProfileId();
+  const warish = await db.warishApplication.count({ where: withGpScope({}, gpProfileId) });
 
   const status = {
     title: "Total Application",

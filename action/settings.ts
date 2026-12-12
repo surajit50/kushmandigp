@@ -4,6 +4,7 @@ import { getUserById, getUserEmail } from "@/data/user";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/mail";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import { generateVerificationToken } from "@/lib/token";
 import { SettingsSchema } from "@/schema";
 import * as z from "zod";
@@ -34,8 +35,13 @@ export const settings = async (values: z.infer<typeof SettingsSchema>) => {
     }
 
     const verifactionToken = await generateVerificationToken(values.email);
+    const gpInfo = await getActiveGPProfile(dbUser.gpProfileId);
 
-    await sendVerificationEmail(verifactionToken.email, verifactionToken.token);
+    await sendVerificationEmail(
+      verifactionToken.email,
+      verifactionToken.token,
+      gpInfo.gpnameinshort
+    );
 
     return { success: "Email is sent verifiation" };
   }

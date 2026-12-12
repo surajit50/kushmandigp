@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { currentUser } from "@/lib/auth";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function generatePujaNOC(data: {
   pujaName: string;
@@ -15,24 +16,32 @@ export async function generatePujaNOC(data: {
 }) {
   try {
     const user = await currentUser();
+    const activeGpId = await getActiveGpProfileId(user?.gpProfileId);
+    const gpInfo = await getActiveGPProfile(activeGpId);
+    const gpPrefix = gpInfo.gpshortname || gpInfo.gpcode;
     const today = new Date();
     const year = today.getFullYear();
     const shortYear = year.toString().slice(-2);
 
     // Generate a reference number
-    // We can count the number of NOCs this year to make a sequential ref no
+    // We can count the number of NOCs this year to make a sequential ref no within the GP
     const count = await db.nocApplication.count({
-      where: {
-        eventCategory: "PUJA",
-        createdAt: {
-          gte: new Date(year, 0, 1),
-          lt: new Date(year + 1, 0, 1),
+      where: withGpScope(
+        {
+          eventCategory: "PUJA",
+          createdAt: {
+            gte: new Date(year, 0, 1),
+            lt: new Date(year + 1, 0, 1),
+          },
         },
-      },
+        activeGpId
+      ),
     });
 
     const sequentialNo = (count + 1).toString().padStart(3, "0");
-    const refNo = `NOC/PUJA/${shortYear}/${sequentialNo}`;
+    const refNo = gpPrefix
+      ? `NOC/${gpPrefix}/PUJA/${shortYear}/${sequentialNo}`
+      : `NOC/PUJA/${shortYear}/${sequentialNo}`;
     const applicationNo = `APP/PUJA/${Date.now()}`;
 
     // Create the NOC application
@@ -52,6 +61,7 @@ export async function generatePujaNOC(data: {
         refNo,
         refDate: today,
         createdById: user?.id,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -63,6 +73,7 @@ export async function generatePujaNOC(data: {
           fileUrl: data.fileUrl,
           fileKey: data.fileKey,
           uploadedBy: user?.id || noc.id,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     }
@@ -155,6 +166,7 @@ export async function applyPujaNOC(data: {
 }) {
   try {
     const applicationNo = `APP/PUJA/${Date.now()}`;
+    const activeGpId = await getActiveGpProfileId();
 
     const noc = await db.nocApplication.create({
       data: {
@@ -177,6 +189,7 @@ export async function applyPujaNOC(data: {
         roadClosureRequired: data.roadClosureRequired,
         additionalRequirements: data.additionalRequirements,
         createdById: data.userId,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       },
     });
 
@@ -188,6 +201,7 @@ export async function applyPujaNOC(data: {
           fileUrl: data.fileUrl,
           fileKey: data.fileKey,
           uploadedBy: data.userId,
+          ...(activeGpId ? { gpProfileId: activeGpId } : {}),
         },
       });
     }
@@ -238,19 +252,31 @@ export async function updatePujaNOCStatus(id: string, status: any, remarks?: str
     };
 
     if (status === "APPROVED") {
+      const existingNoc = await db.nocApplication.findUnique({
+        where: { id },
+        select: { gpProfileId: true },
+      });
+      const activeGpId = existingNoc?.gpProfileId || (await getActiveGpProfileId());
+      const gpInfo = await getActiveGPProfile(activeGpId);
+      const gpPrefix = gpInfo.gpshortname || gpInfo.gpcode;
       const count = await db.nocApplication.count({
-        where: {
-          eventCategory: "PUJA",
-          status: "APPROVED",
-          createdAt: {
-            gte: new Date(year, 0, 1),
-            lt: new Date(year + 1, 0, 1),
+        where: withGpScope(
+          {
+            eventCategory: "PUJA",
+            status: "APPROVED",
+            createdAt: {
+              gte: new Date(year, 0, 1),
+              lt: new Date(year + 1, 0, 1),
+            },
           },
-        },
+          activeGpId
+        ),
       });
 
       const sequentialNo = (count + 1).toString().padStart(3, "0");
-      updateData.refNo = `NOC/PUJA/${shortYear}/${sequentialNo}`;
+      updateData.refNo = gpPrefix
+        ? `NOC/${gpPrefix}/PUJA/${shortYear}/${sequentialNo}`
+        : `NOC/PUJA/${shortYear}/${sequentialNo}`;
       updateData.refDate = today;
     }
 
@@ -269,12 +295,16 @@ export async function updatePujaNOCStatus(id: string, status: any, remarks?: str
   }
 }
 
-export async function getPujaNOCs() {
+export async function getPujaNOCs(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId);
     const nocs = await db.nocApplication.findMany({
-      where: {
-        eventCategory: "PUJA",
-      },
+      where: withGpScope(
+        {
+          eventCategory: "PUJA",
+        },
+        activeGpId
+      ),
       include: {
         documents: true,
       },

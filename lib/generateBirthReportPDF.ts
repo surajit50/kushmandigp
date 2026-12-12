@@ -1,5 +1,7 @@
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
+import { getPortalDomainUrl } from "@/constants";
 
 export interface BirthVerificationReportData {
   id: string;
@@ -26,6 +28,7 @@ export interface BirthVerificationReportData {
     name?: string | null;
     email?: string | null;
   } | null;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 // Color palette
@@ -42,7 +45,11 @@ const COLORS = {
   black: "#000000",
 };
 
-export async function generateBirthReportPDF(data: BirthVerificationReportData) {
+export async function generateBirthReportPDF(
+  data: BirthVerificationReportData,
+  gpProfile?: Partial<GPInfo> | null
+) {
+  const gpInfo = resolveGPInfo(gpProfile ?? data.gpProfile);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -90,13 +97,13 @@ export async function generateBirthReportPDF(data: BirthVerificationReportData) 
   doc.setFont("times", "bold");
   doc.setFontSize(24);
   doc.setTextColor(COLORS.primary);
-  doc.text("No 4 Kushmandi Gram Panchayat", pageWidth / 2, cursorY, { align: "center" });
+  doc.text(gpInfo.gpname, pageWidth / 2, cursorY, { align: "center" });
   cursorY += 18;
 
   doc.setFont("times", "normal");
   doc.setFontSize(11);
   doc.setTextColor(COLORS.gray);
-  doc.text("Trimohini, Hili, Dakshin Dinajpur, West Bengal", pageWidth / 2, cursorY, { align: "center" });
+  doc.text(gpInfo.gpaddress, pageWidth / 2, cursorY, { align: "center" });
   cursorY += 16;
 
   // Double horizontal separator line with primary color
@@ -167,7 +174,7 @@ export async function generateBirthReportPDF(data: BirthVerificationReportData) 
   doc.text("Sir / Madam,", margin.left, cursorY);
   cursorY += 18;
 
-  const bodyText = `With reference to your Memo No. ${data.memoNo} Dated ${new Date(data.memoDate).toLocaleDateString("en-GB")}, regarding the subject cited above, I, the undersigned, Pradhan of No. 3 Kushmandi Gram Panchayat, hereby submit the verification report regarding the birth certificate furnished by the applicant.`;
+  const bodyText = `With reference to your Memo No. ${data.memoNo} Dated ${new Date(data.memoDate).toLocaleDateString("en-GB")}, regarding the subject cited above, I, the undersigned, Pradhan of ${gpInfo.gpname}, hereby submit the verification report regarding the birth certificate furnished by the applicant.`;
   cursorY = addWrappedText(bodyText, margin.left, cursorY, 11, "normal");
   cursorY += 12;
 
@@ -260,7 +267,8 @@ export async function generateBirthReportPDF(data: BirthVerificationReportData) 
 
   // --- Signature Block & QR Code ---
   try {
-    const verifyUrl = `https://Kushmandigp.in/verify-birth-report?id=${data.id}`;
+    const baseUrl = getPortalDomainUrl(gpInfo).replace(/\/$/, "");
+    const verifyUrl = `${baseUrl}/verify-birth-report?id=${data.id}`;
     const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 120 });
 
     // Draw QR code with colored border
@@ -290,7 +298,7 @@ export async function generateBirthReportPDF(data: BirthVerificationReportData) 
   doc.setFont("times", "normal");
   doc.setFontSize(10);
   doc.setTextColor(COLORS.gray);
-  doc.text("No. 3 Kushmandi Gram Panchayat", signatureCenterX, cursorY + 14, { align: "center" });
+  doc.text(gpInfo.gpname, signatureCenterX, cursorY + 14, { align: "center" });
 
   doc.setTextColor(COLORS.black); // reset
 

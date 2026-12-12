@@ -1,15 +1,20 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { GstTable } from "./gst-table";
 
 async function getData() {
+  const gpProfileId = await getActiveGpProfileId();
   // Fetch PaymentDetails that have CGST > 0 OR SGST > 0, including both deduction records
   return await db.paymentDetails.findMany({
-    where: {
-      OR: [
-        { lessTdsCgst: { tdscgstAmt: { gt: 0 } } },
-        { lessTdsSgst: { tdsSgstAmt: { gt: 0 } } },
-      ],
-    },
+    where: withGpScope(
+      {
+        OR: [
+          { lessTdsCgst: { tdscgstAmt: { gt: 0 } } },
+          { lessTdsSgst: { tdsSgstAmt: { gt: 0 } } },
+        ],
+      },
+      gpProfileId,
+    ),
     orderBy: { billPaymentDate: "desc" },
     include: {
       lessTdsCgst: true,

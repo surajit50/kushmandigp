@@ -1,5 +1,6 @@
 import { getTubewellMaterials } from "@/action/tubewell";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Plus, PackageSearch } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -12,10 +13,11 @@ import { ExportMaterialsButton } from "./export-button";
 export const dynamic = "force-dynamic";
 
 export default async function MaterialsPage() {
+  const gpProfileId = await getActiveGpProfileId();
   const [materials, lowStockCount] = await Promise.all([
     getTubewellMaterials(),
     db.tubewellMaterial.count({
-      where: { stock: { lte: 10 } },
+      where: withGpScope({ stock: { lte: 10 } }, gpProfileId),
     }),
   ]);
 

@@ -82,7 +82,7 @@ export function MouzaForm({ defaultValues, mouzaId, existing }: MouzaFormProps) 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5 md:col-span-2">
           <Label htmlFor="mouzaName">Mouza Name *</Label>
-          <Input id="mouzaName" {...register("mouzaName")} placeholder="e.g. Kushmandi" />
+          <Input id="mouzaName" {...register("mouzaName")} placeholder="e.g. Mouza Name" />
           {errors.mouzaName && (
             <p className="text-xs text-destructive">{errors.mouzaName.message}</p>
           )}

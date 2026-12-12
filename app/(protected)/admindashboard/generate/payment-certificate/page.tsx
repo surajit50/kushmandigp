@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/data-table";
@@ -13,6 +14,7 @@ interface PaymentCertificatePageProps {
 }
 
 async function getPaymentDetails(params: { financialYear?: string; from?: string; to?: string }) {
+  const gpProfileId = await getActiveGpProfileId();
   let whereClause: any = {
     paymentDetails: { some: {} },
   };
@@ -45,7 +47,7 @@ async function getPaymentDetails(params: { financialYear?: string; from?: string
   }
 
   return await db.worksDetail.findMany({
-    where: whereClause,
+    where: withGpScope(whereClause, gpProfileId),
     include: {
       nitDetails: true,
       biddingAgencies: true,

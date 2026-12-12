@@ -2,15 +2,22 @@
 
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function addBidder(quotationId: string, data: { agencyId: string, bidAmount: number, remarks?: string }) {
   try {
+    const quotation = await db.procurementQuotation.findUnique({
+      where: { id: quotationId },
+      select: { gpProfileId: true },
+    })
+    const activeGpId = quotation?.gpProfileId || (await getActiveGpProfileId())
     const bidder = await db.procurementBidder.create({
       data: {
         quotationId,
         agencyId: data.agencyId,
         bidAmount: data.bidAmount,
-        remarks: data.remarks
+        remarks: data.remarks,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       }
     })
 
@@ -41,10 +48,16 @@ async function rankBidders(quotationId: string) {
 
 export async function generateComparativeStatement(quotationId: string, remarks?: string) {
   try {
+    const quotation = await db.procurementQuotation.findUnique({
+      where: { id: quotationId },
+      select: { gpProfileId: true },
+    })
+    const activeGpId = quotation?.gpProfileId || (await getActiveGpProfileId())
     const statement = await db.procurementComparativeStatement.create({
       data: {
         quotationId,
-        remarks
+        remarks,
+        ...(activeGpId ? { gpProfileId: activeGpId } : {}),
       }
     })
     
@@ -75,9 +88,11 @@ export async function getBiddersByQuotation(quotationId: string) {
   }
 }
 
-export async function getAvailableBidders() {
+export async function getAvailableBidders(gpProfileId?: string) {
   try {
+    const activeGpId = await getActiveGpProfileId(gpProfileId)
     const agencies = await db.agencyDetails.findMany({
+      where: withGpScope({}, activeGpId),
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -99,6 +114,12 @@ export async function addBidsToQuotation(quotationId: string, bids: { bidderId: 
     // 1. Delete existing bids for this quotation if any (to avoid duplicates on retry)
     // UserId is passed for compatibility with the component, but not currently used in the schema
     
+    const quotation = await db.procurementQuotation.findUnique({
+      where: { id: quotationId },
+      select: { gpProfileId: true },
+    })
+    const activeGpId = quotation?.gpProfileId || (await getActiveGpProfileId())
+
     await db.$transaction(async (tx) => {
       for (const bid of bids) {
         if (!bid.bidderId || !bid.amount) continue;
@@ -108,7 +129,8 @@ export async function addBidsToQuotation(quotationId: string, bids: { bidderId: 
             quotationId,
             agencyId: bid.bidderId,
             bidAmount: bid.amount,
-            remarks: bid.remarks
+            remarks: bid.remarks,
+            ...(activeGpId ? { gpProfileId: activeGpId } : {}),
           }
         })
       }

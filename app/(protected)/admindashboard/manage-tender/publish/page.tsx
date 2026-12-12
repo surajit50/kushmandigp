@@ -12,22 +12,29 @@ import { formatDateTime } from '@/utils/utils';
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, FileText, Trash2 } from "lucide-react";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile, getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
+
+export const dynamic = "force-dynamic";
 
 export default async function DemoPage() {
     const today = new Date();
+    const activeGpId = await getActiveGpProfileId();
+    const gpInfo = await getActiveGPProfile(activeGpId);
     const existnit = await db.nitDetails.findMany({
-        where: {
-            WorksDetail: {
-                every: {
-                    tenderStatus: "published", // Only show nitDetails if there's a related WorksDetail with tenderStatus "published"
+        where: withGpScope(
+            {
+                WorksDetail: {
+                    every: {
+                        tenderStatus: "published", // Only show nitDetails if there's a related WorksDetail with tenderStatus "published"
+                    },
+                },
+
+                publishingDate: {
+                    lt: today, // 'lt' means 'less than' (i.e., date is before today)
                 },
             },
-
-            publishingDate: {
-                lt: today, // 'lt' means 'less than' (i.e., date is before today)
-            },
-        },
+            activeGpId
+        ),
         orderBy: {
             createdAt: "desc", // Order by createdAt in descending order
         },
@@ -60,7 +67,7 @@ export default async function DemoPage() {
                             existnit.map((nit, index) => (
                                 <TableRow key={nit.id}>
                                     <TableCell>{index + 1}</TableCell>
-                                    <TableCell>{nit.memoNumber}/${gpcode}/2024</TableCell>
+                                    <TableCell>{nit.memoNumber}/{gpInfo.gpcode}/{nit.memoDate.getFullYear()}</TableCell>
                                     <TableCell>{formatDateTime(nit.memoDate).dateOnly}</TableCell>
                                     <TableCell>
                                         <div className="flex gap-3">

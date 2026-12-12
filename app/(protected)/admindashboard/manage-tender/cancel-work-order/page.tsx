@@ -1,22 +1,27 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { CancelWorkOrderClient } from "./client";
 
 
 
 async function getWorkOrders() {
+  const gpProfileId = await getActiveGpProfileId();
   const workOrders = await db.workorderdetails.findMany({
-    where: {
-      Bidagency: {
-        WorksDetail: {
-          workStatus: {
-            in: ["workorder", "yettostart"],
-          },
-          tenderStatus: {
-            in: ["AOC"],
+    where: withGpScope(
+      {
+        Bidagency: {
+          WorksDetail: {
+            workStatus: {
+              in: ["workorder", "yettostart"],
+            },
+            tenderStatus: {
+              in: ["AOC"],
+            },
           },
         },
       },
-    },
+      gpProfileId,
+    ),
     include: {
       awardofcontractdetails: true,
       Bidagency: {

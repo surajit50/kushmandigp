@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useTransition, useEffect, useMemo, useCallback } from "react";
 import React from "react";
 import { useSearchParams } from "next/navigation";
-import { gpname } from "@/constants/gpinfor";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -403,11 +403,12 @@ export default function ClientPage() {
   // derived final puja name: if "Other" is selected, use custom name; otherwise use the selected option
   const effectivePujaName = pujaType === "Other" ? customPujaName : pujaType;
 
+  const { gpInfo } = useActiveGP();
   const [values, setValues] = useState({
-    gpName: gpname || "[Name of Gram Panchayat]",
-    postOffice: "Trimohini",
-    policeStation: "Hili",
-    district: "Dakshin Dinajpur",
+    gpName: gpInfo.gpname || "[Name of Gram Panchayat]",
+    postOffice: gpInfo.postOffice || "",
+    policeStation: gpInfo.policeStation || "",
+    district: gpInfo.district || "",
     refNo: "",
     date: "",
     pujaName: "", // will be updated via effect
@@ -416,6 +417,16 @@ export default function ClientPage() {
     startDate: "",
     endDate: "",
   });
+
+  useEffect(() => {
+    setValues((prev) => ({
+      ...prev,
+      gpName: prev.gpName === "[Name of Gram Panchayat]" || !prev.gpName ? gpInfo.gpname : prev.gpName,
+      postOffice: prev.postOffice || gpInfo.postOffice || "",
+      policeStation: prev.policeStation || gpInfo.policeStation || "",
+      district: prev.district || gpInfo.district || "",
+    }));
+  }, [gpInfo]);
 
   // keep form's pujaName in sync with derived name
   useEffect(() => {
@@ -432,10 +443,10 @@ export default function ClientPage() {
     setFileKey("");
     setFileName("");
     setValues({
-      gpName: gpname || "[Name of Gram Panchayat]",
-      postOffice: "Trimohini",
-      policeStation: "Hili",
-      district: "Dakshin Dinajpur",
+      gpName: gpInfo.gpname || "[Name of Gram Panchayat]",
+      postOffice: gpInfo.postOffice || "",
+      policeStation: gpInfo.policeStation || "",
+      district: gpInfo.district || "",
       refNo: "",
       date: "",
       pujaName: "",
@@ -444,7 +455,7 @@ export default function ClientPage() {
       startDate: "",
       endDate: "",
     });
-  }, []);
+  }, [gpInfo]);
 
   const loadHistoryIntoForm = useCallback(
     (item: any) => {

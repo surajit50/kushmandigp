@@ -1,12 +1,13 @@
 
 import TempleteCart from '@/components/TempleteCart'
 import { db } from '@/lib/db'
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context'
 import React from 'react'
 import { FaUsers } from 'react-icons/fa';
 const page = async () => {
+    const gpProfileId = await getActiveGpProfileId();
 
-
-    const visitor = await db.visitor.findFirst({ select: { totalVisitors: true } })
+    const visitor = await db.visitor.findFirst({ where: withGpScope({}, gpProfileId), select: { totalVisitors: true } })
 
     const stat = {
         title: "Total Visitors",
