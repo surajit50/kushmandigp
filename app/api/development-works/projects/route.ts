@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET: Fetch development projects
 export async function GET(request: NextRequest) {
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
     const search = searchParams.get('search');
     const limit = searchParams.get('limit');
+    const gpProfileId = await getActiveGpProfileId(searchParams.get('gpProfileId'));
 
     let whereClause: any = {};
 
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
     }
 
     const projects = await db.developmentProject.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       include: {
         estimateType: {
           select: {
@@ -103,6 +105,8 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     const project = await db.developmentProject.create({
       data: {
         name,
@@ -117,7 +121,8 @@ export async function POST(request: NextRequest) {
         additionalCharges: additionalCharges || null,
         startDate: startDate ? new Date(startDate) : null,
         endDate: endDate ? new Date(endDate) : null,
-        createdBy: session.user.id
+        createdBy: session.user.id,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
       include: {
         estimateType: {
@@ -169,6 +174,15 @@ export async function PUT(request: NextRequest) {
 
     if (!id) {
       return NextResponse.json({ error: "ID is required" }, { status: 400 });
+    }
+
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const existing = await db.developmentProject.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
     const updateData: any = {};

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/street-lights/reports?type=mouza-wise&mouzaId=...
 export async function GET(request: Request) {
@@ -8,10 +9,12 @@ export async function GET(request: Request) {
     const type = searchParams.get("type") || "mouza-wise";
     const mouzaId = searchParams.get("mouzaId");
     const sansad = searchParams.get("sansad");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     switch (type) {
       case "mouza-wise": {
         const mouzas = await db.mouzaMaster.findMany({
+          where: withGpScope({}, gpProfileId),
           orderBy: { mouzaName: "asc" },
           include: {
             streetLights: {
@@ -48,6 +51,7 @@ export async function GET(request: Request) {
       case "sansad-wise": {
         const lights = await db.streetLight.groupBy({
           by: ["sansad"],
+          where: withGpScope({}, gpProfileId),
           _count: { _all: true },
         });
         return NextResponse.json(lights);
@@ -57,7 +61,7 @@ export async function GET(request: Request) {
         const where: Record<string, unknown> = {};
         if (mouzaId) where.mouzaId = mouzaId;
         const lights = await db.streetLight.findMany({
-          where,
+          where: withGpScope(where, gpProfileId),
           select: {
             lightId: true,
             landmark: true,
@@ -80,7 +84,7 @@ export async function GET(request: Request) {
         };
         if (mouzaId) where.mouzaId = mouzaId;
         const lights = await db.streetLight.findMany({
-          where,
+          where: withGpScope(where, gpProfileId),
           include: { mouza: { select: { mouzaName: true } } },
           orderBy: { createdAt: "desc" },
         });
@@ -89,7 +93,7 @@ export async function GET(request: Request) {
 
       case "repair-required": {
         const lights = await db.streetLight.findMany({
-          where: { lightCondition: "REPAIR_REQUIRED" },
+          where: withGpScope({ lightCondition: "REPAIR_REQUIRED" }, gpProfileId),
           include: {
             mouza: { select: { mouzaName: true } },
             complaints: {
@@ -104,7 +108,7 @@ export async function GET(request: Request) {
 
       case "no-photo": {
         const lights = await db.streetLight.findMany({
-          where: { lightImageUrl: null },
+          where: withGpScope({ lightImageUrl: null }, gpProfileId),
           include: { mouza: { select: { mouzaName: true } } },
           orderBy: { lightId: "asc" },
         });
@@ -112,7 +116,8 @@ export async function GET(request: Request) {
       }
 
       case "gps-survey": {
-        const where = mouzaId ? { mouzaId } : {};
+        const baseWhere = mouzaId ? { mouzaId } : {};
+        const where = withGpScope(baseWhere, gpProfileId);
         const [withGPS, withoutGPS, total] = await Promise.all([
           db.streetLight.count({
             where: { ...where, latitude: { not: null }, longitude: { not: null } },
@@ -127,7 +132,7 @@ export async function GET(request: Request) {
 
       case "led-total": {
         const ledLights = await db.streetLight.findMany({
-          where: { lightType: "LED" },
+          where: withGpScope({ lightType: "LED" }, gpProfileId),
           select: {
             lightId: true,
             wattage: true,
@@ -145,7 +150,7 @@ export async function GET(request: Request) {
         if (mouzaId) where.mouzaId = mouzaId;
         if (sansad) where.sansad = sansad;
         const lights = await db.streetLight.findMany({
-          where,
+          where: withGpScope(where, gpProfileId),
           include: { mouza: { select: { mouzaName: true } } },
           orderBy: { createdAt: "desc" },
         });

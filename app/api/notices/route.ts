@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { NoticeSchema } from '@/schema';
 import { db } from '@/lib/db';
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context';
 
 
 
@@ -26,9 +27,11 @@ export async function POST(request: Request) {
       reference,
     });
 
-    // Check for existing notice with same reference
-    const existingNotice = await db.notice.findUnique({
-      where: { reference },
+    const gpProfileId = await getActiveGpProfileId();
+
+    // Check for existing notice with same reference in this GP
+    const existingNotice = await db.notice.findFirst({
+      where: withGpScope({ reference }, gpProfileId),
     });
 
     if (existingNotice) {
@@ -42,6 +45,7 @@ export async function POST(request: Request) {
     const notice = await db.notice.create({
       data: {
         ...noticeData,
+        ...(gpProfileId ? { gpProfileId } : {}),
         files: {
           create: [],
         },

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 type TemplateContent = {
   eligible: string[];
@@ -37,8 +38,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const idsParam = searchParams.get("ids");
     const isActiveParam = searchParams.get("isActive");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
-    const where: Record<string, unknown> = {};
+    const baseWhere: Record<string, unknown> = {};
 
     if (idsParam) {
       const ids = idsParam
@@ -46,13 +48,15 @@ export async function GET(request: NextRequest) {
         .map((id) => id.trim())
         .filter(Boolean);
       if (ids.length) {
-        where.id = { in: ids };
+        baseWhere.id = { in: ids };
       }
     }
 
     if (isActiveParam !== null) {
-      where.isActive = isActiveParam === "true";
+      baseWhere.isActive = isActiveParam === "true";
     }
+
+    const where = withGpScope(baseWhere, gpProfileId);
 
     const templates = await db.tenderTermTemplate.findMany({
       where,
@@ -73,6 +77,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { name, description, content, isActive = true } = body ?? {};
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!name || typeof name !== "string") {
       return NextResponse.json(
@@ -89,6 +94,7 @@ export async function POST(request: NextRequest) {
         description: typeof description === "string" ? description.trim() : undefined,
         content: normalizedContent,
         isActive: Boolean(isActive),
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 

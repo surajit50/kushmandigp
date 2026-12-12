@@ -6,17 +6,19 @@ import "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer } from "lucide-react";
 import { TubewellBillWithRelations } from "@/types";
-import { resolveGPInfo } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Props {
   bill: TubewellBillWithRelations;
-  gpProfile?: any;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export const TubewelBill = ({ bill, gpProfile }: Props) => {
   const { gpInfo: activeGp } = useActiveGP(gpProfile);
-  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (bill as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {

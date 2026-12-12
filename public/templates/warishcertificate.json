@@ -155,7 +155,7 @@
       {
         "name": "body1",
         "type": "text",
-        "content": "This is to certify that Chhanoyar Mondal, son of Maniraj Mondal, residing at {{gpnameinshort}} Village, under {{blockname}} Police Station of {{district}} District, West Bengal State, expired on 01-Feb-2018, leaving behind the following persons as his/her legal heirs",
+        "content": "This is to certify that Chhanoyar Mondal, son of Maniraj Mondal, residing at {{gpnameinshort}} Village, under {{blockname}} Police Station of {{district}} District, {{state}} State, expired on 01-Feb-2018, leaving behind the following persons as his/her legal heirs",
         "position": {
           "x": 21.45,
           "y": 43.44

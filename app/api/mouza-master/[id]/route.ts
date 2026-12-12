@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { MouzaMasterSchema } from "@/schema/street-light";
 
 // GET /api/mouza-master/[id]
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const mouza = await db.mouzaMaster.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const mouza = await db.mouzaMaster.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         _count: { select: { streetLights: true } },
       },
@@ -32,6 +36,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = MouzaMasterSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -39,6 +44,14 @@ export async function PUT(
         { error: "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       );
+    }
+
+    const existing = await db.mouzaMaster.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     const mouza = await db.mouzaMaster.update({
@@ -54,11 +67,21 @@ export async function PUT(
 
 // DELETE /api/mouza-master/[id]
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const existing = await db.mouzaMaster.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     await db.mouzaMaster.delete({ where: { id } });
     return NextResponse.json({ message: "Mouza deleted successfully" });
   } catch (error) {

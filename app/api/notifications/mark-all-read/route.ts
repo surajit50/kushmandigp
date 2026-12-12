@@ -1,13 +1,18 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextResponse } from "next/server";
 
 export async function POST() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     await db.notification.updateMany({
-      where: {
-        read: false,
-        // Add any other conditions (e.g., userId)
-      },
+      where: withGpScope(
+        {
+          read: false,
+          // Add any other conditions (e.g., userId)
+        },
+        gpProfileId,
+      ),
       data: {
         read: true,
       },

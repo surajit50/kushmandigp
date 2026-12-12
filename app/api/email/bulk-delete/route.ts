@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { v2 as cloudinary } from "cloudinary";
 
 // Configure Cloudinary
@@ -20,11 +21,21 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId();
+
     // Get all emails with their attachments
     const emails = await db.email.findMany({
-      where: { id: { in: emailIds } },
+      where: withGpScope({ id: { in: emailIds } }, gpProfileId),
       include: { attachments: true },
     });
+
+    const allowedIds = emails.map((e) => e.id);
+    if (allowedIds.length === 0) {
+      return NextResponse.json(
+        { error: "No matching emails found in active Gram Panchayat" },
+        { status: 404 }
+      );
+    }
 
     // Delete attachments from Cloudinary
     const cloudinaryDeletePromises = emails.flatMap((email) =>
@@ -42,12 +53,12 @@ export async function DELETE(request: Request) {
 
     // Delete attachments from database first
     await db.attachment.deleteMany({
-      where: { emailId: { in: emailIds } }
+      where: { emailId: { in: allowedIds } }
     });
 
     // Then delete emails
     await db.email.deleteMany({
-      where: { id: { in: emailIds } },
+      where: { id: { in: allowedIds } },
     });
 
     return NextResponse.json({ 

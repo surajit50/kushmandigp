@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getPaginationParams, apiResponse, apiError } from "@/lib/api-utils";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(req: NextRequest) {
   try {
     const { q, page, pageSize, skip } = getPaginationParams(req.url);
+    const gpProfileId = await getActiveGpProfileId(
+      req.nextUrl.searchParams.get("gpProfileId")
+    );
 
-    const where: any = q
+    const baseWhere: any = q
       ? {
         OR: [
           { certificateNo: { contains: q, mode: "insensitive" } },
@@ -15,6 +19,7 @@ export async function GET(req: NextRequest) {
         ],
       }
       : {};
+    const where = withGpScope(baseWhere, gpProfileId);
 
     const [items, total] = await Promise.all([
       db.linkageCertificate.findMany({

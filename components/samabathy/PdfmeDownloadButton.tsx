@@ -8,6 +8,8 @@ import { Printer } from "lucide-react";
 import { toast } from "sonner";
 import { generatePDF } from "../pdfgenerator";
 import { formatDate } from "@/utils/utils";
+import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 const templatePath = "/templates/samabhathy.json";
 interface MusterRollData {
@@ -30,13 +32,17 @@ interface PdfmeDownloadButtonProps {
   musterRollNo: string | null;
   createdAt: Date;
   data: MusterRollData[];
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export default function PdfmeDownloadButton({
   musterRollNo,
   createdAt,
   data,
+  gpProfile,
 }: PdfmeDownloadButtonProps) {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(gpProfile ?? activeGp);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePdf = async () => {
@@ -64,7 +70,7 @@ export default function PdfmeDownloadButton({
         },
       ];
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
 
       const blob = new Blob([pdf.buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);

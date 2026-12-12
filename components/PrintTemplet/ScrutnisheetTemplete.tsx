@@ -6,17 +6,23 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, FileDown, Loader2, Printer, CheckCircle } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { workdetailsforprint } from "@/types";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const TEMPLATE_PATH = "/templates/scrutnisheettemplete.json";
 
 type PDFGeneratorProps = {
   workdetails: workdetailsforprint;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 export default function PDFGeneratorComponent({
   workdetails,
+  gpProfile,
 }: PDFGeneratorProps) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (workdetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -129,7 +135,7 @@ export default function PDFGeneratorComponent({
     } finally {
       setIsGenerating(false);
     }
-  }, [workdetails, formatDate, formatDateTime]);
+  }, [workdetails, formatDate, formatDateTime, gpInfo]);
 
   return (
     <div className="flex flex-col gap-3">

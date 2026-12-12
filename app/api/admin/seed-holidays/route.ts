@@ -1,14 +1,19 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     // 🔒 Protect route
     const session = await auth();
     if (!session || session.user.role !== "admin") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
 
     const holidays = [
       // ===== PUBLIC HOLIDAYS =====
@@ -103,10 +108,15 @@ export async function POST() {
       return acc;
     }, []);
 
-    await db.holiday.deleteMany({});
+    await db.holiday.deleteMany({
+      where: withGpScope({}, gpProfileId),
+    });
 
     await db.holiday.createMany({
-      data: groupedHolidays
+      data: groupedHolidays.map((h) => ({
+        ...h,
+        ...(gpProfileId ? { gpProfileId } : {}),
+      })),
     });
 
     return NextResponse.json({

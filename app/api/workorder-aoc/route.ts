@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(req: NextRequest) {
   const workId = req.nextUrl.searchParams.get("workId");
   if (!workId) return NextResponse.json({ error: "Missing workId" }, { status: 400 });
 
+  const gpProfileId = await getActiveGpProfileId(
+    req.nextUrl.searchParams.get("gpProfileId")
+  );
+
   const [acceptbi, worksDetail, lastAoc] = await Promise.all([
     db.bidagency.findMany({
-      where: { worksDetailId: workId },
+      where: withGpScope({ worksDetailId: workId }, gpProfileId),
       select: {
         id: true,
         biddingAmount: true,
@@ -15,8 +20,8 @@ export async function GET(req: NextRequest) {
         WorksDetail: { include: { nitDetails: true } },
       },
     }),
-    db.worksDetail.findUnique({
-      where: { id: workId },
+    db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,
@@ -24,6 +29,7 @@ export async function GET(req: NextRequest) {
       },
     }),
     db.awardofContract.findFirst({
+      where: withGpScope({}, gpProfileId),
       orderBy: {
         id: "desc",
       },

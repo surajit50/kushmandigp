@@ -448,7 +448,7 @@
       {
         "name": "acceptance_text",
         "type": "text",
-        "content": "This is to inform you that your bid in response to the e-Tender (NIT No: [NIT Number]) dated [Tender Date], floated by [Name of the Gram Panchayat / Department], for the following work has been accepted:",
+        "content": "This is to inform you that your bid in response to the e-Tender (NIT No: [NIT Number]) dated [Tender Date], floated by {{gpname}}, for the following work has been accepted:",
         "position": {
           "x": 7.67,
           "y": 98

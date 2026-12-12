@@ -7,6 +7,7 @@ import { PDFDocument, rgb, StandardFonts, PDFFont, PDFPage } from 'pdf-lib';
 export interface BillDeductionPDFData {
   gpName: string;
   blockName: string;
+  district?: string;
   workName: string;
   activityCode: string;
   fund: string;
@@ -133,7 +134,8 @@ class BillDeductionGenerator {
 
   private drawMainHeader() {
     const title = this.data.gpName.toUpperCase();
-    const subTitle = `${this.data.blockName.toUpperCase()}, DAKSHIN DINAJPUR`;
+    const districtLabel = (this.data.district || "Dakshin Dinajpur").toUpperCase();
+    const subTitle = `${this.data.blockName.toUpperCase()}, ${districtLabel}`;
 
     const tw1 = this.fonts.serifBold.widthOfTextAtSize(title, CONFIG.FONTS.TITLE);
     this.page.drawText(title, {

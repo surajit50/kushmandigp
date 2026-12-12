@@ -6,15 +6,21 @@ import { Loader2, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { PaymentDetilsType } from "@/types";
 import { formatDate } from "@/utils/utils";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/paymentcertificatetempleted.json";
 
 export default function PaymentCertificate({
   paymentdetails,
+  gpProfile,
 }: {
   paymentdetails: PaymentDetilsType;
+  gpProfile?: Partial<GPInfo> | null;
 }) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (paymentdetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

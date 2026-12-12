@@ -104,7 +104,7 @@
       {
         "name": "details",
         "type": "text",
-        "content": "This Contract made on «WorkormeDate»(Date), between the EA, {{gpnameUpper}}, {{gpaddress}} of West Bengal, hereinafter “The First Party” of the one part and  «acptbiderName» (Name of Contractor), «AcceptbitAddress»   (Address of Contractor) hereinafter “The Second Party” or the “Contractor” of the other part:",
+        "content": "This Contract made on «WorkormeDate»(Date), between the EA, {{gpnameUpper}}, {{gpaddress}} of {{state}}, hereinafter “The First Party” of the one part and  «acptbiderName» (Name of Contractor), «AcceptbitAddress»   (Address of Contractor) hereinafter “The Second Party” or the “Contractor” of the other part:",
         "position": {
           "x": 10,
           "y": 163.1

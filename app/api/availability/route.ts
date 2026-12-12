@@ -1,7 +1,8 @@
 // app/api/availability/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import {db} from "@/lib/db";
+import { db } from "@/lib/db";
 import { ServiceType } from "@prisma/client";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // Maximum slots per day for each service
 const MAX_SLOTS = {
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const serviceType = searchParams.get("serviceType") as ServiceType;
     const dateParam = searchParams.get("date");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     // Validate parameters
     if (!serviceType || !dateParam) {
@@ -47,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     // Count existing bookings for this date and service
     const bookedCount = await db.booking.count({
-      where: {
+      where: withGpScope({
         serviceType,
         bookingDate: {
           gte: startDate,
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
         status: {
           not: "CANCELLED",
         },
-      },
+      }, gpProfileId),
     });
 
     // Calculate available slots

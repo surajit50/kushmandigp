@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
         const fundFilter = searchParams.get("fund") || "all";
+        const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
         const works = await db.worksDetail.findMany({
+            where: withGpScope({}, gpProfileId),
             include: {
                 nitDetails: true,
                 ApprovedActionPlanDetails: {

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 type RequestPayload = {
   name?: string;
   description?: string;
   includeInactive?: boolean;
+  gpProfileId?: string;
 };
 
 const normalizeName = (rawName?: string) => {
@@ -18,13 +20,14 @@ export async function POST(request: NextRequest) {
     const body: RequestPayload = await request.json().catch(() => ({}));
     const includeInactive = Boolean(body?.includeInactive);
     const requestedName = normalizeName(body?.name);
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const description =
       typeof body?.description === "string" && body.description.trim().length
         ? body.description.trim()
         : undefined;
 
     const terms = await db.tenderTerms.findMany({
-      where: includeInactive ? {} : { isActive: true },
+      where: withGpScope(includeInactive ? {} : { isActive: true }, gpProfileId),
       orderBy: [{ category: "asc" }, { order: "asc" }, { createdAt: "asc" }],
     });
 
@@ -74,7 +77,7 @@ export async function POST(request: NextRequest) {
       // Ensure uniqueness of name
       while (
         await db.tenderTermTemplate.findFirst({
-          where: { name: finalName },
+          where: withGpScope({ name: finalName }, gpProfileId),
         })
       ) {
         suffix += 1;
@@ -88,6 +91,7 @@ export async function POST(request: NextRequest) {
         description,
         content,
         isActive: true,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 

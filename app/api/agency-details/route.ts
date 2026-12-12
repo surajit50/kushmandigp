@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (!id) {
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
     }
 
     // Try direct AgencyDetails lookup first
-    const agencyDirect = await db.agencyDetails.findUnique({
-      where: { id },
+    const agencyDirect = await db.agencyDetails.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       select: { name: true, contactDetails: true },
     });
     if (agencyDirect) {
@@ -20,8 +22,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Fallback: treat id as Bidagency.id and resolve linked agency
-    const bid = await db.bidagency.findUnique({
-      where: { id },
+    const bid = await db.bidagency.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         agencydetails: { select: { name: true, contactDetails: true } },
       },

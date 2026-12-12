@@ -73,7 +73,7 @@
       {
         "name": "gpname",
         "type": "text",
-        "content": "",
+        "content": "{{gpnameUpper}}",
         "position": {
           "x": 40,
           "y": 18.2

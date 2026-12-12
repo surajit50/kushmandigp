@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { SAMABYATHI_CONFIG } from "@/constants/samabyathi";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 const CHUNK_SIZE = SAMABYATHI_CONFIG.CHUNK_SIZE;
 const SANCTION_AMOUNT = SAMABYATHI_CONFIG.AMOUNT_PER_APP;
@@ -8,15 +9,18 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const mode = searchParams.get("mode");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (mode === "list") {
       const allotments = await db.allotment.findMany({
+        where: withGpScope({}, gpProfileId),
         orderBy: { receivedDate: "desc" },
       });
       return Response.json(allotments);
     }
 
     const summary = await db.allotment.aggregate({
+      where: withGpScope({}, gpProfileId),
       _sum: {
         amount: true,
         remaining: true,
@@ -24,6 +28,7 @@ export async function GET(req: Request) {
     });
 
     const recentAllotments = await db.allotment.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { receivedDate: "desc" },
       take: 5,
     });
@@ -40,6 +45,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const body = await req.json();
+  const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
   if (!body.amount || body.amount <= 0 || body.amount > 200000) {
   return Response.json(
@@ -55,18 +61,19 @@ export async function POST(req: Request) {
         amount: Number(body.amount),
         remaining: Number(body.amount),
         receivedDate: new Date(body.receivedDate),
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 
     // ✅ 2. Get all active allotments
     const allotments = await db.allotment.findMany({
-      where: { remaining: { gt: 0 } },
+      where: withGpScope({ remaining: { gt: 0 } }, gpProfileId),
       orderBy: { createdAt: "asc" },
     });
 
     // ✅ 3. Get pending applications (limit for safety)
     const pendingApps = await db.samabyathiApplication.findMany({
-      where: { status: "PENDING" },
+      where: withGpScope({ status: "PENDING" }, gpProfileId),
       orderBy: { createdAt: "asc" },
       take: 200, // can increase gradually
     });

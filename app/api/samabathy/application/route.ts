@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { SAMABYATHI_CONFIG } from "@/constants/samabyathi";
 import { auth } from "@/auth";
 import { applicationSchema } from "@/lib/validation"; // ✅ import Zod schema
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 async function generateApplicationNumber() {
   const year = new Date().getFullYear().toString();
@@ -20,6 +21,7 @@ export async function POST(req: Request) {
   const session = await auth();
   const body = await req.json();
   const sanctionAmount = SAMABYATHI_CONFIG.AMOUNT_PER_APP;
+  const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
   // ✅ Validate with Zod – returns detailed field errors
   const parsed = applicationSchema.safeParse(body);
@@ -35,12 +37,12 @@ export async function POST(req: Request) {
 
   try {
     const existing = await db.samabyathiApplication.findFirst({
-  where: {
+  where: withGpScope({
     aadhaarNumber: data.aadhaarNumber,
     status: {
       not: "REJECTED", // ✅ allow reapply if rejected
     },
-  },
+  }, gpProfileId),
 });
 
     if (existing) {
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
 
     const result = await db.$transaction(async (tx) => {
       const totalRemainingData = await tx.allotment.aggregate({
+        where: withGpScope({}, gpProfileId),
         _sum: { remaining: true },
       });
 
@@ -76,7 +79,7 @@ export async function POST(req: Request) {
         let remainingToDeduct = sanctionAmount;
 
         const allotments = await tx.allotment.findMany({
-          where: { remaining: { gt: 0 } },
+          where: withGpScope({ remaining: { gt: 0 } }, gpProfileId),
           orderBy: { createdAt: "asc" }, // FIFO
         });
 
@@ -108,6 +111,7 @@ export async function POST(req: Request) {
           status,
           sanctionAmount: sanction,
           userId: session?.user?.id,
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       });
     });
@@ -125,8 +129,12 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const gpProfileId = await getActiveGpProfileId(
+    new URL(req.url).searchParams.get("gpProfileId")
+  );
   const data = await db.samabyathiApplication.findMany({
+    where: withGpScope({}, gpProfileId),
     orderBy: { createdAt: "desc" },
     include: {
       musterRolls: true,

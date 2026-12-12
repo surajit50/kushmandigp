@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function POST(req: Request) {
   try {
-    const { musterRollNo } = await req.json();
+    const body = await req.json();
+    const { musterRollNo } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!musterRollNo) {
       return Response.json(
@@ -12,9 +15,9 @@ export async function POST(req: Request) {
     }
 
     await db.musterRoll.updateMany({
-      where: {
+      where: withGpScope({
         musterRollNo,
-      },
+      }, gpProfileId),
       data: {
         paymentStatus: "COMPLETED",
       },

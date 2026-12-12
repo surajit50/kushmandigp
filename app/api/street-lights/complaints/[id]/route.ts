@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { ComplaintUpdateSchema } from "@/schema/street-light";
 
 // GET /api/street-lights/complaints/[id]
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const complaint = await db.streetLightComplaint.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const complaint = await db.streetLightComplaint.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         streetLight: {
           include: { mouza: { select: { mouzaName: true } } },
@@ -34,6 +38,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = ComplaintUpdateSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -41,6 +46,14 @@ export async function PUT(
         { error: "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       );
+    }
+
+    const existing = await db.streetLightComplaint.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Complaint not found" }, { status: 404 });
     }
 
     const { assignedDate, repairDate, resolvedDate, ...rest } = parsed.data;

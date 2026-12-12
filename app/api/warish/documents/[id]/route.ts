@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(
   request: Request,
@@ -7,10 +8,13 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
     const documents = await db.warishDocument.findMany({
-      where: {
+      where: withGpScope({
         warishId: id,
-      },
+      }, gpProfileId),
       orderBy: {
         createdAt: "desc",
       },

@@ -5,6 +5,7 @@ import { generateTwoFactorToken, generateVerificationToken } from "@/lib/token"
 import { sendTwoFactorTokenEmail, sendVerificationEmail } from "@/lib/mail"
 import { getTwoFactorTokenEmail } from "@/data/two-factor-token"
 import { db } from "@/lib/db"
+import { getActiveGPProfile } from "@/lib/gp-context"
 import { compare } from "bcryptjs"
 import jwt from "jsonwebtoken"
 
@@ -86,8 +87,9 @@ export async function POST(request: NextRequest) {
 
     // Email verification check
     if (!existingUser.emailVerified) {
+      const gpInfo = await getActiveGPProfile(existingUser.gpProfileId)
       const verificationToken = await generateVerificationToken(existingUser.email)
-      await sendVerificationEmail(verificationToken.email, verificationToken.token)
+      await sendVerificationEmail(verificationToken.email, verificationToken.token, gpInfo.gpnameinshort)
       return NextResponse.json(
         {
           success: false,
@@ -147,8 +149,9 @@ export async function POST(request: NextRequest) {
         }
       } else {
         // Send 2FA code
+        const gpInfo = await getActiveGPProfile(existingUser.gpProfileId)
         const twoFactorToken = await generateTwoFactorToken(existingUser.email)
-        await sendTwoFactorTokenEmail(twoFactorToken.email, twoFactorToken.token)
+        await sendTwoFactorTokenEmail(twoFactorToken.email, twoFactorToken.token, gpInfo.gpnameinshort)
         return NextResponse.json(
           {
             success: false,
@@ -166,6 +169,7 @@ export async function POST(request: NextRequest) {
       email: existingUser.email,
       name: existingUser.name,
       role: existingUser.role,
+      gpProfileId: existingUser.gpProfileId ?? null,
       agencyDetailsId: existingUser.agencyDetailsId,
       isTwoFactorEnabled: existingUser.isTwoFactorEnabled,
       platform: 'mobile',
@@ -187,6 +191,7 @@ export async function POST(request: NextRequest) {
           name: existingUser.name,
           email: existingUser.email,
           role: existingUser.role,
+          gpProfileId: existingUser.gpProfileId ?? null,
           isTwoFactorEnabled: existingUser.isTwoFactorEnabled
         }
       },

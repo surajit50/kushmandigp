@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { createNotification, currentUser } from '@/lib/auth';
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context';
 
 export async function POST(request: Request) {
   try {
@@ -12,6 +13,9 @@ export async function POST(request: Request) {
     const report = formData.get('report') as string;
     const applicationId = formData.get('applicationId') as string;
 const userid = formData.get("userId") as string
+    const gpProfileId = await getActiveGpProfileId(
+      formData.get('gpProfileId') as string | null
+    );
     if (!report || !applicationId) {
       return NextResponse.json(
         { success: false, message: "Missing required fields" },
@@ -28,8 +32,8 @@ const userid = formData.get("userId") as string
     }
 
     // Check if the application exists
-    const existingApplication = await db.warishApplication.findUnique({
-      where: { id: applicationId }
+    const existingApplication = await db.warishApplication.findFirst({
+      where: withGpScope({ id: applicationId }, gpProfileId)
     });
 
     if (!existingApplication) {

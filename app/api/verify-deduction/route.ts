@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 // GET: Fetch unverified deductions
@@ -13,12 +14,14 @@ export async function GET(request: NextRequest) {
 
         const { searchParams } = new URL(request.url);
         const verified = searchParams.get("verified");
+        const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
-        const whereClause = verified === "true"
+        const baseWhere = verified === "true"
             ? { isVerified: true }
             : verified === "false"
                 ? { isVerified: false }
                 : {}; // All deductions if not specified
+        const whereClause = withGpScope(baseWhere, gpProfileId);
                 
 
         const deductions = await db.workBillDeduction.findMany({
@@ -97,9 +100,11 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
         // Fetch the deduction to verify it exists
-        const deduction = await db.workBillDeduction.findUnique({
-            where: { id: deductionId },
+        const deduction = await db.workBillDeduction.findFirst({
+            where: withGpScope({ id: deductionId }, gpProfileId),
             include: {
                 workBillAbstract: {
                     include: {
@@ -122,6 +127,11 @@ export async function POST(request: NextRequest) {
                 { status: 400 }
             );
         }
+
+        const resolvedGpId =
+            deduction.gpProfileId ||
+            deduction.workBillAbstract?.worksDetail?.gpProfileId ||
+            gpProfileId;
 
         // Update the deduction with verification and voucher details
         const updatedDeduction = await db.workBillDeduction.update({
@@ -147,6 +157,7 @@ export async function POST(request: NextRequest) {
                 data: {
                     incomeTaaxAmount: Math.round(deduction.lessIncomeTaxAmount),
                     paid: false,
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 
@@ -154,6 +165,7 @@ export async function POST(request: NextRequest) {
                 data: {
                     labourWelfarecessAmt: Math.round(deduction.lessLabourWelfareCessAmount),
                     paid: false,
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 
@@ -161,6 +173,7 @@ export async function POST(request: NextRequest) {
                 data: {
                     tdscgstAmt: Math.round(deduction.lessCgstAmount),
                     paid: false,
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 
@@ -168,6 +181,7 @@ export async function POST(request: NextRequest) {
                 data: {
                     tdsSgstAmt: Math.round(deduction.lessSgstAmount),
                     paid: false,
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 
@@ -175,6 +189,7 @@ export async function POST(request: NextRequest) {
                 data: {
                     securityDepositAmt: Math.round(deduction.lessSecurityDepositAmount),
                     paymentstatus: "unpaid",
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 
@@ -198,6 +213,7 @@ export async function POST(request: NextRequest) {
                     tdsCgstId: tdsCgst.id,
                     tdsSgstId: tdsSgst.id,
                     secrutityDepositId: securityDeposit.id,
+                    ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
                 },
             });
 

@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const year = searchParams.get("year");
+  const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
   let dateFilter: any = {};
   if (year && year !== "all") {
@@ -51,32 +53,32 @@ export async function GET(request: Request) {
       pendingBookings,
       staffAttendance,
     ] = await Promise.all([
-      db.warishApplication.count({ where: dateFilter }),
-      db.warishApplication.count({ where: { ...dateFilter, warishApplicationStatus: "approved" } }),
-      db.warishApplication.count({ where: { ...dateFilter, warishApplicationStatus: "rejected" } }),
-      db.warishApplication.count({ where: { ...dateFilter, warishApplicationStatus: "process" } }),
-      db.warishApplication.count({ where: { ...dateFilter, warishApplicationStatus: "pending" } }),
-      db.warishApplication.count({ where: { ...dateFilter, warishdocumentverified: true } }),
-      db.warishApplication.count({ where: { ...dateFilter, warishdocumentverified: false } }),
-      db.worksDetail.count({ where: dateFilter }),
-      db.worksDetail.count({ where: { ...dateFilter, workStatus: "workcompleted" } }),
-      db.worksDetail.count({ where: { ...dateFilter, workStatus: "workinprogress" } }),
-      db.worksDetail.count({ where: { ...dateFilter, workStatus: "approved" } }),
-      db.workorderdetails.count(), // No date field easily available without join
-      db.aggrementModel.count(), // No date field easily available
-      db.nitDetails.count({ where: dateFilter }),
-      db.worksDetail.count({ where: { ...dateFilter, tenderStatus: "published" } }),
-      db.worksDetail.count({ where: { ...dateFilter, tenderStatus: "AOC" } }),
-      db.worksDetail.count({ where: { ...dateFilter, tenderStatus: "Retender" } }),
-      db.worksDetail.count({ where: { ...dateFilter, tenderStatus: "Cancelled" } }),
-      db.agencyDetails.count(), // Agencies are global usually
-      db.bidagency.count(),
-      db.paymentDetails.count({ where: paymentDateFilter }),
-      db.booking.count({ where: dateFilter }),
-      db.booking.count({ where: { ...dateFilter, status: "COMPLETED" } }),
-      db.booking.count({ where: { ...dateFilter, status: "PENDING" } }),
+      db.warishApplication.count({ where: withGpScope(dateFilter, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishApplicationStatus: "approved" }, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishApplicationStatus: "rejected" }, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishApplicationStatus: "process" }, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishApplicationStatus: "pending" }, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishdocumentverified: true }, gpProfileId) }),
+      db.warishApplication.count({ where: withGpScope({ ...dateFilter, warishdocumentverified: false }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope(dateFilter, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, workStatus: "workcompleted" }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, workStatus: "workinprogress" }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, workStatus: "approved" }, gpProfileId) }),
+      db.workorderdetails.count({ where: withGpScope({}, gpProfileId) }), // No date field easily available without join
+      db.aggrementModel.count({ where: withGpScope({}, gpProfileId) }), // No date field easily available
+      db.nitDetails.count({ where: withGpScope(dateFilter, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, tenderStatus: "published" }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, tenderStatus: "AOC" }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, tenderStatus: "Retender" }, gpProfileId) }),
+      db.worksDetail.count({ where: withGpScope({ ...dateFilter, tenderStatus: "Cancelled" }, gpProfileId) }),
+      db.agencyDetails.count({ where: withGpScope({}, gpProfileId) }), // Agencies are scoped per GP when present
+      db.bidagency.count({ where: withGpScope({}, gpProfileId) }),
+      db.paymentDetails.count({ where: withGpScope(paymentDateFilter, gpProfileId) }),
+      db.booking.count({ where: withGpScope(dateFilter, gpProfileId) }),
+      db.booking.count({ where: withGpScope({ ...dateFilter, status: "COMPLETED" }, gpProfileId) }),
+      db.booking.count({ where: withGpScope({ ...dateFilter, status: "PENDING" }, gpProfileId) }),
       db.user.findMany({
-        where: { role: "staff" },
+        where: withGpScope({ role: "staff" }, gpProfileId),
         select: {
           id: true,
           name: true,
@@ -95,7 +97,7 @@ export async function GET(request: Request) {
 
     // NEW: Pending payments grouped by fund type (tied/untied/unknown)
     const pendingPaymentsRaw = await db.paymentDetails.findMany({
-      where: { isVerified: false },
+      where: withGpScope({ isVerified: false }, gpProfileId),
       include: {
         WorksDetail: {
           include: { ApprovedActionPlanDetails: true }
@@ -118,12 +120,13 @@ export async function GET(request: Request) {
 
     // NEW: Work orders pending (works with statuses that indicate not started or in-progress or workorder)
     const workOrdersPending = await db.worksDetail.count({
-      where: { workStatus: { in: ["yettostart", "workinprogress", "workorder"] } }
+      where: withGpScope({ workStatus: { in: ["yettostart", "workinprogress", "workorder"] } }, gpProfileId)
     });
 
     // NEW: Tender status counts (group by tenderStatus)
     const tenderGroup = await db.worksDetail.groupBy({
       by: ["tenderStatus"],
+      where: withGpScope({}, gpProfileId),
       _count: { _all: true },
     });
 

@@ -1,9 +1,11 @@
 // app/api/search/route.ts
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   try {
+    const gpProfileId = await getActiveGpProfileId()
     const { searchQuery } = await request.json()
 
     if (!searchQuery?.trim()) {
@@ -14,13 +16,16 @@ export async function POST(request: Request) {
     }
 
     const result = await db.warishApplication.findFirst({
-      where: {
-        OR: [
-          { acknowlegment: searchQuery },
-          { warishRefNo: searchQuery },
-          { nameOfDeceased: { contains: searchQuery, mode: "insensitive" } },
-        ],
-      },
+      where: withGpScope(
+        {
+          OR: [
+            { acknowlegment: searchQuery },
+            { warishRefNo: searchQuery },
+            { nameOfDeceased: { contains: searchQuery, mode: "insensitive" } },
+          ],
+        },
+        gpProfileId,
+      ),
     })
 
     if (!result) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/meetings/[id]/minutes - Get meeting minutes
 export async function GET(
@@ -15,8 +16,11 @@ export async function GET(
     }
 
     const { id } = await params;
-    const minutes = await db.meetingMinutes.findUnique({
-      where: { meetingId: id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const minutes = await db.meetingMinutes.findFirst({
+      where: withGpScope({ meetingId: id }, gpProfileId),
     });
 
     if (!minutes) {
@@ -57,8 +61,9 @@ export async function POST(
 
     // Check if meeting exists
     const { id } = await params;
-    const meeting = await db.meeting.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const meeting = await db.meeting.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!meeting) {
@@ -77,6 +82,8 @@ export async function POST(
       );
     }
 
+    const resolvedGpId = meeting.gpProfileId || gpProfileId;
+
     // Create minutes
     const minutes = await db.meetingMinutes.create({
       data: {
@@ -88,6 +95,7 @@ export async function POST(
         nextMeetingAgenda,
         attendanceSummary,
         specialObservations,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 
@@ -125,8 +133,9 @@ export async function PUT(
 
     // Check if minutes exist
     const { id } = await params;
-    const existingMinutes = await db.meetingMinutes.findUnique({
-      where: { meetingId: id },
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const existingMinutes = await db.meetingMinutes.findFirst({
+      where: withGpScope({ meetingId: id }, gpProfileId),
     });
 
     if (!existingMinutes) {

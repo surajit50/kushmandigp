@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGPProfile, withGpScope } from "@/lib/gp-context";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const lat = parseFloat(searchParams.get("lat") ?? "");
     const lng = parseFloat(searchParams.get("lng") ?? "");
+    const gpInfo = await getActiveGPProfile(searchParams.get("gpProfileId"));
+    const gpProfileId = gpInfo.id || null;
 
     if (!isFinite(lat) || !isFinite(lng)) {
       return NextResponse.json(
@@ -39,10 +42,10 @@ export async function GET(request: Request) {
 
     // Step 1: Check existing street lights for proximity matching
     const recent = await db.streetLight.findMany({
-      where: {
+      where: withGpScope({
         latitude: { not: null },
         longitude: { not: null },
-      },
+      }, gpProfileId),
       select: {
         mouzaId: true,
         latitude: true,
@@ -97,7 +100,7 @@ export async function GET(request: Request) {
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
         {
           headers: {
-            "User-Agent": "KushmandiGP-StreetLightSurvey/1.0",
+            "User-Agent": `${(gpInfo.gpnameinshort || "GramPanchayat").replace(/[^a-zA-Z0-9-]/g, "")}-StreetLightSurvey/1.0`,
             Accept: "application/json",
           },
           signal: AbortSignal.timeout(3500),
@@ -127,6 +130,7 @@ export async function GET(request: Request) {
 
         // Match with MouzaMaster records in DB
         const allMouzas = await db.mouzaMaster.findMany({
+          where: withGpScope({}, gpProfileId),
           select: {
             id: true,
             mouzaName: true,
@@ -195,6 +199,7 @@ export async function GET(request: Request) {
 
     // Fallback: Return first Mouza in DB if available
     const firstMouza = await db.mouzaMaster.findFirst({
+      where: withGpScope({}, gpProfileId),
       select: {
         id: true,
         mouzaName: true,

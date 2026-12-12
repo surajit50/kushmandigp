@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
@@ -13,13 +14,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const billAbstractId = searchParams.get("billAbstractId");
     const latest = searchParams.get("latest");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (latest === "true") {
       // Get latest deduction for this user
       const deduction = await db.workBillDeduction.findFirst({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
-        },
+        }, gpProfileId),
         include: {
           workBillAbstract: {
             include: {
@@ -36,10 +38,10 @@ export async function GET(request: NextRequest) {
     } else if (billAbstractId) {
       // Get deduction for specific bill abstract
       const deduction = await db.workBillDeduction.findFirst({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
           workBillAbstractId: billAbstractId,
-        },
+        }, gpProfileId),
         include: {
           workBillAbstract: {
             include: {
@@ -53,9 +55,9 @@ export async function GET(request: NextRequest) {
     } else {
       // Get all deductions for this user
       const deductions = await db.workBillDeduction.findMany({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
-        },
+        }, gpProfileId),
         include: {
           workBillAbstract: {
             include: {
@@ -108,9 +110,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     // Verify bill abstract exists
-    const billAbstract = await db.workBillAbstract.findUnique({
-      where: { id: billAbstractId },
+    const billAbstract = await db.workBillAbstract.findFirst({
+      where: withGpScope({ id: billAbstractId }, gpProfileId),
     });
 
     if (!billAbstract) {
@@ -120,12 +124,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const resolvedGpId = billAbstract.gpProfileId || gpProfileId;
+
     // Check if deduction already exists for this bill abstract
     const existingDeduction = await db.workBillDeduction.findFirst({
-      where: {
+      where: withGpScope({
         userId: userId,
         workBillAbstractId: billAbstractId,
-      },
+      }, resolvedGpId),
     });
 
     if (existingDeduction) {
@@ -173,6 +179,7 @@ export async function POST(request: NextRequest) {
         netPayableAmount: netPayable || 0,
         isFinalBill: true,
         isVerified: false,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 
@@ -221,11 +228,13 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     const existing = await db.workBillDeduction.findFirst({
-      where: {
+      where: withGpScope({
         id,
         userId,
-      },
+      }, gpProfileId),
     });
 
     if (!existing) {

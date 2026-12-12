@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
@@ -12,24 +13,25 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const workId = searchParams.get("workId");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (workId) {
       // Fetch estimate for specific work
       const items = await db.workEstimateItem.findMany({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
           workDetailId: workId,
-        },
+        }, gpProfileId),
         orderBy: {
           slNo: "asc",
         },
       });
 
       // Fetch project info from WorkEstimate
-      const workEstimate = await db.workEstimate.findUnique({
-        where: {
+      const workEstimate = await db.workEstimate.findFirst({
+        where: withGpScope({
           workDetailId: workId,
-        },
+        }, gpProfileId),
       });
 
       if (items.length === 0 && !workEstimate) {
@@ -59,9 +61,9 @@ export async function GET(request: NextRequest) {
 
     // Fallback: fetch all estimate items for user (for backward compatibility)
     const estimateItems = await db.workEstimateItem.findMany({
-      where: {
+      where: withGpScope({
         userId: session.user.id,
-      },
+      }, gpProfileId),
       orderBy: {
         slNo: "asc",
       },
@@ -102,6 +104,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!work) {
+      return NextResponse.json(
+        { error: "Work not found" },
+        { status: 404 }
+      );
+    }
+
+    const resolvedGpId = work.gpProfileId || gpProfileId;
+
     // Save project info and contingency to WorkEstimate
     if (projectInfo) {
       await db.workEstimate.upsert({
@@ -124,25 +141,26 @@ export async function POST(request: NextRequest) {
           preparedBy: projectInfo.preparedBy,
           estimateDate: new Date(projectInfo.date),
           contingency: contingency || 0,
+          ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         },
       });
     }
 
     // Check if estimate already exists for this work
     const existingEstimate = await db.workEstimateItem.findFirst({
-      where: {
+      where: withGpScope({
         userId: userId,
         workDetailId: workId,
-      },
+      }, resolvedGpId),
     });
 
     if (existingEstimate) {
       // Delete existing items for this work
       await db.workEstimateItem.deleteMany({
-        where: {
+        where: withGpScope({
           userId: userId,
           workDetailId: workId,
-        },
+        }, resolvedGpId),
       });
     }
 
@@ -163,6 +181,7 @@ export async function POST(request: NextRequest) {
         amount: item.amount,
         measurements: item.measurements || [],
         subItems: item.subItems || [],
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       })),
     });
 

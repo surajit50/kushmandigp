@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/meetings - Get all meetings with filters
 export async function GET(request: NextRequest) {
@@ -12,6 +13,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
     const type = searchParams.get("type");
     const status = searchParams.get("status");
     const financialYear = searchParams.get("financialYear");
@@ -36,9 +38,11 @@ export async function GET(request: NextRequest) {
       ];
     }
 
+    const scopedFilter = withGpScope(filter, gpProfileId);
+
     // Get meetings with pagination
     const meetings = await db.meeting.findMany({
-      where: filter,
+      where: scopedFilter,
       include: {
         createdByUser: {
           select: {
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Get total count for pagination
-    const total = await db.meeting.count({ where: filter });
+    const total = await db.meeting.count({ where: scopedFilter });
 
     return NextResponse.json({
       meetings,
@@ -117,6 +121,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "User not authenticated" }, { status: 401 });
         }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     // Create meeting
     const meeting = await db.meeting.create({
       data: {
@@ -132,6 +138,7 @@ export async function POST(request: NextRequest) {
         financialYear,
         month,
         createdBy: session.user.id,
+        ...(gpProfileId ? { gpProfileId } : {}),
         attendees: {
           create: attendees?.map((attendee: any) => ({
             name: attendee.name,
@@ -139,6 +146,7 @@ export async function POST(request: NextRequest) {
             village: attendee.village,
             phone: attendee.phone,
             email: attendee.email,
+            ...(gpProfileId ? { gpProfileId } : {}),
           })) || [],
         },
         resolutions: {
@@ -150,6 +158,7 @@ export async function POST(request: NextRequest) {
             budgetAmount: resolution.budgetAmount ? parseFloat(resolution.budgetAmount) : null,
             implementationTimeline: resolution.implementationTimeline,
             responsiblePerson: resolution.responsiblePerson,
+            ...(gpProfileId ? { gpProfileId } : {}),
           })) || [],
         },
       },

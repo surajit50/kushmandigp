@@ -218,7 +218,7 @@ export default function BulkScrutinySheetPage() {
         })(),
       }));
 
-      const pdf = await generatePDF(TEMPLATE_PATH, combinedInputs);
+      const pdf = await generatePDF(TEMPLATE_PATH, combinedInputs, gpInfo);
 
       const buffer =
         pdf.buffer instanceof ArrayBuffer
@@ -256,7 +256,7 @@ export default function BulkScrutinySheetPage() {
     } finally {
       setIsGenerating(false);
     }
-  }, [selectedWorks, works, selectedNitNumber, formatDateTime]);
+  }, [selectedWorks, works, selectedNitNumber, formatDateTime, activeGpCode, gpInfo]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">

@@ -87,7 +87,7 @@
       {
         "name": "district_label",
         "type": "text",
-        "content": "{{district}}, West Bengal",
+        "content": "{{district}}, {{state}}",
         "position": {
           "x": 19.73,
           "y": 125.33

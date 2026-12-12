@@ -9,16 +9,24 @@ import { generatePDF } from "@/lib/pdf-generator";
 import { formatDate, getFinancialYear } from "@/utils/utils";
 import { getBase64FromUrl } from "@/utils/index";
 import { getworklenthbynitno } from "@/lib/auth";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/coverpage.json";
 
 type CoverPagePDFProps = {
   workCoverPageType: workCoverPageType;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
-export default function CoverPagePrint({ workCoverPageType }: CoverPagePDFProps) {
-  const { gpInfo } = useActiveGP();
+export default function CoverPagePrint({
+  workCoverPageType,
+  gpProfile,
+}: CoverPagePDFProps) {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (workCoverPageType as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const fyear = workCoverPageType.completionDate

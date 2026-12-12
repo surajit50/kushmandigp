@@ -9,17 +9,20 @@ import PaymentCertificate from "./payment-certificate";
 import Completationcertificate from "./completation-certificate";
 import { Workorderdetails } from "@/types/tender-manage";
 import { CompletationCertificate, PaymentDetilsType } from "@/types";
+import type { GPInfo } from "@/constants/gpinfor";
 
 interface CombinedCertificateProps {
   workOrderDetails: Workorderdetails;
   paymentDetails: PaymentDetilsType;
   completionDetails: CompletationCertificate;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export default function CombinedCertificate({
   workOrderDetails,
   paymentDetails,
   completionDetails,
+  gpProfile,
 }: CombinedCertificateProps) {
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -32,17 +35,17 @@ export default function CombinedCertificate({
       <div ref={contentRef} className="space-y-8 p-4">
         {/* Work Order Certificate */}
         <div className="page-break">
-          <WorkorderCertificate workOrderDetails={workOrderDetails} />
+          <WorkorderCertificate workOrderDetails={workOrderDetails} gpProfile={gpProfile} />
         </div>
 
         {/* Payment Certificate */}
         <div className="page-break">
-          <PaymentCertificate paymentdetails={paymentDetails} />
+          <PaymentCertificate paymentdetails={paymentDetails} gpProfile={gpProfile} />
         </div>
 
         {/* Completion Certificate */}
         <div className="page-break">
-          <Completationcertificate paymentdetails={completionDetails} />
+          <Completationcertificate paymentdetails={completionDetails} gpProfile={gpProfile} />
         </div>
       </div>
 

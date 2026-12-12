@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const fyStart = url.searchParams.get("fyStart");
     const fyEnd = url.searchParams.get("fyEnd");
+    const gpProfileId = await getActiveGpProfileId(url.searchParams.get("gpProfileId"));
 
     const isAll = fyStart === "all" || !fyStart;
 
@@ -37,12 +39,12 @@ export async function GET(req: NextRequest) {
     }
 
     const works = await db.worksDetail.findMany({
-      where: {
+      where: withGpScope({
         nitDetails: {
           isSupply: false,
         },
         ...dateFilter,
-      },
+      }, gpProfileId),
       include: {
         nitDetails: true,
         ApprovedActionPlanDetails: true,

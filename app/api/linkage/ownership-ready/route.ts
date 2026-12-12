@@ -2,14 +2,18 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { LinkageApplicationStatus } from "@prisma/client";
 import { getPaginationParams, apiResponse, apiError } from "@/lib/api-utils";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(req: NextRequest) {
   try {
     const { q, page, pageSize, skip } = getPaginationParams(req.url);
+    const gpProfileId = await getActiveGpProfileId(
+      req.nextUrl.searchParams.get("gpProfileId")
+    );
 
-    const where: any = {
+    const where: any = withGpScope({
       status: LinkageApplicationStatus.OWNERSHIP_PENDING,
-    };
+    }, gpProfileId);
 
     if (q) {
       where.OR = [

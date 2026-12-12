@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 type TemplateContent = {
   eligible: string[];
@@ -38,8 +39,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const template = await db.tenderTermTemplate.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const template = await db.tenderTermTemplate.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!template) {
@@ -67,6 +71,7 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
     const { name, description, content, isActive } = body ?? {};
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!name || typeof name !== "string") {
       return NextResponse.json(
@@ -75,7 +80,9 @@ export async function PUT(
       );
     }
 
-    const existing = await db.tenderTermTemplate.findUnique({ where: { id } });
+    const existing = await db.tenderTermTemplate.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+    });
     if (!existing) {
       return NextResponse.json(
         { message: "Tender term template not found" },
@@ -131,8 +138,11 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
-    const existing = await db.tenderTermTemplate.findUnique({ where: { id } });
+    const existing = await db.tenderTermTemplate.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+    });
     if (!existing) {
       return NextResponse.json(
         { message: "Tender term template not found" },
@@ -185,7 +195,12 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const existing = await db.tenderTermTemplate.findUnique({ where: { id } });
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const existing = await db.tenderTermTemplate.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+    });
 
     if (!existing) {
       return NextResponse.json(

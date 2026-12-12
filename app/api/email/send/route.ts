@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { emailConfig } from "../config";
 import { storeEmailData } from "@/lib/emailStorage";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 // Initialize Resend with your API key
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -91,9 +92,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: attachmentError }, { status: 400 });
     }
 
+    const gpInfo = await getActiveGPProfile();
+    const senderEmail =
+      gpInfo.email || process.env.RESEND_FROM_EMAIL || "admin@Kushmandigp.in";
+    const fromHeader = `${gpInfo.gpnameinshort || "Gram Panchayat"}<${senderEmail}>`;
+
     // Send email using Resend with properly processed attachments
     const data = await resend.emails.send({
-      from: "Kushmandigp<admin@Kushmandigp.in>",
+      from: fromHeader,
       to: [to, ...(cc ? [cc] : []), ...(bcc ? [bcc] : [])],
       subject: subject,
       html: content,
@@ -114,7 +120,7 @@ export async function POST(request: Request) {
         bcc: bcc ? [bcc] : [],
         subject,
         content,
-        from: "Kushmandigp<admin@Kushmandigp.in>",
+        from: fromHeader,
       },
       attachments
     );

@@ -11,6 +11,7 @@ import { getWorkOrderForwardList } from "@/constants";
 import { formatDate } from "@/utils/utils";
 import { getworklenthbynitno } from "@/lib/auth";
 import { getBase64FromUrl } from "@/utils";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/workordercertificate.json";
@@ -27,6 +28,7 @@ const customFonts: Font = {
 
 type WorkOrderCertificatePDFProps = {
   workOrderDetails: Workorderdetails;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 const toTitleCase = (str: string) => {
@@ -35,8 +37,17 @@ const toTitleCase = (str: string) => {
   });
 };
 
-export default function Component({ workOrderDetails }: WorkOrderCertificatePDFProps) {
-  const { gpInfo } = useActiveGP();
+export default function Component({
+  workOrderDetails,
+  gpProfile,
+}: WorkOrderCertificatePDFProps) {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ??
+      (workOrderDetails as any)?.gpProfile ??
+      (workOrderDetails.Bidagency?.WorksDetail as any)?.gpProfile ??
+      activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const getNitYear = (): number => {

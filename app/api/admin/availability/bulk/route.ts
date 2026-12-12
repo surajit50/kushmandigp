@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { startOfDay, addDays } from "date-fns"
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 
 export async function POST(request: NextRequest) {
@@ -16,7 +17,9 @@ export async function POST(request: NextRequest) {
             );
           }
 
-    const { days = 30 } = await request.json()
+    const body = await request.json()
+    const { days = 30 } = body
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     const serviceTypes = ["WATER_TANKER", "DUSTBIN_VAN"]
     const today = startOfDay(new Date())
@@ -28,13 +31,11 @@ export async function POST(request: NextRequest) {
 
       for (const serviceType of serviceTypes) {
         // Check if availability already exists
-        const existing = await db.serviceAvailability.findUnique({
-          where: {
-            serviceType_date: {
-              serviceType: serviceType as any,
-              date,
-            },
-          },
+        const existing = await db.serviceAvailability.findFirst({
+          where: withGpScope({
+            serviceType: serviceType as any,
+            date,
+          }, gpProfileId),
         })
 
         if (!existing) {
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
             capacity: 3,
             booked: 0,
             maintenance: false,
+            ...(gpProfileId ? { gpProfileId } : {}),
           })
         }
       }
@@ -63,6 +65,7 @@ export async function POST(request: NextRequest) {
           entityType: "ServiceAvailability",
           details: `Created ${availabilities.length} availability entries for ${days} days`,
           userId: cuser.id, // Replace with actual user ID from session
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       })
     }

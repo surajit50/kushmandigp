@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { uploadToCloudinary } from "@/app/lib/cloudinary";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { LandConversionDocumentType } from "@prisma/client";
 
 const SUPPORTED_DOCUMENT_TYPES: LandConversionDocumentType[] = [
@@ -24,6 +25,9 @@ export async function POST(request: Request) {
     const file = formData.get("file") as File | null;
     const documentType = formData.get("documentType") as string;
     const applicationId = formData.get("applicationId") as string;
+    const gpProfileId = await getActiveGpProfileId(
+      formData.get("gpProfileId") as string | null
+    );
 
     if (!file || !documentType || !applicationId) {
       return NextResponse.json(
@@ -53,11 +57,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const app = await db.landConversionApplication.findFirst({
+      where: withGpScope({ id: applicationId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!app) {
+      return NextResponse.json(
+        { error: "Application not found" },
+        { status: 404 }
+      );
+    }
+
+    const resolvedGpId = app.gpProfileId || gpProfileId;
+
     const existingDoc = await db.landConversionDocument.findFirst({
-      where: {
+      where: withGpScope({
         applicationId,
         documentType: documentType as LandConversionDocumentType,
-      },
+      }, resolvedGpId),
     });
 
     const bytes = await file.arrayBuffer();
@@ -84,6 +102,7 @@ export async function POST(request: Request) {
             documentType: documentType as LandConversionDocumentType,
             cloudinaryUrl: result.url,
             cloudinaryPublicId: result.public_id,
+            ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
           },
         });
 

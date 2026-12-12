@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function POST(req: NextRequest) {
   try {
-    const { nitId } = await req.json();
+    const body = await req.json();
+    const { nitId } = body;
     if (!nitId) {
       return NextResponse.json({ error: "Missing nitId" }, { status: 400 });
     }
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     // Delete all works under the given nitId
 
     //update the isPublish to false one by one work
 
     const works = await db.worksDetail.findMany({
-      where: { nitDetailsId: nitId },
+      where: withGpScope({ nitDetailsId: nitId }, gpProfileId),
       include:{
         ApprovedActionPlanDetails: true
       }
@@ -32,7 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const deleted = await db.worksDetail.deleteMany({
-      where: { nitDetailsId: nitId },
+      where: withGpScope({ nitDetailsId: nitId }, gpProfileId),
     });
 
     return NextResponse.json({ success: true, count: deleted.count });

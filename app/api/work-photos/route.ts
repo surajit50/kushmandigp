@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
 import { verifyJWT } from "@/lib/jwt";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -30,6 +31,9 @@ export async function GET(req: NextRequest) {
     const worksDetailId = searchParams.get("worksDetailId");
     const after = searchParams.get("after");
     const year = searchParams.get("year");
+    const gpProfileId = await getActiveGpProfileId(
+      searchParams.get("gpProfileId") || (user as any)?.gpProfileId
+    );
 
     const isAdmin =
       user.role === "admin" || user.role === "superadmin";
@@ -64,7 +68,7 @@ export async function GET(req: NextRequest) {
     }
 
     const photos = await db.workPhoto.findMany({
-      where,
+      where: withGpScope(where, gpProfileId),
       orderBy: { uploadedAt: "desc" },
       include: {
         WorksDetail: {

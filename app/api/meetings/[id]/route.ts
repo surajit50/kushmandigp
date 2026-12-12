@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/meetings/[id] - Get specific meeting
 export async function GET(
@@ -13,9 +14,12 @@ export async function GET(
     if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
 
-    const meeting = await db.meeting.findUnique({
-      where: { id },
+    const meeting = await db.meeting.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         createdByUser: {
           select: {
@@ -86,8 +90,9 @@ export async function PUT(
     } = body;
 
     // Check if meeting exists
-    const existingMeeting = await db.meeting.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const existingMeeting = await db.meeting.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!existingMeeting) {
@@ -152,8 +157,11 @@ export async function DELETE(
 
     // Check if meeting exists
     const { id } = await params;
-    const existingMeeting = await db.meeting.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const existingMeeting = await db.meeting.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!existingMeeting) {

@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
+
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -15,8 +17,21 @@ export async function PUT(
         { status: 403 }
       );
     }
-    const { serviceType, date, available, capacity, maintenance, notes } =
-      await request.json();
+    const body = await request.json();
+    const { serviceType, date, available, capacity, maintenance, notes } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
+    const existing = await db.serviceAvailability.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Availability not found" },
+        { status: 404 }
+      );
+    }
 
     const availability = await db.serviceAvailability.update({
       where: { id },
@@ -39,6 +54,9 @@ export async function PUT(
         entityType: "ServiceAvailability",
         details: `Updated availability for ${serviceType} on ${date}`,
         userId: cuser.id, // Replace with actual user ID from session
+        ...(existing.gpProfileId || gpProfileId
+          ? { gpProfileId: existing.gpProfileId || gpProfileId! }
+          : {}),
       },
     });
 
@@ -66,6 +84,22 @@ export async function DELETE(
         { status: 403 }
       );
     }
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+
+    const existing = await db.serviceAvailability.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Availability not found" },
+        { status: 404 }
+      );
+    }
+
     await db.serviceAvailability.delete({
       where: { id },
     });
@@ -78,6 +112,9 @@ export async function DELETE(
         entityType: "ServiceAvailability",
         details: `Deleted availability entry`,
         userId: cuser.id, // Replace with actual user ID from session
+        ...(existing.gpProfileId || gpProfileId
+          ? { gpProfileId: existing.gpProfileId || gpProfileId! }
+          : {}),
       },
     });
 

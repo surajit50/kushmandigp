@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { StreetLightSchema } from "@/schema/street-light";
 
 // GET /api/street-lights/[id]
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const light = await db.streetLight.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const light = await db.streetLight.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         mouza: true,
         complaints: { orderBy: { createdAt: "desc" } },
@@ -33,6 +37,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = StreetLightSchema.partial().safeParse(body);
 
     if (!parsed.success) {
@@ -41,6 +46,13 @@ export async function PUT(
         { status: 400 }
       );
     }
+
+    const existing = await db.streetLight.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing)
+      return NextResponse.json({ error: "Street light not found" }, { status: 404 });
 
     const { lastInspection, bulbInstallationDate, ...rest } = parsed.data;
 
@@ -62,11 +74,21 @@ export async function PUT(
 
 // DELETE /api/street-lights/[id]
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const existing = await db.streetLight.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing)
+      return NextResponse.json({ error: "Street light not found" }, { status: 404 });
+
     await db.streetLight.delete({ where: { id } });
     return NextResponse.json({ message: "Street light deleted successfully" });
   } catch (error) {

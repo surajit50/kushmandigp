@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 // Valid application fields
 const VALID_APPLICATION_FIELDS = [
@@ -41,22 +42,26 @@ export async function GET(req: NextRequest) {
       )
     }
 
+    const gpProfileId = await getActiveGpProfileId(
+      req.nextUrl.searchParams.get("gpProfileId")
+    )
+
     const requests = await db.warishModificationRequest.findMany({
-      where: {
+      where: withGpScope({
         OR: [
           { warishApplicationId },
           {
             warishDetailId: {
               in: await db.warishDetail
                 .findMany({
-                  where: { warishApplicationId },
+                  where: withGpScope({ warishApplicationId }, gpProfileId),
                   select: { id: true },
                 })
                 .then((details) => details.map((d) => d.id)),
             },
           },
         ],
-      },
+      }, gpProfileId),
       orderBy: { requestedDate: "desc" },
       include: {
         warishApplication: {
@@ -161,10 +166,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId)
+    let resolvedGpProfileId = gpProfileId
+
     // Validate that the target exists
     if (targetType === "detail" && warishDetailId) {
-      const detail = await db.warishDetail.findUnique({
-        where: { id: warishDetailId },
+      const detail = await db.warishDetail.findFirst({
+        where: withGpScope({ id: warishDetailId }, gpProfileId),
       })
       if (!detail) {
         return NextResponse.json(
@@ -175,9 +183,10 @@ export async function POST(req: NextRequest) {
           { status: 404 },
         )
       }
+      resolvedGpProfileId = resolvedGpProfileId || detail.gpProfileId
     } else if (targetType === "application" && warishApplicationId) {
-      const application = await db.warishApplication.findUnique({
-        where: { id: warishApplicationId },
+      const application = await db.warishApplication.findFirst({
+        where: withGpScope({ id: warishApplicationId }, gpProfileId),
       })
       if (!application) {
         return NextResponse.json(
@@ -188,12 +197,13 @@ export async function POST(req: NextRequest) {
           { status: 404 },
         )
       }
+      resolvedGpProfileId = resolvedGpProfileId || application.gpProfileId
     }
 
     // Check if a similar pending request already exists for any of the fields
     const fieldsToModify = finalModifications.map(m => m.field)
     const existingRequest = await db.warishModificationRequest.findFirst({
-      where: {
+      where: withGpScope({
         warishApplicationId: warishApplicationId || undefined,
         warishDetailId: warishDetailId || undefined,
         status: "pending",
@@ -202,7 +212,7 @@ export async function POST(req: NextRequest) {
           // Note: Checking JSON field is harder in Prisma with MongoDB, 
           // but we can at least check if there's any pending request for this target
         ]
-      },
+      }, resolvedGpProfileId),
     })
 
     if (existingRequest) {
@@ -229,6 +239,7 @@ export async function POST(req: NextRequest) {
         requestedBy,
         status: "pending",
         requestedDate: new Date(),
+        ...(resolvedGpProfileId ? { gpProfileId: resolvedGpProfileId } : {}),
       },
     })
 

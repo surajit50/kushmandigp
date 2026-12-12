@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { MouzaMasterSchema } from "@/schema/street-light";
 
 // GET /api/mouza-master  — list all Mouzas with street light counts
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
     const mouzas = await db.mouzaMaster.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: { mouzaName: "asc" },
       include: {
         _count: { select: { streetLights: true } },
@@ -39,6 +44,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = MouzaMasterSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -48,7 +54,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const mouza = await db.mouzaMaster.create({ data: parsed.data });
+    const mouza = await db.mouzaMaster.create({
+      data: {
+        ...parsed.data,
+        ...(gpProfileId ? { gpProfileId } : {}),
+      },
+    });
     return NextResponse.json(mouza, { status: 201 });
   } catch (error: unknown) {
     if (

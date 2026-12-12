@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { StreetLightComplaintSchema } from "@/schema/street-light";
 
 // GET /api/street-lights/[id]/complaints
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
     const complaints = await db.streetLightComplaint.findMany({
-      where: { streetLightId: id },
+      where: withGpScope({ streetLightId: id }, gpProfileId),
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(complaints);
@@ -28,6 +32,7 @@ export async function POST(
   try {
     const { id } = await params;
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     const parsed = StreetLightComplaintSchema.safeParse({
       ...body,
@@ -40,16 +45,28 @@ export async function POST(
       );
     }
 
+    const light = await db.streetLight.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+    if (!light) {
+      return NextResponse.json({ error: "Street light not found" }, { status: 404 });
+    }
+    const resolvedGpId = light.gpProfileId || gpProfileId;
+
     // Generate complaint number: SLC-YYMM-XXXXX
     const now = new Date();
     const yymm = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const count = await db.streetLightComplaint.count();
+    const count = await db.streetLightComplaint.count({
+      where: withGpScope({}, resolvedGpId),
+    });
     const complaintNo = `SLC-${yymm}-${String(count + 1).padStart(5, "0")}`;
 
     const complaint = await db.streetLightComplaint.create({
       data: {
         ...parsed.data,
         complaintNo,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 

@@ -20,6 +20,7 @@ export async function GET(req: Request) {
         name: session.user.name,
         email: session.user.email,
         role: session.user.role,
+        gpProfileId: (session.user as any).gpProfileId ?? null,
       }
     }, { status: 200 });
 
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
         name: session.user.name,
         email: session.user.email,
         role: session.user.role,
+        gpProfileId: (session.user as any).gpProfileId ?? null,
       }
     }, { status: 200 });
 

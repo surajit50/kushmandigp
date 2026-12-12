@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     // Replace this with your actual database query
     const notifications = await db.notification.findMany({
-      where: {
-        read: false,
-      },
+      where: withGpScope(
+        {
+          read: false,
+        },
+        gpProfileId,
+      ),
     });
     return NextResponse.json(notifications);
   } catch (error) {

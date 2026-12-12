@@ -286,7 +286,7 @@
       {
         "name": "field2",
         "type": "text",
-        "content": "No 4 Dhalpra Gram Panchayat",
+        "content": "{{gpname}}",
         "position": {
           "x": 12.91,
           "y": 11.32

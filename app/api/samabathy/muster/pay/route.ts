@@ -1,9 +1,12 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { musterRollIds } = await req.json();
+    const body = await req.json();
+    const { musterRollIds } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!Array.isArray(musterRollIds) || musterRollIds.length === 0) {
       return NextResponse.json({ error: "No IDs provided" }, { status: 400 });
@@ -11,9 +14,9 @@ export async function POST(req: Request) {
 
     // Update Muster Rolls
     await db.musterRoll.updateMany({
-      where: {
+      where: withGpScope({
         id: { in: musterRollIds },
-      },
+      }, gpProfileId),
       data: {
         paymentStatus: "PAID",
       },
@@ -21,9 +24,9 @@ export async function POST(req: Request) {
 
     // Get the updated Muster Rolls to find their application IDs
     const updatedMusterRolls = await db.musterRoll.findMany({
-      where: {
+      where: withGpScope({
         id: { in: musterRollIds },
-      },
+      }, gpProfileId),
       select: {
         applicationId: true,
       },
@@ -33,9 +36,9 @@ export async function POST(req: Request) {
 
     // Update the associated applications
     await db.samabyathiApplication.updateMany({
-      where: {
+      where: withGpScope({
         id: { in: applicationIds },
-      },
+      }, gpProfileId),
       data: {
         status: "PAID", // Changing application status to PAID
       },

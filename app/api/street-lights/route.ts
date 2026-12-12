@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { StreetLightSchema } from "@/schema/street-light";
 
 // GET /api/street-lights  — list with filters
@@ -13,13 +14,15 @@ export async function GET(request: Request) {
     const lightType = searchParams.get("lightType");
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "50", 10);
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
-    const where: Record<string, unknown> = {};
-    if (mouzaId) where.mouzaId = mouzaId;
-    if (sansad) where.sansad = { contains: sansad, mode: "insensitive" };
-    if (workingStatus) where.workingStatus = workingStatus;
-    if (lightCondition) where.lightCondition = lightCondition;
-    if (lightType) where.lightType = lightType;
+    const baseWhere: Record<string, unknown> = {};
+    if (mouzaId) baseWhere.mouzaId = mouzaId;
+    if (sansad) baseWhere.sansad = { contains: sansad, mode: "insensitive" };
+    if (workingStatus) baseWhere.workingStatus = workingStatus;
+    if (lightCondition) baseWhere.lightCondition = lightCondition;
+    if (lightType) baseWhere.lightType = lightType;
+    const where = withGpScope(baseWhere, gpProfileId);
 
     const [lights, total] = await Promise.all([
       db.streetLight.findMany({
@@ -46,6 +49,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = StreetLightSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -58,16 +62,18 @@ export async function POST(request: Request) {
     const data = parsed.data;
 
     // Auto-generate Light ID: GP-SL-{MOUZACODE}-{SANSADCODE}-{SERIAL}
-    const mouza = await db.mouzaMaster.findUnique({
-      where: { id: data.mouzaId },
+    const mouza = await db.mouzaMaster.findFirst({
+      where: withGpScope({ id: data.mouzaId }, gpProfileId),
     });
     if (!mouza) {
       return NextResponse.json({ error: "Mouza not found" }, { status: 404 });
     }
 
+    const resolvedGpId = mouza.gpProfileId || gpProfileId;
+
     // Find existing lights for this mouza to find gaps in the sequence
     const existingLights = await db.streetLight.findMany({
-      where: { mouzaId: data.mouzaId },
+      where: withGpScope({ mouzaId: data.mouzaId }, resolvedGpId),
       select: { lightId: true },
     });
 
@@ -99,6 +105,7 @@ export async function POST(request: Request) {
       data: {
         ...rest,
         lightId,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         ...(lastInspection ? { lastInspection: new Date(lastInspection) } : {}),
         ...(bulbInstallationDate ? { bulbInstallationDate: new Date(bulbInstallationDate) } : {}),
       },

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -7,10 +8,13 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const emd = await db.earnestMoneyRegister.findUnique({
-      where: {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+    const emd = await db.earnestMoneyRegister.findFirst({
+      where: withGpScope({
         id,
-      },
+      }, gpProfileId),
       include: {
         bidderName: {
           include: {

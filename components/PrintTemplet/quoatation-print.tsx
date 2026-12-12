@@ -6,6 +6,7 @@ import { useState } from "react";
 import { generatePDF } from "../pdfgenerator";
 import type { Prisma } from "@prisma/client";
 import { formatDate } from "@/utils/utils";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 // Use an existing template from public/templates
 const templatePath = "/templates/quotationformat.json";
@@ -14,10 +15,15 @@ type BaseQuotation = Prisma.QuotationGetPayload<{}>;
 
 export const QuoatationPrint = ({
   quotation,
+  gpProfile,
 }: {
   quotation: BaseQuotation;
+  gpProfile?: Partial<GPInfo> | null;
 }) => {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (quotation as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {

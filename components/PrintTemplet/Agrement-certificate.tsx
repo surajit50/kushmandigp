@@ -6,12 +6,22 @@ import { Loader2, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { Agreement } from "@/types/agreement";
 import { formatDate } from "@/utils/utils";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/agreementcertificate.json";
 
-export const AgrementCertificate = ({ agrement }: { agrement: Agreement }) => {
-  const { gpInfo } = useActiveGP();
+export const AgrementCertificate = ({
+  agrement,
+  gpProfile,
+}: {
+  agrement: Agreement;
+  gpProfile?: Partial<GPInfo> | null;
+}) => {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (agrement as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

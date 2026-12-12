@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function PATCH(
   request: Request,
@@ -21,6 +22,7 @@ export async function PATCH(
 
     const body = await request.json();
     const { workStatus, finalEstimateAmount, participationFee } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (
       workStatus === undefined &&
@@ -30,6 +32,18 @@ export async function PATCH(
       return NextResponse.json(
         { error: "No valid fields to update" },
         { status: 400 }
+      );
+    }
+
+    const existing = await db.worksDetail.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Work not found" },
+        { status: 404 }
       );
     }
 
@@ -72,6 +86,19 @@ export async function DELETE(
       );
     }
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const existing = await db.worksDetail.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Work not found" },
+        { status: 404 }
+      );
+    }
     const deletedWork = await db.worksDetail.delete({
       where: { id },
     });

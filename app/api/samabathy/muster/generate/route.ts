@@ -2,15 +2,20 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { SAMABYATHI_CONFIG } from "@/constants/samabyathi";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
+
     // Find all approved applications WITHOUT a muster roll yet
     const applications = await db.samabyathiApplication.findMany({
-      where: {
+      where: withGpScope({
         status: "APPROVED",
         musterRolls: { none: {} },   // prevents duplicate muster
-      },
+      }, gpProfileId),
       orderBy: { createdAt: "asc" },
     });
 
@@ -33,6 +38,9 @@ export async function POST() {
             musterRollNo,
             allottedAmount: AMOUNT_PER_APP,
             paymentStatus: "PENDING",
+            ...(app.gpProfileId || gpProfileId
+              ? { gpProfileId: app.gpProfileId || gpProfileId! }
+              : {}),
           },
         })
       )

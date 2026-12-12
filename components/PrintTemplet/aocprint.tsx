@@ -7,12 +7,22 @@ import { toast } from "@/components/ui/use-toast";
 import { Loader2, Printer } from "lucide-react";
 import { aoctype } from "@/types/aoc";
 import { formatDate } from "@/utils/utils";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 const templatePath = "/templates/awardofcontact.json";
 
-export const Aocprint = ({ workdetails }: { workdetails: aoctype }) => {
-  const { gpInfo } = useActiveGP();
+export const Aocprint = ({
+  workdetails,
+  gpProfile,
+}: {
+  workdetails: aoctype;
+  gpProfile?: Partial<GPInfo> | null;
+}) => {
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (workdetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {

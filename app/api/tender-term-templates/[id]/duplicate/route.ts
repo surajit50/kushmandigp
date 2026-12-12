@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import type { Prisma } from "@prisma/client";
 
 export async function POST(
@@ -8,8 +9,11 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const template = await db.tenderTermTemplate.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const template = await db.tenderTermTemplate.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!template) {
@@ -19,13 +23,14 @@ export async function POST(
       );
     }
 
+    const resolvedGpId = template.gpProfileId || gpProfileId;
     const baseName = template.name.trim() || "Tender Template";
     let nextName = `${baseName} (Copy)`;
     let counter = 1;
 
     while (true) {
       const existing = await db.tenderTermTemplate.findFirst({
-        where: { name: nextName },
+        where: withGpScope({ name: nextName }, resolvedGpId),
       });
       if (!existing) break;
       counter += 1;
@@ -46,6 +51,7 @@ export async function POST(
         description: template.description,
         content: normalizedContent,
         isActive: template.isActive,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 

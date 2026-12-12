@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextResponse } from "next/server";
 import {
   EarnestMoneyRegisterEntryStatus,
@@ -31,6 +32,16 @@ export async function POST(
   try {
     const { id } = await params;
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
+    const existingEmd = await db.earnestMoneyRegister.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+
+    if (!existingEmd) {
+      return new NextResponse("Not Found", { status: 404 });
+    }
 
     const {
       // New-style fields (from UpdateStatusDialog)

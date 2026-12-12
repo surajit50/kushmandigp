@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextRequest, NextResponse } from "next/server";
 
 const calculateBalances = (fund: any, security: { tied: number; untied: number } = { tied: 0, untied: 0 }) => {
@@ -24,9 +25,9 @@ const calculateBalances = (fund: any, security: { tied: number; untied: number }
   };
 };
 
-async function getSecurityMap() {
+async function getSecurityMap(gpProfileId?: string | null) {
   const unpaidSecurity = await db.secrutityDeposit.findMany({
-    where: { paymentstatus: "unpaid" },
+    where: withGpScope({ paymentstatus: "unpaid" }, gpProfileId),
     include: {
       PaymentDetails: {
         include: {
@@ -56,9 +57,15 @@ async function getSecurityMap() {
 
 export async function GET(req: NextRequest) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
     const [funds, securityMap] = await Promise.all([
-      db.fundAvailability.findMany({ orderBy: { createdAt: "desc" } }),
-      getSecurityMap()
+      db.fundAvailability.findMany({
+        where: withGpScope({}, gpProfileId),
+        orderBy: { createdAt: "desc" },
+      }),
+      getSecurityMap(gpProfileId)
     ]);
     
     const calculatedFunds = funds.map(fund => calculateBalances(fund, securityMap[fund.schemeName]));
@@ -73,6 +80,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { year, schemeName, openingBalanceTied, openingBalanceUntied, directReceiptTied, directReceiptUntied, autoReceiptTied, autoReceiptUntied, expenditureTied, expenditureUntied } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     const aT = parseFloat(openingBalanceTied) || 0;
     const aU = parseFloat(openingBalanceUntied) || 0;
@@ -99,10 +107,11 @@ export async function POST(req: NextRequest) {
         expenditureTied: dT,
         expenditureUntied: dU,
         expenditureTotal: dT + dU,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 
-    const securityMap = await getSecurityMap();
+    const securityMap = await getSecurityMap(gpProfileId);
     return NextResponse.json(calculateBalances(fund, securityMap[schemeName]));
   } catch (error) {
     console.error("Error creating fund detail:", error);
@@ -114,6 +123,16 @@ export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
     const { id, year, schemeName, openingBalanceTied, openingBalanceUntied, directReceiptTied, directReceiptUntied, autoReceiptTied, autoReceiptUntied, expenditureTied, expenditureUntied } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
+    const existing = await db.fundAvailability.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Fund detail not found" }, { status: 404 });
+    }
 
     const aT = parseFloat(openingBalanceTied) || 0;
     const aU = parseFloat(openingBalanceUntied) || 0;
@@ -144,7 +163,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    const securityMap = await getSecurityMap();
+    const securityMap = await getSecurityMap(existing.gpProfileId || gpProfileId);
     return NextResponse.json(calculateBalances(fund, securityMap[schemeName]));
   } catch (error) {
     console.error("Error updating fund detail:", error);
@@ -156,7 +175,13 @@ export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
     if (!id) return NextResponse.json({ error: "Missing fund ID" }, { status: 400 });
+    const existing = await db.fundAvailability.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) return NextResponse.json({ error: "Fund detail not found" }, { status: 404 });
     await db.fundAvailability.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

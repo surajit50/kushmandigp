@@ -1,9 +1,15 @@
 import { db } from "@/lib/db";
-import { NextResponse } from "next/server";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+
     const holidays = await db.holiday.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: {
         date: "asc",
       },

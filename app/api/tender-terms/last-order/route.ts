@@ -1,12 +1,14 @@
 // app/api/tender-terms/last-order/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { TermCategory } from "@prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
+    const gpProfileId = await getActiveGpProfileId(searchParams.get('gpProfileId'));
 
     if (!category || !Object.values(TermCategory).includes(category as TermCategory)) {
       return NextResponse.json(
@@ -16,7 +18,7 @@ export async function GET(request: NextRequest) {
     }
 
     const lastTerm = await db.tenderTerms.findFirst({
-      where: { category: category as TermCategory },
+      where: withGpScope({ category: category as TermCategory }, gpProfileId),
       orderBy: { order: 'desc' },
       select: { order: true }
     });

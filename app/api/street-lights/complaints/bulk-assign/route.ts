@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { z } from "zod";
 
 const BulkAssignSchema = z.object({
@@ -10,6 +11,7 @@ const BulkAssignSchema = z.object({
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const parsed = BulkAssignSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -23,9 +25,9 @@ export async function POST(req: Request) {
 
     // Bulk update complaints
     const result = await db.streetLightComplaint.updateMany({
-      where: {
+      where: withGpScope({
         id: { in: complaintIds },
-      },
+      }, gpProfileId),
       data: {
         status: "WORK_ORDER_ISSUED",
         assignedAgencyId,

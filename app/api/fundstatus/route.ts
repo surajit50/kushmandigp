@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextRequest, NextResponse } from "next/server";
 
 const getFinancialYear = (date: Date) => {
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
     const yearParam = searchParams.get("year");
     const sortBy = searchParams.get("sortBy") || "nit";
     const order = searchParams.get("order") || "asc";
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     const currentFY = getFinancialYear(new Date());
     const effectiveYear = yearParam ?? currentFY;
@@ -73,12 +75,12 @@ export async function GET(req: NextRequest) {
       db.nitDetails
         .findMany({
           distinct: ["memoNumber"],
-          where: {
+          where: withGpScope({
             memoDate: {
               gte: startDate,
               lte: endDate,
             },
-          },
+          }, gpProfileId),
           select: { memoNumber: true },
           orderBy: { memoNumber: "asc" },
         })
@@ -91,6 +93,7 @@ export async function GET(req: NextRequest) {
       db.nitDetails
         .findMany({
           distinct: ["memoDate"],
+          where: withGpScope({}, gpProfileId),
           select: { memoDate: true },
         })
         .then((dates) => {
@@ -104,6 +107,7 @@ export async function GET(req: NextRequest) {
       db.approvedActionPlanDetails
         .findMany({
           distinct: ["schemeName"],
+          where: withGpScope({}, gpProfileId),
           select: { schemeName: true },
           orderBy: { schemeName: "asc" },
         })
@@ -116,6 +120,7 @@ export async function GET(req: NextRequest) {
       db.approvedActionPlanDetails
         .findMany({
           distinct: ["fundType"],
+          where: withGpScope({}, gpProfileId),
           select: { fundType: true },
           orderBy: { fundType: "asc" },
         })
@@ -136,7 +141,7 @@ export async function GET(req: NextRequest) {
     };
 
     const works = await db.worksDetail.findMany({
-      where: {
+      where: withGpScope({
         ...dateFilter,
         ...(parsedNit !== undefined && {
           nitDetails: { memoNumber: parsedNit },
@@ -148,7 +153,7 @@ export async function GET(req: NextRequest) {
           ApprovedActionPlanDetails: { fundType: fundType },
         }),
         tenderStatus: { in: ["AOC"] },
-      },
+      }, gpProfileId),
       orderBy: [
         orderBy,
         { workslno: "asc" },

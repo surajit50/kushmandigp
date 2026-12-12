@@ -1,13 +1,17 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ bidderId: string }> }) {
   try {
     const { bidderId } = await params
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    )
 
-    const bidder = await db.bidagency.findUnique({
-      where: { id: bidderId },
+    const bidder = await db.bidagency.findFirst({
+      where: withGpScope({ id: bidderId }, gpProfileId),
       include: {
         technicalEvelution: {
           include: {
@@ -62,10 +66,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { bidderId } = await params
     const data = await request.json()
+    const gpProfileId = await getActiveGpProfileId(data?.gpProfileId)
 
     // Find the bidder and their technical evaluation document
-    const bidder = await db.bidagency.findUnique({
-      where: { id: bidderId },
+    const bidder = await db.bidagency.findFirst({
+      where: withGpScope({ id: bidderId }, gpProfileId),
       include: {
         technicalEvelution: true,
       },

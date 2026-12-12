@@ -6,13 +6,13 @@ import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer } from "lucide-react";
 import { TubewellWorkOrderWithRelations } from "@/types";
-import { resolveGPInfo } from "@/constants/gpinfor";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 interface Props {
   workOrders: TubewellWorkOrderWithRelations[];
   allMaterials: Array<{ name: string; unit: string }>;
-  gpProfile?: { gpname?: string; gpaddress?: string };
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export const BulkWorkOrderPrint = ({
@@ -21,7 +21,9 @@ export const BulkWorkOrderPrint = ({
   gpProfile,
 }: Props) => {
   const { gpInfo: activeGp } = useActiveGP(gpProfile);
-  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (workOrders[0] as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {

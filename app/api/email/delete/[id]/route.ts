@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { v2 as cloudinary } from "cloudinary";
 
 // Configure Cloudinary
@@ -15,9 +16,10 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId();
     // Get email with attachments
-    const email = await db.email.findUnique({
-      where: { id },
+    const email = await db.email.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: { attachments: true },
     });
 

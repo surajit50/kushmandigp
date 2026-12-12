@@ -9,7 +9,7 @@ import {
   rectangle,
 } from "@pdfme/schemas";
 import { formatDate } from "@/utils/utils";
-import { gpname } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 import type { Template } from "@pdfme/common";
 
 async function loadTemplate(request: NextRequest): Promise<Template> {
@@ -32,7 +32,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     // Load template first
-    const template = await loadTemplate(req);
+    const [template, gpInfo] = await Promise.all([
+      loadTemplate(req),
+      getActiveGPProfile(body?.gpProfileId),
+    ]);
 
     // Format dates
     const nitDate = new Date(body.nitDate);
@@ -47,7 +50,7 @@ export async function POST(req: NextRequest) {
     // Prepare input data
     const inputs = [
       {
-        gpname: gpname,
+        gpname: gpInfo.gpname,
         nitDetails: nitDetails,
         nitDate: nitDateFormatted,
         workOrderNumber: body.workOrderNumber,

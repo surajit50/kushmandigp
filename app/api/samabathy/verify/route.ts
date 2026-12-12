@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 const SANCTION_AMOUNT = 2000;
 
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const { id, ids, action } = body;
+  const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
   // ✅ Normalize input
   const targetIds: string[] = ids || (id ? [id] : []);
@@ -36,8 +38,8 @@ export async function POST(req: Request) {
 
       for (const appId of targetIds) {
         const result = await db.$transaction(async (tx) => {
-          const existing = await tx.samabyathiApplication.findUnique({
-            where: { id: appId },
+          const existing = await tx.samabyathiApplication.findFirst({
+            where: withGpScope({ id: appId }, gpProfileId),
           });
 
           if (!existing) throw new Error("Application not found");
@@ -46,7 +48,10 @@ export async function POST(req: Request) {
             return existing; // skip already approved
           }
 
+          const appGpId = existing.gpProfileId || gpProfileId;
+
           const totalRemainingData = await tx.allotment.aggregate({
+            where: withGpScope({}, appGpId),
             _sum: { remaining: true },
           });
 
@@ -59,7 +64,7 @@ export async function POST(req: Request) {
             let remainingToDeduct = SANCTION_AMOUNT;
 
             const allotments = await tx.allotment.findMany({
-              where: { remaining: { gt: 0 } },
+              where: withGpScope({ remaining: { gt: 0 } }, appGpId),
               orderBy: { createdAt: "asc" },
             });
 
@@ -107,7 +112,7 @@ export async function POST(req: Request) {
     // =========================
     if (action === "REJECT") {
       const updated = await db.samabyathiApplication.updateMany({
-        where: { id: { in: targetIds } },
+        where: withGpScope({ id: { in: targetIds } }, gpProfileId),
         data: { status: "REJECTED" },
       });
 

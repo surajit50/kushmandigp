@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { SAMABYATHI_CONFIG } from "@/constants/samabyathi";
 import { auth } from "@/auth";
 import { applicationSchema } from "@/lib/validation";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 async function generateApplicationNumber(tx: any) {
   const year = new Date().getFullYear().toString();
@@ -28,7 +29,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { applications } = await req.json();
+    const body = await req.json();
+    const { applications } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!Array.isArray(applications) || applications.length === 0) {
       return Response.json({ error: "No applications provided" }, { status: 400 });
@@ -69,10 +72,10 @@ export async function POST(req: Request) {
 
         // Check for existing Aadhaar
         const existing = await db.samabyathiApplication.findFirst({
-          where: {
+          where: withGpScope({
             aadhaarNumber: data.aadhaarNumber,
             status: { not: "REJECTED" },
-          },
+          }, gpProfileId),
         });
 
         if (existing) {
@@ -86,6 +89,7 @@ export async function POST(req: Request) {
           const applicationNumber = await generateApplicationNumber(tx);
           
           const totalRemainingData = await tx.allotment.aggregate({
+            where: withGpScope({}, gpProfileId),
             _sum: { remaining: true },
           });
 
@@ -96,7 +100,7 @@ export async function POST(req: Request) {
           if (totalRemaining >= sanctionAmount) {
             let remainingToDeduct = sanctionAmount;
             const allotments = await tx.allotment.findMany({
-              where: { remaining: { gt: 0 } },
+              where: withGpScope({ remaining: { gt: 0 } }, gpProfileId),
               orderBy: { createdAt: "asc" },
             });
 
@@ -127,6 +131,7 @@ export async function POST(req: Request) {
               status,
               sanctionAmount: sanction,
               userId: session?.user?.id,
+              ...(gpProfileId ? { gpProfileId } : {}),
             },
           });
         });

@@ -13,16 +13,22 @@ import {
 import { generatePDF } from "../pdfgenerator";
 import { comparativeStatementProps } from "@/types";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 const TEMPLATE_PATH = "/templates/comparativestatement.json";
 
 type PDFGeneratorProps = {
   comparativeStatement: comparativeStatementProps;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 export default function PDFGeneratorComponent({
   comparativeStatement,
+  gpProfile,
 }: PDFGeneratorProps) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (comparativeStatement as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -247,7 +253,7 @@ export default function PDFGeneratorComponent({
     } finally {
       setIsGenerating(false);
     }
-  }, [comparativeStatement, formatDate, convertNumberToWords]);
+  }, [comparativeStatement, formatDate, convertNumberToWords, gpInfo]);
 
   return (
     <div className="flex flex-col gap-3">

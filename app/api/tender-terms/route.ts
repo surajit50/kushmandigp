@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { TermCategory } from "@prisma/client";
 
 // GET - Fetch all tender terms
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
     const terms = await db.tenderTerms.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: [
         { order: "asc" },
         { createdAt: "desc" }
@@ -27,6 +32,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { category, title, content, order } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     // Validate required fields
     if (!category || !title || !content) {
@@ -50,7 +56,7 @@ export async function POST(request: NextRequest) {
     // If order is not provided, find the last order number for this category and increment it
     if (finalOrder === undefined || finalOrder === null) {
       const lastTermInCategory = await db.tenderTerms.findFirst({
-        where: { category: category as TermCategory },
+        where: withGpScope({ category: category as TermCategory }, gpProfileId),
         orderBy: { order: "desc" },
         select: { order: true }
       });
@@ -66,6 +72,7 @@ export async function POST(request: NextRequest) {
         content,
         order: finalOrder,
         isActive: true,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     });
 

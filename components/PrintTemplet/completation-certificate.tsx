@@ -6,16 +6,22 @@ import { formatDate } from "@/utils/utils";
 import { Loader2, FileCheck, AlertCircle, Printer } from "lucide-react";
 import { generatePDF } from "../pdfgenerator";
 import { CompletationCertificate } from "@/types";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 import { getPortalDomainUrl } from "@/constants";
 const templatePath = "/templates/completationcertificate.json";
 
 export default function Completationcertificate({
   paymentdetails,
+  gpProfile,
 }: {
   paymentdetails: CompletationCertificate;
+  gpProfile?: Partial<GPInfo> | null;
 }) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (paymentdetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

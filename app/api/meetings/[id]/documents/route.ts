@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/meetings/[id]/documents - Get meeting documents
 export async function GET(
@@ -15,8 +16,11 @@ export async function GET(
     }
 
     const { id } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
     const documents = await db.meetingDocument.findMany({
-      where: { meetingId: id },
+      where: withGpScope({ meetingId: id }, gpProfileId),
       include: {
         uploadedByUser: {
           select: {
@@ -64,8 +68,9 @@ export async function POST(
 
     // Check if meeting exists
     const { id } = await params;
-    const meeting = await db.meeting.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const meeting = await db.meeting.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!meeting) {
@@ -83,6 +88,7 @@ export async function POST(
     if(!session.user.id){
 return NextResponse.json({ error: "User not authenticated" }, { status: 401 });
     }
+    const resolvedGpId = meeting.gpProfileId || gpProfileId;
     // Create document
     const document = await db.meetingDocument.create({
       data: {
@@ -93,7 +99,8 @@ return NextResponse.json({ error: "User not authenticated" }, { status: 401 });
         fileUrl,
         fileKey,
         fileSize: fileSize || null,
-        uploadedBy: session.user.id
+        uploadedBy: session.user.id,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
       include: {
         uploadedByUser: {

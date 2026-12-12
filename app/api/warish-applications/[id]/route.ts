@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import type { WarishApplicationProps } from "@/types";
 
 export async function GET(
@@ -16,9 +17,13 @@ export async function GET(
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+
     // Fetch the warish application with details
-    const application = (await db.warishApplication.findUnique({
-      where: { id },
+    const application = (await db.warishApplication.findFirst({
+      where: withGpScope({ id }, gpProfileId),
       include: {
         warishDetails: true,
       },

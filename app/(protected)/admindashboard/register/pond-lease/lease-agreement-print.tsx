@@ -14,7 +14,7 @@ import { Printer, FileText, ShieldCheck } from "lucide-react";
 import { formatDate, getFinancialYear } from "@/utils/utils";
 import { differenceInYears, differenceInMonths } from "date-fns";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
-import { POND_LEASE_TERMS } from "@/constants/pond-lease-terms";
+import { getPondLeaseTerms } from "@/constants/pond-lease-terms";
 import {
   formatPondAreaAcre,
   parsePondAreaDecimal,
@@ -856,7 +856,7 @@ export function LeaseAgreementPrint({ lease, trigger }: LeaseAgreementPrintProps
                   <span style={{ fontSize: "7.5pt", fontWeight: "normal", opacity: 0.9 }}>Terms and Conditions of Lease Deed</span>
                 </div>
                 <ol className="terms-ol">
-                  {POND_LEASE_TERMS.map((term, index) => (
+                  {getPondLeaseTerms(gpInfo).map((term, index) => (
                     <li key={index}>
                       {(langMode === "bilingual" || langMode === "bengali") && (
                         <div>

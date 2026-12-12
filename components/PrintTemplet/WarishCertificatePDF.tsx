@@ -124,7 +124,9 @@ export default function WarishCertificatePDF({
   gpProfile,
 }: Props) {
   const { gpInfo: activeGp } = useActiveGP(gpProfile);
-  const gpInfo = gpProfile ? resolveGPInfo(gpProfile) : activeGp;
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (applicationDetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const router = useRouter();
 
@@ -218,6 +220,7 @@ export default function WarishCertificatePDF({
             base64: `data:application/pdf;base64,${base64}`,
             warishId: applicationDetails.id,
             digitallySigned: withSignature,
+            ...(gpInfo.id ? { gpProfileId: gpInfo.id } : {}),
           }),
         });
 

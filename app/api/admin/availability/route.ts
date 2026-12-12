@@ -1,9 +1,15 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { currentUser } from "@/lib/auth";
-export async function GET() {
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
+
+export async function GET(request: NextRequest) {
   try {
+    const gpParam = new URL(request.url).searchParams.get("gpProfileId");
+    const gpProfileId = await getActiveGpProfileId(gpParam);
+
     const availabilities = await db.serviceAvailability.findMany({
+      where: withGpScope({}, gpProfileId),
       orderBy: [{ date: "asc" }, { serviceType: "asc" }],
     })
 
@@ -24,16 +30,16 @@ export async function POST(request: NextRequest) {
             { status: 403 }
           );
         }
-    const { serviceType, date, available, capacity, maintenance, notes } = await request.json()
+    const body = await request.json()
+    const { serviceType, date, available, capacity, maintenance, notes } = body
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     // Check if availability already exists for this date and service
-    const existing = await db.serviceAvailability.findUnique({
-      where: {
-        serviceType_date: {
-          serviceType,
-          date: new Date(date),
-        },
-      },
+    const existing = await db.serviceAvailability.findFirst({
+      where: withGpScope({
+        serviceType,
+        date: new Date(date),
+      }, gpProfileId),
     })
 
     if (existing) {
@@ -48,6 +54,7 @@ export async function POST(request: NextRequest) {
         capacity,
         maintenance,
         notes,
+        ...(gpProfileId ? { gpProfileId } : {}),
         // You might want to add createdBy from session
       },
     })
@@ -60,6 +67,7 @@ export async function POST(request: NextRequest) {
         entityType: "ServiceAvailability",
         details: `Created availability for ${serviceType} on ${date}`,
         userId: cuser.id, // Replace with actual user ID from session
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
     })
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { gpcode } from "@/constants/gpinfor";
+import { getActiveGPProfile } from "@/lib/gp-context";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -72,13 +72,19 @@ export async function POST(req: NextRequest) {
       data: { publishhardcopy: result.secure_url, isPublished: true },
     });
 
+    const gpInfo = await getActiveGPProfile(nitDetails.gpProfileId);
+    const refNo = `${nitDetails.memoNumber}/${gpInfo.gpcode}/${nitDetails.memoDate.getFullYear()}`;
+
     await db.notice.create({
       data: {
-        title: `${nitDetails.memoNumber}/${gpcode}/${nitDetails.memoDate.getFullYear()}`,
-        description: "Kushmandi Gram Panchayat",
+        title: refNo,
+        description: gpInfo.gpname,
         department: "P&rd",
         type: "Tender",
-        reference: `${nitDetails.memoNumber}/${gpcode}/${nitDetails.memoDate.getFullYear()}`,
+        reference: refNo,
+        ...(gpInfo.id || nitDetails.gpProfileId
+          ? { gpProfileId: nitDetails.gpProfileId || gpInfo.id }
+          : {}),
         files: {
           create: {
             name: fileName,

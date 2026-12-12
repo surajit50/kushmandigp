@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getActiveGpProfileId, withGpScope } from '@/lib/gp-context';
 import { z } from 'zod';
 
 // Validation schema
@@ -23,11 +24,12 @@ export async function POST(request: NextRequest) {
     }
 
     const { bidId, newAmount, workId } = validation.data;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     // Check if the work exists and is in the correct status
-    const work = await db.worksDetail.findUnique({
-      where: { id: workId },
-      select: { tenderStatus: true }
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
+      select: { tenderStatus: true, gpProfileId: true }
     });
 
     if (!work) {
@@ -41,6 +43,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Work is not in financial evaluation status' },
         { status: 400 }
+      );
+    }
+
+    const existingBid = await db.bidagency.findFirst({
+      where: withGpScope({ id: bidId }, work.gpProfileId || gpProfileId),
+      select: { id: true },
+    });
+
+    if (!existingBid) {
+      return NextResponse.json(
+        { error: 'Bid not found' },
+        { status: 404 }
       );
     }
 

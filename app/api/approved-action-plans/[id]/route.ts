@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: any
 ) {
   try {
@@ -12,7 +13,13 @@ export async function GET(
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
     }
 
-    const plan = await db.approvedActionPlanDetails.findUnique({ where: { id } });
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+
+    const plan = await db.approvedActionPlanDetails.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+    });
     if (!plan) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -35,7 +42,19 @@ export async function PATCH(
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
     }
 
-    const data = await request.json();
+    const body = await request.json();
+    const { gpProfileId: bodyGpId, ...data } = body;
+    const gpProfileId = await getActiveGpProfileId(
+      bodyGpId || new URL(request.url).searchParams.get("gpProfileId")
+    );
+
+    const existing = await db.approvedActionPlanDetails.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
     const updatedPlan = await db.approvedActionPlanDetails.update({
       where: { id },

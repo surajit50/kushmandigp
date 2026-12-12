@@ -132,7 +132,7 @@
       {
         "name": "gp_addr",
         "type": "text",
-        "content": "{{blockname}} Block, {{district}}, West Bengal – 733126",
+        "content": "{{blockname}} Block, {{district}}, {{state}}{{pincodeSuffix}}",
         "position": {
           "x": 34,
           "y": 22.5
@@ -1544,7 +1544,7 @@
       {
         "name": "agencydetails",
         "type": "text",
-        "content": "{{gpnameinshort}}, {{gpaddress}}, West Bengal",
+        "content": "{{gpnameinshort}}, {{gpaddress}}, {{state}}",
         "position": {
           "x": 62.5,
           "y": 156

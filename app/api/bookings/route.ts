@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 import type { BookingStatus, ServiceType } from "@prisma/client"
 
 const MAX_DAILY_CAPACITY = 3
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest) {
     // Verify user exists
     const userExists = await db.user.findUnique({
       where: { id: validatedData.userId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, gpProfileId: true },
     })
 
     if (!userExists) {
@@ -138,6 +139,10 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       )
     }
+
+    const gpProfileId = await getActiveGpProfileId(
+      requestData?.gpProfileId || userExists.gpProfileId,
+    )
 
     // Verify employee exists if provided
     if (validatedData.employeeId) {
@@ -173,6 +178,7 @@ export async function POST(request: NextRequest) {
         date: bookingDateObj,
         capacity: MAX_DAILY_CAPACITY,
         booked: 0,
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
       update: {},
     })
@@ -205,6 +211,7 @@ export async function POST(request: NextRequest) {
           isPaid: false,
           isDeposited: false,
           notes: validatedData.notes,
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       }),
       db.serviceAvailability.update({
@@ -301,14 +308,13 @@ export async function GET(request: NextRequest) {
     }
 
     bookingDate.setHours(0, 0, 0, 0)
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"))
 
-    const availability = await db.serviceAvailability.findUnique({
-      where: {
-        serviceType_date: {
-          serviceType: serviceType as ServiceType,
-          date: bookingDate,
-        },
-      },
+    const availability = await db.serviceAvailability.findFirst({
+      where: withGpScope({
+        serviceType: serviceType as ServiceType,
+        date: bookingDate,
+      }, gpProfileId),
     })
 
     const availableSlots = availability ? availability.capacity - availability.booked : MAX_DAILY_CAPACITY
@@ -336,7 +342,9 @@ export async function GET(request: NextRequest) {
 // PUT endpoint to update booking status (for admin/employee use)
 export async function PUT(request: NextRequest) {
   try {
-    const { bookingId, status, notes } = await request.json()
+    const body = await request.json()
+    const { bookingId, status, notes } = body
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId)
 
     if (!bookingId || !status) {
       return NextResponse.json(
@@ -357,6 +365,21 @@ export async function PUT(request: NextRequest) {
           message: "Invalid status",
         },
         { status: 400 },
+      )
+    }
+
+    const existingBooking = await db.booking.findFirst({
+      where: withGpScope({ id: bookingId }, gpProfileId),
+      select: { id: true },
+    })
+
+    if (!existingBooking) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Booking not found",
+        },
+        { status: 404 },
       )
     }
 

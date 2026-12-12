@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/street-lights/next-id?mouzaId=xxx
 // Returns the next auto-generated Light ID for preview before form submission
@@ -7,18 +8,21 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const mouzaId = searchParams.get("mouzaId");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (!mouzaId) {
       return NextResponse.json({ error: "mouzaId is required" }, { status: 400 });
     }
 
-    const mouza = await db.mouzaMaster.findUnique({ where: { id: mouzaId } });
+    const mouza = await db.mouzaMaster.findFirst({
+      where: withGpScope({ id: mouzaId }, gpProfileId),
+    });
     if (!mouza) {
       return NextResponse.json({ error: "Mouza not found" }, { status: 404 });
     }
 
     const existingLights = await db.streetLight.findMany({
-      where: { mouzaId },
+      where: withGpScope({ mouzaId }, mouza.gpProfileId || gpProfileId),
       select: { lightId: true },
     });
 

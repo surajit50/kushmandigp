@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { TermCategory } from "@prisma/client";
 
 // GET - Fetch a specific tender term
@@ -9,8 +10,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const term = await db.tenderTerms.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const term = await db.tenderTerms.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!term) {
@@ -38,11 +42,12 @@ export async function PUT(
   try {
     const body = await request.json();
     const { category, title, content, order, isActive } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     // Check if term exists
     const { id } = await params;
-    const existingTerm = await db.tenderTerms.findUnique({
-      where: { id },
+    const existingTerm = await db.tenderTerms.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!existingTerm) {
@@ -97,11 +102,13 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json();
+    const { gpProfileId: bodyGpId, ...updateBody } = body;
+    const gpProfileId = await getActiveGpProfileId(bodyGpId);
 
     // Check if term exists
     const { id } = await params;
-    const existingTerm = await db.tenderTerms.findUnique({
-      where: { id },
+    const existingTerm = await db.tenderTerms.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!existingTerm) {
@@ -114,7 +121,7 @@ export async function PATCH(
     // Update the term with provided fields
     const updatedTerm = await db.tenderTerms.update({
       where: { id },
-      data: body,
+      data: updateBody,
     });
 
     return NextResponse.json(updatedTerm);
@@ -135,8 +142,11 @@ export async function DELETE(
   try {
     // Check if term exists
     const { id } = await params;
-    const existingTerm = await db.tenderTerms.findUnique({
-      where: { id },
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const existingTerm = await db.tenderTerms.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!existingTerm) {

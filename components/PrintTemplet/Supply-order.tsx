@@ -10,6 +10,7 @@ import type { Font } from "@pdfme/common";
 import { getWorkOrderForwardList } from "@/constants";
 import { formatDate } from "@/utils/utils";
 import { getworklenthbynitno } from "@/lib/auth";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/supplyorder.json";
 
@@ -25,12 +26,20 @@ const customFonts: Font = {
 
 type WorkOrderCertificatePDFProps = {
   workOrderDetails: Workorderdetails;
+  gpProfile?: Partial<GPInfo> | null;
 };
 
 export default function SupplyOrder({
   workOrderDetails,
+  gpProfile,
 }: WorkOrderCertificatePDFProps) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ??
+      (workOrderDetails as any)?.gpProfile ??
+      (workOrderDetails.Bidagency?.WorksDetail as any)?.gpProfile ??
+      activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const getNitYear = (): number => {

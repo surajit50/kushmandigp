@@ -5,10 +5,15 @@ import {
 import { NextResponse } from "next/server";
 import { createEarnestMoneyRegisterEntry } from "@/lib/earnest-money";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(req.url).searchParams.get("gpProfileId")
+    );
     const emds = await db.earnestMoneyRegister.findMany({
+      where: withGpScope({}, gpProfileId),
       include: {
         bidderName: {
           include: {
@@ -101,6 +106,19 @@ export async function POST(req: Request) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const bidder = await db.bidagency.findFirst({
+      where: withGpScope({ id: bidderId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!bidder) {
+      return NextResponse.json(
+        { error: "Bidder not found." },
+        { status: 404 }
+      );
+    }
+
     const entry = await createEarnestMoneyRegisterEntry({
       bidderId,
       paymentMethod,
@@ -110,6 +128,14 @@ export async function POST(req: Request) {
       receiptDate,
       remarks,
     });
+
+    const resolvedGpId = bidder.gpProfileId || gpProfileId;
+    if (resolvedGpId && entry?.id && !entry.gpProfileId) {
+      await db.earnestMoneyRegister.update({
+        where: { id: entry.id },
+        data: { gpProfileId: resolvedGpId },
+      });
+    }
 
     return NextResponse.json(entry, { status: 201 });
   } catch (error) {

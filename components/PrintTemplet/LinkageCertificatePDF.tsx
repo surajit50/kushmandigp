@@ -291,7 +291,7 @@ export default function LinkageCertificatePDF({
         : "",
       applicationDetails.applicantBlock ? `${applicationDetails.applicantBlock} Block` : "",
       applicationDetails.applicantDistrict ? `${applicationDetails.applicantDistrict} District` : "",
-      "West Bengal",
+      gpInfo.state || "West Bengal",
     ]
       .filter(Boolean)
       .join(", ");
@@ -378,6 +378,7 @@ export default function LinkageCertificatePDF({
             base64: `data:application/pdf;base64,${base64}`,
             applicationId: applicationDetails.id,
             digitallySigned: withSignature,
+            ...(gpInfo.id ? { gpProfileId: gpInfo.id } : {}),
           }),
         });
       }

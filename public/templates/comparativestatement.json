@@ -262,7 +262,7 @@
       {
         "name": "field6",
         "type": "text",
-        "content": "Tender Inviting Authority: NO 4 HARSURA GRAM PANCHAYAT, Vill-Suhari, PO-Rampur, PS-Tapan",
+        "content": "Tender Inviting Authority: {{gpnameUpper}}, {{gpaddress}}",
         "position": {
           "x": 10,
           "y": 21.7

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function POST(request: Request) {
@@ -31,9 +32,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     // First, find the work order details with related data
-    const workOrderDetail = await db.workorderdetails.findUnique({
-      where: { id: workOrderId },
+    const workOrderDetail = await db.workorderdetails.findFirst({
+      where: withGpScope({ id: workOrderId }, gpProfileId),
       include: {
         Bidagency: {
           include: {
@@ -53,6 +56,8 @@ export async function POST(request: Request) {
       );
     }
 
+    const resolvedGpId = workOrderDetail.gpProfileId || gpProfileId;
+
     // Create work order cancellation record
     const cancellation = await db.workOrderCancellation.create({
       data: {
@@ -62,6 +67,7 @@ export async function POST(request: Request) {
         remarks,
         documents,
         status: "PENDING",
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 

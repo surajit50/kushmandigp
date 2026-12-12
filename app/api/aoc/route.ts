@@ -1,9 +1,12 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
-    const { workId, bidId, aocMemoNumber, aocMemoDate, bidAmount } = await request.json();
+    const body = await request.json();
+    const { workId, bidId, aocMemoNumber, aocMemoDate, bidAmount } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!workId || !bidId || !aocMemoNumber || !aocMemoDate  || !bidAmount) {
       return NextResponse.json(
@@ -12,6 +15,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!work) {
+      return NextResponse.json(
+        { error: "Work not found" },
+        { status: 404 }
+      );
+    }
+
+    const resolvedGpId = work.gpProfileId || gpProfileId;
+
     const aoc = await db.aOC.create({
       data: {
         worksDetailId: workId,
@@ -19,6 +36,7 @@ export async function POST(request: NextRequest) {
         aocmenonumber: aocMemoNumber,
         bidAmount: bidAmount,
         aocordeermemodate: new Date(aocMemoDate),
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 

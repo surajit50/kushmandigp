@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 interface ExcelRow {
   financialYear: string;
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;
+    const gpProfileId = await getActiveGpProfileId(
+      formData.get("gpProfileId") as string | null
+    );
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
@@ -64,11 +68,11 @@ export async function POST(request: Request) {
 
     // Second pass: Check for existing activity codes in database
     const existingActivityCodes = await db.approvedActionPlanDetails.findMany({
-      where: {
+      where: withGpScope({
         activityCode: {
           in: Array.from(processedActivityCodes),
         },
-      },
+      }, gpProfileId),
       select: {
         activityCode: true,
       },
@@ -127,6 +131,7 @@ export async function POST(request: Request) {
           scFund: scFund,
           stFund: stFund,
           isPublish: false, // Default to false for new uploads
+          ...(gpProfileId ? { gpProfileId } : {}),
         },
       });
     }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function POST(
   request: NextRequest,
@@ -7,21 +8,27 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const term = await db.tenderTerms.findUnique({ where: { id } });
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
+    const term = await db.tenderTerms.findFirst({
+      where: withGpScope({ id }, gpProfileId),
+    });
 
     if (!term) {
       return NextResponse.json({ message: "Term not found" }, { status: 404 });
     }
 
+    const resolvedGpId = term.gpProfileId || gpProfileId;
     const baseName = term.title.trim() || "Tender Term";
     let nextTitle = `${baseName} (Copy)`;
     let counter = 1;
 
     while (true) {
       const existing = await db.tenderTerms.findFirst({
-        where: {
+        where: withGpScope({
           title: nextTitle,
-        },
+        }, resolvedGpId),
       });
       if (!existing) break;
       counter += 1;
@@ -35,6 +42,7 @@ export async function POST(
         content: term.content,
         order: term.order,
         isActive: term.isActive,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       },
     });
 

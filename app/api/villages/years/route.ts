@@ -1,15 +1,27 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db"; // Adjust path to your Prisma client
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
-export async function GET() {
-  const years = await db.yeardatas.findMany({ orderBy: { yeardata: "asc" } });
+export async function GET(req: Request) {
+  const gpProfileId = await getActiveGpProfileId(
+    new URL(req.url).searchParams.get("gpProfileId")
+  );
+  const years = await db.yeardatas.findMany({
+    where: withGpScope({}, gpProfileId),
+    orderBy: { yeardata: "asc" },
+  });
   return NextResponse.json(years);
 }
 export async function POST(req: Request) {
   try {
-    const { year } = await req.json();
+    const body = await req.json();
+    const { year } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
     const newYear = await db.yeardatas.create({
-      data: { yeardata: year }
+      data: {
+        yeardata: year,
+        ...(gpProfileId ? { gpProfileId } : {}),
+      }
     });
     return NextResponse.json(newYear, { status: 201 });
   } catch (error) {

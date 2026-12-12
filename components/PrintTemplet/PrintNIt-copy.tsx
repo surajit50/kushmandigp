@@ -8,6 +8,7 @@ import { generatePDF } from "../pdfgeneratortwo";
 import { fetchnitdetailsType } from "@/types/nitDetails";
 import { formatDate, formatDateTimeCustom } from "@/utils/utils";
 import { getTenderForwardedTo, getTenderTerms } from "@/constants/tenderterm";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 
 // Type definitions
@@ -62,10 +63,15 @@ const DEFAULT_COMPLETION_DAYS = "30 days";
 
 export const NITCopy = ({
   nitdetails,
+  gpProfile,
 }: {
   nitdetails: fetchnitdetailsType;
+  gpProfile?: Partial<GPInfo> | null;
 }) => {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (nitdetails as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [tenderTerms, setTenderTerms] = useState<TenderTerm[]>([]);
   const [isLoadingTerms, setIsLoadingTerms] = useState(true);
@@ -325,12 +331,12 @@ export const NITCopy = ({
         ["Financial Bid Opening Date", "To be Notified later on"],
         [
           "Place of Opening Bids",
-          "Office of The  Gram Panchayat.",
+          `Office of ${gpInfo.gpname}.`,
         ],
         ["Validity of Bids", DEFAULT_VALIDITY_DAYS],
       ],
     };
-  }, [nitdetails, finalTermsByCategory, generateWorkItems, formatTermsForPDF]);
+  }, [nitdetails, finalTermsByCategory, generateWorkItems, formatTermsForPDF, gpInfo]);
 
   // Handle PDF generation
   const handleGeneratePDF = useCallback(async () => {
@@ -392,6 +398,7 @@ export const NITCopy = ({
     isLoadingTemplates,
     generatePDFInput,
     nitdetails.nitCount,
+    gpInfo,
   ]);
 
   const isLoading = isLoadingTerms || isLoadingTemplates;

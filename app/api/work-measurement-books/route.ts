@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const workId = searchParams.get("workId");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     const whereClause: any = {
       userId: session.user.id,
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     const rows = await db.workMeasurementBook.findMany({
-      where: whereClause,
+      where: withGpScope(whereClause, gpProfileId),
       orderBy: {
         orderIndex: "asc",
       },
@@ -98,12 +100,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!work) {
+      return NextResponse.json({ error: "Work not found" }, { status: 404 });
+    }
+
+    const resolvedGpId = work.gpProfileId || gpProfileId;
+
     // 🟢 Delete all existing entries for this work before inserting new ones
     await db.workMeasurementBook.deleteMany({
-      where: {
+      where: withGpScope({
         userId: userId,
         workDetailId: workId,
-      },
+      }, resolvedGpId),
     });
 
     // Create new MB entries
@@ -127,6 +141,7 @@ export async function POST(request: NextRequest) {
         remarks: entry.remarks || null,
         orderIndex: index,
         status: "DRAFT",
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
       })),
     });
 
@@ -155,6 +170,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const { entries } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!entries || !Array.isArray(entries) || entries.length === 0) {
       return NextResponse.json({ error: "Missing entries" }, { status: 400 });
@@ -162,8 +178,8 @@ export async function PUT(request: NextRequest) {
 
     // Process updates in transaction
     const updatePromises = entries.map((entry: any) =>
-      db.workMeasurementBook.update({
-        where: { id: entry.id },
+      db.workMeasurementBook.updateMany({
+        where: withGpScope({ id: entry.id }, gpProfileId),
         data: {
           mbNumber: entry.mbNumber,
           mbPageNumber: entry.mbPageNumber,
@@ -204,9 +220,22 @@ export async function DELETE(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get("id");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (!id) {
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
+    }
+
+    const existing = await db.workMeasurementBook.findFirst({
+      where: withGpScope({
+        id: id,
+        userId: session.user.id,
+      }, gpProfileId),
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "MB entry not found" }, { status: 404 });
     }
 
     await db.workMeasurementBook.delete({

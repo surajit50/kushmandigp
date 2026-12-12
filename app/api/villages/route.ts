@@ -1,10 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    )
+
     // Get all unique villages (distinct by lgdcode)
     const villages = await db.villageInfo.findMany({
+      where: withGpScope({}, gpProfileId),
       select: {
         id: true,
         name: true,
@@ -28,6 +34,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { name, lgdcode, jlno } = body
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId)
 
     // Validate required fields
     if (!name || !lgdcode || !jlno) {
@@ -38,21 +45,24 @@ export async function POST(request: NextRequest) {
 
     // Find or create year record
     let yearRecord = await db.yeardatas.findFirst({
-      where: { yeardata: currentYear },
+      where: withGpScope({ yeardata: currentYear }, gpProfileId),
     })
 
     if (!yearRecord) {
       yearRecord = await db.yeardatas.create({
-        data: { yeardata: currentYear },
+        data: {
+          yeardata: currentYear,
+          ...(gpProfileId ? { gpProfileId } : {}),
+        },
       })
     }
 
     // Check if village with same LGD code already exists for the current year
     const existingVillageByLGD = await db.villageInfo.findFirst({
-      where: {
+      where: withGpScope({
         lgdcode: Number(lgdcode),
         yeardatasId: yearRecord.id,
-      },
+      }, gpProfileId),
     })
 
     if (existingVillageByLGD) {
@@ -64,10 +74,10 @@ export async function POST(request: NextRequest) {
 
     // Check if village with same JL number already exists for the current year
     const existingVillageByJL = await db.villageInfo.findFirst({
-      where: {
+      where: withGpScope({
         jlno: Number(jlno),
         yeardatasId: yearRecord.id,
-      },
+      }, gpProfileId),
     })
 
     if (existingVillageByJL) {
@@ -85,6 +95,7 @@ export async function POST(request: NextRequest) {
         jlno: Number(jlno),
         yeardatasId: yearRecord.id,
         isDraft: true, // Start as draft
+        ...(gpProfileId ? { gpProfileId } : {}),
       },
       select: {
         id: true,

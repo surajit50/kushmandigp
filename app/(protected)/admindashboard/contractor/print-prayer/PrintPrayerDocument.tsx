@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/use-toast";
 import { generatePDF } from "@/components/pdfgenerator";
 import { formatDate } from "@/utils/utils";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 
 type PrayerType =
   | "BILL_PRAYER"
@@ -47,6 +48,7 @@ interface PrintPrayerDocumentProps {
   securityDepositAmount: number | null;
   activityCode: string;
   emdAmount: number | null;
+  gpProfile?: Partial<GPInfo> | null;
 }
 
 export default function PrintPrayerDocument({
@@ -63,8 +65,10 @@ export default function PrintPrayerDocument({
   securityDepositAmount,
   emdAmount,
   activityCode,
+  gpProfile,
 }: PrintPrayerDocumentProps) {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(gpProfile ?? activeGp);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -177,7 +181,7 @@ export default function PrintPrayerDocument({
         ];
       }
 
-      const pdf = await generatePDF(templatePath, inputs);
+      const pdf = await generatePDF(templatePath, inputs, gpInfo);
 
       // Handle PDF buffer properly
       const pdfBuffer = pdf instanceof Uint8Array ? pdf : (pdf as any).buffer;

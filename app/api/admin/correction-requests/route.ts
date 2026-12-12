@@ -1,16 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 /**
  * GET /api/admin/correction-requests
  * Fetches all correction requests grouped by status
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
     try {
+        const gpProfileId = await getActiveGpProfileId(
+            new URL(request.url).searchParams.get("gpProfileId")
+        );
+
         // Fetch all requests with different statuses in parallel
         const [pendingRequests, approvedRequests, rejectedRequests, stats] = await Promise.all([
             db.warishModificationRequest.findMany({
-                where: { status: "pending" },
+                where: withGpScope({ status: "pending" }, gpProfileId),
                 orderBy: { requestedDate: "desc" },
                 include: {
                     warishApplication: {
@@ -23,7 +28,7 @@ export async function GET() {
                 },
             }),
             db.warishModificationRequest.findMany({
-                where: { status: "approved" },
+                where: withGpScope({ status: "approved" }, gpProfileId),
                 orderBy: { reviewedDate: "desc" },
                 take: 20,
                 include: {
@@ -37,7 +42,7 @@ export async function GET() {
                 },
             }),
             db.warishModificationRequest.findMany({
-                where: { status: "rejected" },
+                where: withGpScope({ status: "rejected" }, gpProfileId),
                 orderBy: { reviewedDate: "desc" },
                 take: 20,
                 include: {
@@ -52,6 +57,7 @@ export async function GET() {
             }),
             db.warishModificationRequest.groupBy({
                 by: ["status"],
+                where: withGpScope({}, gpProfileId),
                 _count: {
                     status: true,
                 },

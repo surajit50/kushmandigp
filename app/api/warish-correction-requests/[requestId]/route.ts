@@ -1,11 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context"
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ requestId: string }> }) {
   try {
     const { requestId } = await params
     const body = await req.json()
     const { approve, reviewedBy, reviewComments } = body
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId)
 
     if (typeof approve !== "boolean" || !reviewedBy) {
       return NextResponse.json(
@@ -17,8 +19,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
       )
     }
 
-    const request = await db.warishModificationRequest.findUnique({
-      where: { id: requestId },
+    const request = await db.warishModificationRequest.findFirst({
+      where: withGpScope({ id: requestId }, gpProfileId),
     })
 
     if (!request) {

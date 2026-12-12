@@ -41,7 +41,12 @@ export function applyGPPlaceholdersInPlace(
   }
   const gp = resolveGPInfo(gpProfile);
   const district = gp.district || "Dakshin Dinajpur";
+  const state = gp.state || "West Bengal";
+  const pincode = gp.pincode ? String(gp.pincode).trim() : "";
+  const pincodeSuffix = pincode ? ` - ${pincode}` : "";
   const postOffice = gp.postOffice || gp.gpnameinshort;
+  const policeStation = gp.policeStation || gp.blockname;
+  const subDivision = gp.subDivision || "";
   const domainUrl = getPortalDomainUrl(gp).replace(/\/$/, "");
 
   const replacements: Record<string, string> = {
@@ -56,7 +61,13 @@ export function applyGPPlaceholdersInPlace(
     "{{blocknameUpper}}": gp.blockname.toUpperCase(),
     "{{district}}": district,
     "{{districtUpper}}": district.toUpperCase(),
+    "{{state}}": state,
+    "{{stateUpper}}": state.toUpperCase(),
+    "{{pincode}}": pincode,
+    "{{pincodeSuffix}}": pincodeSuffix,
     "{{postOffice}}": postOffice,
+    "{{policeStation}}": policeStation,
+    "{{subDivision}}": subDivision,
     "{{nameinprodhan}}": gp.nameinprodhan,
     "{{domainUrl}}": domainUrl,
   };

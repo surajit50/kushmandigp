@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 interface SeedRequest {
   count?: number;
   clear?: boolean;
+  gpProfileId?: string;
 }
 
 // Sample Data
@@ -47,7 +49,7 @@ function generateDate(days = 365) {
 }
 
 // MAIN SEED FUNCTION
-async function seedApplications(count: number) {
+async function seedApplications(count: number, gpProfileId?: string | null) {
   const batchSize = 100;
 
   for (let i = 0; i < count; i += batchSize) {
@@ -65,7 +67,8 @@ async function seedApplications(count: number) {
         Math.floor(Math.random() * 3)
       ],
 
-      sanctionAmount: 2000
+      sanctionAmount: 2000,
+      ...(gpProfileId ? { gpProfileId } : {}),
     }));
 
     await prisma.samabyathiApplication.createMany({
@@ -83,13 +86,14 @@ export async function POST(req: NextRequest) {
 
     const count = body.count ?? 500;
     const clear = body.clear ?? false;
+    const gpProfileId = await getActiveGpProfileId(body.gpProfileId);
 
     if (clear) {
-      await prisma.musterRoll.deleteMany();
-      await prisma.samabyathiApplication.deleteMany();
+      await prisma.musterRoll.deleteMany({ where: withGpScope({}, gpProfileId) });
+      await prisma.samabyathiApplication.deleteMany({ where: withGpScope({}, gpProfileId) });
     }
 
-    await seedApplications(count);
+    await seedApplications(count, gpProfileId);
 
     return NextResponse.json({
       success: true,

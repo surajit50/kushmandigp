@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET() {
   try {
+    const gpProfileId = await getActiveGpProfileId();
     const emails = await db.email.findMany({
+      where: withGpScope({}, gpProfileId),
       select: {
         to: true,
         cc: true,

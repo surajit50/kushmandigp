@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
@@ -12,12 +13,13 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const latest = searchParams.get("latest");
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
     if (latest === "true") {
       const billAbstract = await db.workBillAbstract.findFirst({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
-        },
+        }, gpProfileId),
         orderBy: {
           createdAt: "desc",
         },
@@ -33,10 +35,10 @@ export async function GET(request: NextRequest) {
 
       if (workId) {
         const billAbstract = await db.workBillAbstract.findFirst({
-          where: {
+          where: withGpScope({
             userId: session.user.id,
             worksDetailId: workId,
-          },
+          }, gpProfileId),
           include: {
             entries: true,
           },
@@ -52,9 +54,9 @@ export async function GET(request: NextRequest) {
       }
 
       const billAbstracts = await db.workBillAbstract.findMany({
-        where: {
+        where: withGpScope({
           userId: session.user.id,
-        },
+        }, gpProfileId),
         include: {
           entries: true,
         },
@@ -108,11 +110,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id: workId }, gpProfileId),
+      select: { id: true, gpProfileId: true },
+    });
+
+    if (!work) {
+      return NextResponse.json(
+        { error: "Work not found" },
+        { status: 404 }
+      );
+    }
+
+    const resolvedGpId = work.gpProfileId || gpProfileId;
+
     // Generate bill number
     const billCount = await db.workBillAbstract.count({
-      where: {
+      where: withGpScope({
         userId: session.user.id,
-      },
+      }, resolvedGpId),
     });
     const billNumber = `BILL-${billCount + 1}`;
 
@@ -129,6 +146,7 @@ export async function POST(request: NextRequest) {
         contractualDeduction: contractualDeduction || 0,
         actualValue: actualValue || 0,
         grossBillAmount: grossBillAmount || 0,
+        ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
         entries: {
           create: entries.map((entry: any) => ({
             mbNumber: entry.mbNumber,
@@ -142,6 +160,7 @@ export async function POST(request: NextRequest) {
             estimateItemId: entry.estimateItemId || null,
             subItemId: entry.subItemId || null,
             mbEntryId: entry.mbEntryId || null,
+            ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
           })),
         },
       },
@@ -200,11 +219,13 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
+
     const existing = await db.workBillAbstract.findFirst({
-      where: {
+      where: withGpScope({
         id,
         userId: session.user.id,
-      },
+      }, gpProfileId),
       include: { entries: true },
     });
 
@@ -214,6 +235,8 @@ export async function PATCH(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    const resolvedGpId = existing.gpProfileId || gpProfileId;
 
     const results = await db.$transaction([
       db.workBillAbstractEntry.deleteMany({
@@ -242,6 +265,7 @@ export async function PATCH(request: NextRequest) {
               estimateItemId: entry.estimateItemId || null,
               subItemId: entry.subItemId || null,
               mbEntryId: entry.mbEntryId || null,
+              ...(resolvedGpId ? { gpProfileId: resolvedGpId } : {}),
             })),
           },
         },

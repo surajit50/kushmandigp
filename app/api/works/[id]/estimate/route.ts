@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function PATCH(
   req: NextRequest,
@@ -21,14 +22,15 @@ export async function PATCH(
 
     const body = await req.json();
     const { estimateDocument } = body;
+    const gpProfileId = await getActiveGpProfileId(body?.gpProfileId);
 
     if (!estimateDocument) {
       return new NextResponse("Estimate document URL is required", { status: 400 });
     }
 
     // Check if work exists
-    const work = await db.worksDetail.findUnique({
-      where: { id },
+    const work = await db.worksDetail.findFirst({
+      where: withGpScope({ id }, gpProfileId),
     });
 
     if (!work) {

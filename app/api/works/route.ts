@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,14 +15,17 @@ export async function OPTIONS() {
   });
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const gpProfileId = await getActiveGpProfileId(
+      req.nextUrl.searchParams.get("gpProfileId")
+    );
     const works = await db.worksDetail.findMany({
-      where: {
+      where: withGpScope({
         tenderStatus: {
           not: "Cancelled"
         }
-      },
+      }, gpProfileId),
       include: {
         nitDetails: true,
         biddingAgencies: {

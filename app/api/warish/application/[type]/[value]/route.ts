@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 export async function GET(
   request: Request,
@@ -7,6 +8,9 @@ export async function GET(
 ) {
   try {
     const { type, value } = await params;
+    const gpProfileId = await getActiveGpProfileId(
+      new URL(request.url).searchParams.get("gpProfileId")
+    );
     console.log("Received params:", { type, value });
 
     if (!type || !value) {
@@ -30,12 +34,12 @@ export async function GET(
     // If exact match fails, try case-insensitive search
  
       const application = await db.warishApplication.findFirst({
-        where: {
+        where: withGpScope({
           ...(type === "acknowlegment" 
             ? { acknowlegment: { equals: decodedValue, mode: "insensitive" } }
             : { warishRefNo: { equals: decodedValue, mode: "insensitive" } }
           ),
-        },
+        }, gpProfileId),
         include: {
           warishDetails: true,
           WarishDocument: true,

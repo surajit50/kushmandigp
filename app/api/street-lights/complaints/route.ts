@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getActiveGpProfileId, withGpScope } from "@/lib/gp-context";
 
 // GET /api/street-lights/complaints  — all complaints (for complaints list page)
 export async function GET(request: Request) {
@@ -8,9 +9,11 @@ export async function GET(request: Request) {
     const status = searchParams.get("status");
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "50", 10);
+    const gpProfileId = await getActiveGpProfileId(searchParams.get("gpProfileId"));
 
-    const where: Record<string, unknown> = {};
-    if (status) where.status = status;
+    const baseWhere: Record<string, unknown> = {};
+    if (status) baseWhere.status = status;
+    const where = withGpScope(baseWhere, gpProfileId);
 
     const [complaints, total] = await Promise.all([
       db.streetLightComplaint.findMany({

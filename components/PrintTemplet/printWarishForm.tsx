@@ -7,14 +7,20 @@ import { WarishApplicationPayloadProps, WarishDetailProps } from "@/types";
 import { formatDate } from "@/utils/utils";
 import { generatePDF } from "@/lib/pdf-generator";
 import { toast } from "../ui/use-toast";
+import { resolveGPInfo, type GPInfo } from "@/constants/gpinfor";
 import { useActiveGP } from "@/lib/hooks/use-active-gp";
 const templatePath = "/templates/warishform.json";
 const PrintWarishForm = ({
   warishform,
+  gpProfile,
 }: {
   warishform: WarishApplicationPayloadProps;
+  gpProfile?: Partial<GPInfo> | null;
 }) => {
-  const { gpInfo } = useActiveGP();
+  const { gpInfo: activeGp } = useActiveGP(gpProfile);
+  const gpInfo = resolveGPInfo(
+    gpProfile ?? (warishform as any)?.gpProfile ?? activeGp,
+  );
   const [isGenerating, setIsGenerating] = useState(false);
 
   const normalizeWarishDetails = (details: any[]): WarishDetailProps[] => {
